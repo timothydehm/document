@@ -9293,7 +9293,9 @@ const bidRows=()=>[['Tag','Section','Work','Description','Notes','Quantity','Uni
 const schedRows=()=>{const C=schedCols();return[C.map(colName),...plantRows().map(r=>C.map(k=>cell(r,k)))]};
 const estRows=()=>[['Tag','Work','Quantity','Unit','Unit cost','Cost','Layer','Depth in','CY'],...bid().flatMap(r=>[[r.n,r.name,r.q.toFixed(1),r.unit,r.rate??'',r.cost!=null?r.cost.toFixed(2):'','','',''],...(r.layers||[]).map(l=>[r.n,'','','','','',l.name,l.d,l.cy.toFixed(2)])])];
 /* ---------- saving ---------- */
-const idb=fn=>new Promise((ok,no)=>{const r=indexedDB.open('trace',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onerror=no;r.onsuccess=()=>{const q=fn(r.result.transaction('p','readwrite').objectStore('p'));q.onsuccess=()=>ok(q.result);q.onerror=no}});
+let DBC=null;const openDB=()=>DBC?Promise.resolve(DBC):new Promise((ok,no)=>{const r=indexedDB.open('trace',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onerror=()=>no(r.error);r.onsuccess=()=>{DBC=r.result;DBC.onclose=()=>{DBC=null};DBC.onversionchange=()=>{DBC.close();DBC=null};ok(DBC)}});
+// done means committed: a full disk can refuse the commit after the write itself went through
+const idb=async fn=>{const d=await openDB();return new Promise((ok,no)=>{const t=d.transaction('p','readwrite'),q=fn(t.objectStore('p'));t.oncomplete=()=>ok(q.result);t.onabort=()=>no(t.error||q.error)})};
 let ROOT=null,attach=async()=>{},folderB=()=>null,bootF=async()=>{};let saveT=0,dir=null,known=new Map(),busy=false,dirty=false,clash=false;
 const toURL=b=>new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(b)});
 const MIME={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'};
@@ -9567,7 +9569,10 @@ const gist=d=>JSON.stringify({...d,scale:0,frames:d.frames.map(f=>({...f,x:Math.
 const db_=(k,v)=>v===undefined?idb(s=>s.get(k)):idb(s=>s.put(v,k)),drop_=k=>idb(s=>s.delete(k)),putIx=l=>db_('ix:'+l.pid,l);
 const used_=d=>[...d.frames.filter(p=>p.t==='pic').map(p=>p.name),...[d.field,...(d.more||[])].filter(Boolean).flatMap(f=>[f.img,f.adj&&f.adj.img])].filter(Boolean),sigOf=u=>u.length+'-'+[...u.slice(-4000)].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7).toString(36);
 function save(){dirty=dirtyP=true;AT=Date.now();clearTimeout(saveT);saveT=setTimeout(stow,700)}
-const stow=()=>{clearTimeout(saveT);return saveP=saveP.then(stow_).catch(()=>say("Not saved. Export a project zip."))};
+const stow=()=>{clearTimeout(saveT);return saveP=saveP.then(stow_).catch(()=>{wasD='';if(PID)dirtyP=true;say("Not saved. Export a project zip.")})};
+// leaving the page inside the save delay: write now, there is no time to wait for the usual save
+function leave(){if(!PID||!dirtyP||!DBC)return;try{const o=IX.get(PID)||{},x=DBC.transaction('p','readwrite'),t=x.objectStore('p');t.put({at:AT,D:lean(D)},'pr:'+PID);t.put({pid:PID,up:0,img:{},issue:'',thumb:'',...o,name:D.name,address:D.tb.address||'',sheets:sheets().length,at:AT},'ix:'+PID);x.commit?.()}catch(e){}stow()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)leave()});addEventListener('pagehide',leave);
 let imgKept='',wasD='';async function stow_(){if(!PID)return;if(LIBd){LIBd=false;await db_('lib',{...libOut(),at:LIB.at,up:LIB.up})}
 if(dirtyP&&IX.has(PID)&&gist(lean(D))===wasD)dirtyP=false;if(dirtyP){dirtyP=false;const pid=PID,at=AT,d=lean(D),names=used_(d),is=pid+names.map(n=>n+(IMG[n]||'').length).join(),st=stamp(),th=TH_.get((plans().find(p=>p.when==='after')||sheets()[0]).id)||'',o=IX.get(pid)||{};
 wasD=gist(d);await db_('pr:'+pid,{at,D:d});if(is!==imgKept){await db_('im:'+pid,Object.fromEntries(Object.entries(IMG)));imgKept=is}
