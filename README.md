@@ -1,0 +1,50 @@
+# Document
+
+A 2D drafting tool for landscape architecture. You draw at scale on the sheet, and the plans, schedules, quantities and costs stay in step.
+
+It runs in the browser from one file, `index.html`. There is nothing to install and no account.
+
+## Open it
+
+Go to `https://timothydehm.github.io/document/`, or download `index.html` and open it in Chrome or Edge.
+
+## Where your drawings are kept
+
+Drawings are never uploaded. Each project is saved in your browser. To keep the files on your computer:
+
+1. Click **Projects**, then **Choose folder**.
+2. Pick or make a folder, such as `Documents/Drawings`.
+3. If the browser asks, choose **Allow on every visit**.
+
+Each project gets its own folder of ordinary files:
+
+| File | What it holds |
+| --- | --- |
+| `plan/*.svg` | The drawing, in inches |
+| `types.csv` | The table: materials, plants, sizes, prices, notes |
+| `project.json` | Sheets, labels, title block, details |
+| `refs/` | Aerials, surveys and photos |
+| `exports/` | Bid form, plant schedule and estimate, rewritten on each save |
+
+You can edit `types.csv` in Excel. The drawing updates when you come back to it. Close the file in Excel before you go on drawing.
+
+If the same project changes in the browser and in the folder, both versions are kept.
+
+Choosing a folder needs Chrome or Edge on a computer. In other browsers, use **Export project (.zip)** under **Print**.
+
+## The basics
+
+- **Draw:** type what a thing is, such as `driveway` or `hackberry 25'`, press Enter, and draw it.
+- **Table:** click a name on the sheet to select it. Its material, size, price and note are in the table beside the page. The box in a column heading sets whether that column prints.
+- **Label:** click a thing, then where its label goes. For plants, click several to put them on one tag.
+- **Section:** draw the cut on the plan, then draw boxes. Each box takes its space from what is under it.
+- **Sheets:** the list is on the left. A box beside a sheet shows it lightly under the one you are on.
+- **Shortcuts:** press `?`.
+
+## Included software
+
+- [Clipper](http://www.angusj.com) 6.4.2, Angus Johnson, Boost Software License 1.0
+- [jsPDF](https://github.com/parallax/jsPDF) 2.5.1, MIT License
+- [JSZip](https://stuk.github.io/jszip/) 3.10.1, MIT License
+- [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), SIL Open Font License 1.1
+- [PDF.js](https://mozilla.github.io/pdf.js/), Apache License 2.0, downloaded only when you bring in a PDF
