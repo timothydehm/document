@@ -35,6 +35,9 @@ Choosing a folder needs Chrome or Edge on a computer. In other browsers, use **E
 ## The basics
 
 - **Draw:** type what a thing is, such as `driveway` or `hackberry 25'`, press Enter, and draw it.
+- **Shapes:** outline, curve, freehand, box, angled box or circle. `A` steps through them. While placing a point of an outline, press and drag to curve that piece.
+- **Edges and points:** select a shape, then click one of its edges. Type a length, or press `A` to switch it between straight and curved. Double-click an edge to add a point and keep dragging. Click a point and press `A` to round it.
+- **Join, subtract, split:** select shapes and press `J` to make them one, `SU` to cut one out of the other, or `SP` to cut a shape in two.
 - **Table:** click a name on the sheet to select it. Its material, size, price and note are in the table beside the page. The box in a column heading sets whether that column prints.
 - **Label:** click a thing, then where its label goes. For plants, click several to put them on one tag.
 - **Section:** draw the cut on the plan, then draw boxes. Each box takes its space from what is under it.
