@@ -24,7 +24,7 @@ const JN = {
     flag: 'Stone size, about',
     boards: 'Board width'
   },
-  JCOL = '#8a8a8a',
+  JCOL = '#a3a3a3',
   isJ = t => !!t && !!JN[t.fill],
   sizeJ = (v, f) => {
     const l = String(v || '')

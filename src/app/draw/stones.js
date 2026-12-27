@@ -196,20 +196,20 @@ function stones(kind, R, A) {
     }
   return {
     fines: [
-      { S, w: 0.005, col: '#a2a2a2' },
-      { S: S2, w: 0.0085, col: '#9a9a9a' }
+      { S, w: 0.005, col: '#adadad' },
+      { S: S2, w: 0.0085, col: '#a9a9a9' }
     ],
     gravel: [
-      { S, w: 0.0035, col: '#9a9a9a' },
-      { S: S2, w: 0.0065, col: '#949494' }
+      { S, w: 0.0035, col: '#a9a9a9' },
+      { S: S2, w: 0.0065, col: '#a9a9a9' }
     ],
     pea: [
-      { S, w: 0.003, col: '#b4b4b4' },
-      { S: S2, w: 0.005, col: '#a0a0a0' }
+      { S, w: 0.003, col: '#bcbcbc' },
+      { S: S2, w: 0.005, col: '#b0b0b0' }
     ],
     river: [
-      { S, w: 0.0035, col: '#a4a4a4' },
-      { S: S2, w: 0.0075, col: '#969696' }
+      { S, w: 0.0035, col: '#b2b2b2' },
+      { S: S2, w: 0.0075, col: '#ababab' }
     ]
   }[kind];
 }

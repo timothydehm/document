@@ -739,7 +739,7 @@ const sunFields = pick => {
 };
 // a flat gray, and marks over it if any
 function tonedFields(k, t) {
-  if (toned(t) && t.fill !== 'boards')
+  if (toned(t) && !hatched(t))
     k.field(
       'Tone',
       E(
@@ -766,7 +766,7 @@ function tonedFields(k, t) {
     commit(() => {
       if (v !== t.fill) delete t.piece;
       // the gray stays as it was
-      if (toned(t) && t.fill !== 'boards' && v !== 'boards' && toneN({ ...t, fill: v }) !== toneN(t))
+      if (toned(t) && !hatched(t) && !hatched({ ...t, fill: v }) && toneN({ ...t, fill: v }) !== toneN(t))
         t.tone = String(toneN(t));
       t.fill = v;
     })

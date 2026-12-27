@@ -33,7 +33,7 @@ const HATCH = '#b9b9b9',
     mulch: null
   },
   flatFill = t => ({ gray: '#ebebeb', dark: '#6b6b6b' })[t.fill];
-/* Tones: every material on a plan is one flat gray. It comes from what the thing is made of, until someone picks another */
+/* Tones: a material with no hatch is one flat gray. It comes from what the thing is made of, until someone picks another */
 const TONES = ['#ffffff', '#f4f4f4', '#ebebeb', '#dedede', '#d0d0d0', '#bfbfbf', '#6b6b6b'],
   TONE_NAMES = ['White', 'Palest', 'Pale', 'Light', 'Medium', 'Deep', 'Dark'],
   // the first that fits
@@ -54,12 +54,13 @@ const TONES = ['#ffffff', '#f4f4f4', '#ebebeb', '#dedede', '#d0d0d0', '#bfbfbf',
       f = TONE_OF.find(([r]) => r.test(words));
     return f ? f[1] : t.fill === 'gray' || t.look === 'mulch' ? 2 : t.group === 'Hardscape' ? 1 : 0;
   },
-  // wood is all in its boards, on white
-  toneN = t => (t.fill === 'boards' ? 0 : TONES[t.tone] ? +t.tone : usualTone(t)),
+  // a hatch is line work on white. The gray is for what has no lines of its own
+  hatched = t => !!(JN[t.fill] || NATF[t.fill] || (PAT[t.fill] && QUIET[t.fill] !== null)),
+  toneN = t => (hatched(t) ? 0 : TONES[t.tone] ? +t.tone : usualTone(t)),
   toneOf = t => (toned(t) ? TONES[toneN(t)] : flatFill(t));
 // a hard material starts out unlike the others in the drawing. n: the gray to stay near
 function ownTone(t, n = usualTone(t)) {
-  if (t.tone || !hardT(t) || t.kind !== 'area') return;
+  if (t.tone || hatched(t) || !hardT(t) || t.kind !== 'area') return;
   const look = (n, t) => n + (JN[t.fill] || QUIET[t.fill] || NATF[t.fill] ? t.fill : ''),
     taken = new Set(
       D.types

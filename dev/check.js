@@ -111,7 +111,10 @@ async function edits(browser, url) {
       ],
       a = { id: D.next++, k: 'area', type: 'paving', pts: sq(60), in: 1 },
       b = { id: D.next++, k: 'area', type: 'paving', pts: sq(120), in: 1 };
-    commit(() => D.items.push(a, b));
+    commit(() => {
+      D.items.push(a, b);
+      ty('paving').fill = 'none';
+    });
     const all = resolve(phOf(sheets().find(s => s.title === 'Materials Plan').id)),
       between = r =>
         edges(r, all)
@@ -133,6 +136,14 @@ async function edits(browser, url) {
   });
   ok('two paved shapes that meet keep the line between them', u.line >= 2, JSON.stringify(u));
   ok('Make unique changes only what is selected', u.own && u.rest && u.gray && u.back, JSON.stringify(u));
+  ok(
+    'a hatch is line work with no gray behind it',
+    await p.evaluate(() =>
+      Object.values(FILLG)
+        .flat()
+        .every(fill => toneOf({ ...ty('paving'), fill, tone: '4' }) === '#ffffff')
+    )
+  );
   const w = await p.evaluate(() => {
     const was = JSON.stringify(D.items),
       sheet = page(),

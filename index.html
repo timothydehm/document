@@ -14316,7 +14316,7 @@ const HATCH = '#b9b9b9',
     mulch: null
   },
   flatFill = t => ({ gray: '#ebebeb', dark: '#6b6b6b' })[t.fill];
-/* Tones: every material on a plan is one flat gray. It comes from what the thing is made of, until someone picks another */
+/* Tones: a material with no hatch is one flat gray. It comes from what the thing is made of, until someone picks another */
 const TONES = ['#ffffff', '#f4f4f4', '#ebebeb', '#dedede', '#d0d0d0', '#bfbfbf', '#6b6b6b'],
   TONE_NAMES = ['White', 'Palest', 'Pale', 'Light', 'Medium', 'Deep', 'Dark'],
   // the first that fits
@@ -14337,12 +14337,13 @@ const TONES = ['#ffffff', '#f4f4f4', '#ebebeb', '#dedede', '#d0d0d0', '#bfbfbf',
       f = TONE_OF.find(([r]) => r.test(words));
     return f ? f[1] : t.fill === 'gray' || t.look === 'mulch' ? 2 : t.group === 'Hardscape' ? 1 : 0;
   },
-  // wood is all in its boards, on white
-  toneN = t => (t.fill === 'boards' ? 0 : TONES[t.tone] ? +t.tone : usualTone(t)),
+  // a hatch is line work on white. The gray is for what has no lines of its own
+  hatched = t => !!(JN[t.fill] || NATF[t.fill] || (PAT[t.fill] && QUIET[t.fill] !== null)),
+  toneN = t => (hatched(t) ? 0 : TONES[t.tone] ? +t.tone : usualTone(t)),
   toneOf = t => (toned(t) ? TONES[toneN(t)] : flatFill(t));
 // a hard material starts out unlike the others in the drawing. n: the gray to stay near
 function ownTone(t, n = usualTone(t)) {
-  if (t.tone || !hardT(t) || t.kind !== 'area') return;
+  if (t.tone || hatched(t) || !hardT(t) || t.kind !== 'area') return;
   const look = (n, t) => n + (JN[t.fill] || QUIET[t.fill] || NATF[t.fill] ? t.fill : ''),
     taken = new Set(
       D.types
@@ -15258,20 +15259,20 @@ function stones(kind, R, A) {
     }
   return {
     fines: [
-      { S, w: 0.005, col: '#a2a2a2' },
-      { S: S2, w: 0.0085, col: '#9a9a9a' }
+      { S, w: 0.005, col: '#adadad' },
+      { S: S2, w: 0.0085, col: '#a9a9a9' }
     ],
     gravel: [
-      { S, w: 0.0035, col: '#9a9a9a' },
-      { S: S2, w: 0.0065, col: '#949494' }
+      { S, w: 0.0035, col: '#a9a9a9' },
+      { S: S2, w: 0.0065, col: '#a9a9a9' }
     ],
     pea: [
-      { S, w: 0.003, col: '#b4b4b4' },
-      { S: S2, w: 0.005, col: '#a0a0a0' }
+      { S, w: 0.003, col: '#bcbcbc' },
+      { S: S2, w: 0.005, col: '#b0b0b0' }
     ],
     river: [
-      { S, w: 0.0035, col: '#a4a4a4' },
-      { S: S2, w: 0.0075, col: '#969696' }
+      { S, w: 0.0035, col: '#b2b2b2' },
+      { S: S2, w: 0.0075, col: '#ababab' }
     ]
   }[kind];
 }
@@ -15302,7 +15303,7 @@ const JN = {
     flag: 'Stone size, about',
     boards: 'Board width'
   },
-  JCOL = '#8a8a8a',
+  JCOL = '#a3a3a3',
   isJ = t => !!t && !!JN[t.fill],
   sizeJ = (v, f) => {
     const l = String(v || '')
@@ -26013,7 +26014,7 @@ const sunFields = pick => {
 };
 // a flat gray, and marks over it if any
 function tonedFields(k, t) {
-  if (toned(t) && t.fill !== 'boards')
+  if (toned(t) && !hatched(t))
     k.field(
       'Tone',
       E(
@@ -26040,7 +26041,7 @@ function tonedFields(k, t) {
     commit(() => {
       if (v !== t.fill) delete t.piece;
       // the gray stays as it was
-      if (toned(t) && t.fill !== 'boards' && v !== 'boards' && toneN({ ...t, fill: v }) !== toneN(t))
+      if (toned(t) && !hatched(t) && !hatched({ ...t, fill: v }) && toneN({ ...t, fill: v }) !== toneN(t))
         t.tone = String(toneN(t));
       t.fill = v;
     })
