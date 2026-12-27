@@ -243,7 +243,46 @@ const CM = [
   ],
   ['Add sheet', 'pp', '', () => newPage('Layout Plan')],
   ['Title block', '', '', nameProject],
-  ['Show everything', '', '', () => commit(() => (D.hide = []))],
+  [
+    'Show everything',
+    '',
+    '',
+    () =>
+      commit(() => {
+        D.hide = [];
+        delete D.eye;
+      })
+  ],
+  ['Hide', '', 'the selection, here only', s => markSel('eye', s)],
+  ['Lock', '', 'the selection', s => markSel('lock', s)],
+  ['Unlock everything', '', '', () => commit(() => delete D.lock)],
+  ['Change to', '', 'to gravel', s => (s.trim() ? changeTo(s) : queueMicrotask(() => toBar('to ')))],
+  ['Bring above', '', 'key ]', () => barAct('Bring above', 'Nothing to bring it above.')],
+  ['Send below', '', 'key [', () => barAct('Send below', 'Nothing to send it below.')],
+  [
+    'Set as finish',
+    '',
+    'of what it is on',
+    () => barAct('Set as finish', 'Select one shape that lies on a path or a slab.')
+  ],
+  ['Edge finish', '', 'a band along a path', () => barAct('Edge finish', 'Select one path first.')],
+  ['Make unique', '', 'Ctrl+U', () => makeUnique()],
+  ['Make a block', '', 'Ctrl+B', () => makeBlock()],
+  ['Group tag', '', 'plants', () => barAct('Group tag', 'Select plants that have separate tags.')],
+  ['Separate tag', '', 'one plant', () => barAct('Separate tag', 'Select one plant of a group.')],
+  ['Auto tag', '', 'plants', () => barAct('Auto tag', 'These tags are automatic already.')],
+  ['Select group', '', 'plants', () => barAct('Select group', 'Select one plant of a group.')],
+  [
+    'Show its label',
+    '',
+    '',
+    () => {
+      const h = hiddenLabs(picked().filter(o => o.type !== undefined));
+      h.length ? showLabs(h) : say('No hidden label there.');
+    }
+  ],
+  ['Set as existing', '', 'the selection', () => status('stay')],
+  ['Set as new', '', 'the selection', () => status('new')],
   ['Select', '', '', () => setTool('select')],
   [
     'Select all',
@@ -432,8 +471,15 @@ const del = () => {
     return say(n + ' deleted.');
   }
   if (lk) return hideLab();
-  const l = picked().filter(o => o.k !== 'site');
+  let l = picked().filter(o => o.k !== 'site');
   if (!l.length) return say('Nothing selected.');
+  // something that is there already isn't deleted from a proposed or a demolition plan. It comes out
+  if (!ds && !onDetail() && (ph === 1 || onDemo()) && l.some(canGo)) {
+    const q = l.filter(canGo);
+    l = l.filter(o => !canGo(o));
+    markGone(q);
+    if (!l.length) return;
+  }
   commit(() => {
     const ids = new Set(l.map(o => o.id));
     l.forEach(o => {
@@ -463,10 +509,21 @@ function status(k) {
       if (k === 'remove') o.out = 1;
     })
   );
-  if (k === 'remove' && ph) say('Marked to remove.');
-  if (k === 'new' && !ph) say('Marked new.');
+  say({ remove: 'Marked to remove.', new: 'Marked new.', stay: 'Marked as already there.' }[k]);
 }
-const stat = o => (o.in ? (o.from ? 'moved' : 'new') : o.out ? (moveOf(o) ? 'relocate' : 'remove') : 'stay');
+// what is selected becomes another material
+function changeTo(s) {
+  const l = picked().filter(o => o.type !== undefined),
+    v = s.trim(),
+    t = v && (byCode(v.toLowerCase()) || findType(v));
+  if (!l.length) return say('Select something first.');
+  if (!v) return say('Type a material: to gravel.');
+  const no = t && l.some(o => isG(o) || (o.k === 'point') !== (t.kind === 'point'));
+  if (!t || no || t.plan === 'grade')
+    return say(no ? t.name + ' is a different kind of thing.' : 'No material called ' + v + '.');
+  commit(() => l.forEach(o => retype(o, t)));
+  say('Changed to ' + t.name.toLowerCase() + '.');
+}
 const choose = (l, m) => {
   T = { k: 'select' };
   sel = new Set(l.map(o => o.id));

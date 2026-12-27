@@ -1,4 +1,4 @@
-// The bottom bar when nothing is selected
+// What can be drawn, when nothing is selected
 const idleE = E('div', { id: 'idle_' });
 stE.append(idleE);
 let idSig = '';
@@ -23,9 +23,7 @@ function idleBar() {
               seat();
             })
           ]
-        : []),
-      E('i'),
-      ...(COARSE ? [] : [E('span', { textContent: 'Type a command' }), w('?', toggleShortcuts)])
+        : [])
     );
   }
 }

@@ -24,7 +24,7 @@ const alongIt = g =>
         o.id &&
         o.k !== 'site' &&
         o.pts &&
-        !hidden(o) &&
+        !unseen(o) &&
         edgesOf(o).some(
           s => !s.k && slen(s) > (ds ? 0.5 : 6) && Math.abs(off_(g, s.a)) < 0.06 && Math.abs(off_(g, s.b)) < 0.06
         )
@@ -121,7 +121,7 @@ function guideAim() {
     if (gg && !(snapAt = null)) return { k: 'edge', g: gg, id: gg.id, p: V.add(RAW, V.n(gg.u), -off_(gg, RAW)) };
     let b = null;
     base().forEach(o => {
-      if (!o.pts || (o.id && hidden(o))) return;
+      if (!o.pts || (o.id && unseen(o))) return;
       edgesOf(o).forEach(s => {
         if (s.k) return;
         const t = param(s, RAW);

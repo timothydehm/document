@@ -1,4 +1,20 @@
-// The bottom bar for what is selected: its settings, then what can be done with it
+// The bar for what is selected: the shape it has. What it is made of, costs and is called is in the table beside the sheet
+// every setting and action, whether or not the bar shows it. Commands find theirs here
+let ALLK = false;
+const slim = () => !ALLK && !phone() && !ds && !onDetail(),
+  // a finger has no keyboard, so there the actions stay in the bar
+  thumbs = () => ALLK || COARSE || phone(),
+  barAct = (name, else_) => {
+    ALLK = true;
+    const k = barKit();
+    try {
+      fillBar(k);
+    } finally {
+      ALLK = false;
+    }
+    const a = k.acts.find(e => e.textContent === name);
+    a ? a.onclick() : say(else_ || 'Nothing selected for that.');
+  };
 const runCmd = (n, a = '') => CM.find(c => c.n === n).run(a),
   // the thing a selected label belongs to
   labelOwner = () => {
@@ -49,9 +65,8 @@ function barKit() {
       )
   };
 }
-function selectionBar(b) {
-  const k = barKit(),
-    l = lk ? [] : picked();
+function fillBar(k) {
+  const l = lk ? [] : picked();
   if (ptOn()) pointBar(k);
   else if (edOn()) edgeBar(k);
   else if (lk) k.act(D.hl ? 'Delete label' : 'Hide label', hideLab);
@@ -59,6 +74,11 @@ function selectionBar(b) {
   else if (l.length === 1 && l[0].t) frameBar(k, l[0]);
   else if (l.length === 1 && l[0].k === 'site') siteBar(k, l[0]);
   else thingsBar(k, l);
+}
+function selectionBar(b) {
+  const k = barKit(),
+    l = lk ? [] : picked();
+  fillBar(k);
   b.replaceChildren(
     E('b', { textContent: barTitle(l) }),
     ...k.fields,
@@ -332,32 +352,36 @@ function siteBar(k, x) {
       t => t.kind === 'area' && t.plan !== 'detail'
     )
   );
-  const e = segs(x.pts, true),
-    square =
-      x.pts.length === 4 && e.every((s, i) => !s.k && Math.abs(V.dot(tan(s, 0), tan(e[(i + 1) % 4], 0))) < 0.01);
-  if (square) {
-    const size = [slen(e[0]), slen(e[1])],
-      u = AS.R(V.sub(e[0].b, e[0].a)),
-      upright = Math.abs(u[1]) > Math.abs(u[0]);
-    size.forEach((d, i) =>
-      k.text(upright === !i ? 'Length' : 'Width', fmt(d), v => {
-        const n = parseLen(v);
-        if (!(n > 12)) return;
-        commit(() => {
-          const [w, h] = i ? [size[0], n] : [n, size[1]],
-            a = tan(e[0], 0),
-            b = tan(e[1], 0),
-            p = e[0].a;
-          x.pts = [p, V.add(p, a, w), V.add(V.add(p, a, w), b, h), V.add(p, b, h)];
-        });
-      })
-    );
-  }
+  boxFields(k, x, 12);
   k.act('Bend edges', () => runCmd('Bend'), { on: bend });
   if (D.sites.length < 2) return;
   k.act('Move', () => runCmd('Move'));
   k.act('Rotate', () => runCmd('Rotate'));
   k.act('Delete site', () => commit(() => dropSite(x)));
+}
+// how wide and how long a box is, whichever way it is turned. The corner it was started from stays where it is
+function boxFields(k, x, least = 1) {
+  const e = segs(x.pts, true);
+  if (x.pts.length !== 4 || !e.every((s, i) => !s.k && Math.abs(V.dot(tan(s, 0), tan(e[(i + 1) % 4], 0))) < 0.01))
+    return false;
+  const size = [slen(e[0]), slen(e[1])],
+    u = AS.R(V.sub(e[0].b, e[0].a)),
+    upright = Math.abs(u[1]) > Math.abs(u[0]);
+  // across the sheet first
+  (upright ? [1, 0] : [0, 1]).forEach((i, n) =>
+    k.text(n ? 'Length' : 'Width', fmt(size[i]), v => {
+      const d = parseLen(v);
+      if (!(d >= least)) return say("Type a size, like 12'6.");
+      commit(() => {
+        const [w, h] = i ? [size[0], d] : [d, size[1]],
+          a = tan(e[0], 0),
+          b = tan(e[1], 0),
+          p = xy(e[0].a);
+        x.pts = [p, V.add(p, a, w), V.add(V.add(p, a, w), b, h), V.add(p, b, h)];
+      });
+    })
+  );
+  return true;
 }
 // a site goes with everything on it and every sheet that shows only it
 function dropSite(x) {
@@ -381,7 +405,6 @@ function thingsBar(k, l) {
     it = l.filter(o => !o.t && o.k !== 'site'),
     typed = it.filter(o => o.type !== undefined),
     demo = rowFor(x)?.demo && typed.every(o => o.type === x.type);
-  if (typed.length === l.length && !ds && !isG(x)) k.fields.push(statusField(l));
   joinActs(k, it.length === l.length ? it : []);
   if (!demo) {
     if (one_ && x.k === 'dim') dimBar(k, x);
@@ -390,21 +413,18 @@ function thingsBar(k, l) {
   }
   changeActs(k, l, it, demo);
 }
-const statusField = l => E('label', { className: 'fb' }, E('span', { textContent: 'Status' }), stateE(l));
 function joinActs(k, l) {
-  if (!l.length || l.some(o => !o.pts || isG(o))) return;
+  if (!thumbs() || !l.length || l.some(o => !o.pts || isG(o))) return;
   k.act('Join', () => runCmd('Join'), { key: 'J' });
   if (l.length === 1) k.act('Split', () => runCmd('Split'), { key: 'SP' });
   else if (l.every(o => o.k === 'area')) k.act('Subtract', () => runCmd('Subtract'), { key: 'SU' });
 }
 function changeActs(k, l, it, demo) {
+  if (!thumbs()) return;
   const go = (t, a) =>
     k.act(t, () => runCmd(t, a), { title: phone() ? '' : CM.find(c => c.n === t).a.toUpperCase() });
   if (!demo && l.length > 1 && it.length === l.length && !l.every(o => o.type !== undefined && o.type === l[0].type))
     k.act('Make a block', makeBlock);
-  // Move corrects where it was drawn; this one says it goes somewhere else in the new job
-  if (!ds && it.length && it.length === l.length && l.every(o => !o.in && !isG(o) && !o.only))
-    k.act(SAY_.relocate, () => startRelocate(l), { title: phone() ? '' : 'RL' });
   go('Move');
   go('Copy');
   if (!demo) {
@@ -458,8 +478,70 @@ function textBar(k, x) {
     v => commit(() => (x.size = v))
   );
 }
+/* the shape of what is selected, and nothing else */
+function shapeBar(k, l, typed) {
+  const [x] = typed,
+    one_ = l.length === 1,
+    same = typed.every(o => o.type === x.type),
+    all = (key, v) => commit(() => typed.forEach(o => (o[key] = v)));
+  if (one_ && isBlock(x)) blockBar(k, x, ty(x.type));
+  if (same && typed.every(isET)) k.feet('Canopy', wide(x), v => all('w', Math.max(1, v)));
+  if (one_ && x.k === 'point' && isPlant(x) && !isET(x)) {
+    k.feet('Diameter', wide(x), v => all('w', Math.max(1, v)));
+    if (!oldTree(x)) k.feet('Mulch ring', ringOf(x), v => all('ring', v));
+  }
+  if (typed.every(o => o.k === 'line' && ty(o.type).width_ft))
+    k.text('Width', fmt(wide(x) * 12), v => {
+      const n = parseLen(v);
+      if (n > 0) all('w', r2(n / 12));
+    });
+  if (!one_ || !x.pts) return;
+  if (x.k === 'area' && !boxFields(k, x) && isDisc(x))
+    k.text('Diameter', fmt(2 * arc(segs(x.pts, true)[0]).r), v => {
+      const n = parseLen(v),
+        { c, r } = arc(segs(x.pts, true)[0]);
+      if (n >= 1) commit(() => (x.pts = x.pts.map(p => [...V.add(c, V.sub(xy(p), c), n / 2 / r), p[2]])));
+    });
+  if (x.k === 'line' && !x.closed && x.pts.length === 2 && !x.pts[0][2])
+    k.text('Length', fmt(dist(...x.pts.map(xy))), v => {
+      const n = parseLen(v),
+        [a, b] = x.pts.map(xy);
+      if (n >= 1) commit(() => (x.pts = [a, V.add(a, V.sub(b, a), n / dist(a, b))]));
+    });
+  turnField(k, x);
+  if (x.edging) k.box('Edging', x.edging, v => commit(() => (x.edging = v)));
+  // one panel or one band of a finish is a part of the drawing. The finish of the whole is in the table
+  if (panNow()) finUI(k, typed);
+  if (showG(page()) && x.in && !isFoot(x)) {
+    if (x.k === 'area') heightFields(k, x);
+    drainFields(k, x);
+  }
+}
+const isDisc = o => {
+  const l = segs(o.pts, true);
+  if (!l.every(s => s.k)) return false;
+  const a = l.map(arc);
+  return a.every(q => dist(q.c, a[0].c) < 0.1 && Math.abs(q.r - a[0].r) < 0.1);
+};
+// which way boards, pavers and lines run: 0 is along the long side, 90 is across
+function turnField(k, x) {
+  const t = ty(x.type);
+  if (x.k !== 'area' || !(isJ(t) || t.fill === 'across') || ['flag', 'rock'].includes(t.fill)) return;
+  // joints that follow the shape have no angle of their own
+  if (t.fill === 'joints' && !x.jt && crossings(flat(x.pts, true).map(xy))) return;
+  k.text({ boards: 'Board angle', joints: 'Joint angle' }[t.fill] || 'Pattern angle', r1(turnO(x)) + '\u00b0', v => {
+    const n = v.trim() ? parseFloat(v) : 0;
+    if (!isFinite(n)) return say('Type an angle: 0 is along the long side, 90 is across.');
+    commit(() => {
+      const a = r2(((n % 180) + 180) % 180);
+      if (a) x.jt = a === 1 ? 1.01 : a;
+      else delete x.jt;
+    });
+  });
+}
 /* things made of a material */
 function typedBar(k, l, typed) {
+  if (slim() && !isG(typed[0])) return shapeBar(k, l, typed);
   const [x] = typed,
     t = ty(x.type),
     one_ = l.length === 1,
@@ -520,8 +602,8 @@ const materialField = (k, l, same) =>
     )
   );
 // a hidden label can come back from the thing it named
-function hiddenLabelAct(k, l) {
-  const h = hidOn(page()).filter(q =>
+const hiddenLabs = l =>
+  hidOn(page()).filter(q =>
     l.some(
       o =>
         o.id === q.id ||
@@ -529,6 +611,8 @@ function hiddenLabelAct(k, l) {
         (!q.tag && o.k === 'point' && (byId(q.id) || {}).k === 'point' && byId(q.id).type === o.type)
     )
   );
+function hiddenLabelAct(k, l) {
+  const h = hiddenLabs(l);
   if (h.length) k.act(h.length > 1 ? 'Show its labels' : 'Show its label', () => showLabs(h));
 }
 function labelFields(k, x, typed, all) {
@@ -573,6 +657,7 @@ function blockBar(k, x, t) {
   k.act('Break apart', breakApart);
 }
 function areaBar(k, x, t) {
+  if (!ds) boxFields(k, x);
   const o = ds
       ? matsOf(byId(ds)).filter(o => o.id > 0)
       : pieces(ph)
@@ -582,12 +667,7 @@ function areaBar(k, x, t) {
     touches = y => op('ctIntersection', [toC(flat(x.pts, true))], [toC(flat(y.pts, true))]).length,
     above = o.slice(i + 1).find(touches),
     below = o.slice(0, Math.max(0, i)).reverse().find(touches),
-    host = !ds && hostOf(x),
-    flag = (key, v) =>
-      commit(() => {
-        if (v) x[key] = 1;
-        else delete x[key];
-      });
+    host = !ds && hostOf(x);
   if (above)
     k.act('Bring above', () => commit(() => (x.key = rank(above) + 0.01)), {
       title: 'Bring above ' + ty(above.type).name.toLowerCase()
@@ -611,7 +691,7 @@ function areaBar(k, x, t) {
       { title: 'Make it a finish of the ' + tg(host.type).toLowerCase() }
     );
   if (ds) return;
-  if (isJ(t)) {
+  if (isJ(t))
     k.text(jointName(t), x.pc ? sayJ(jSize(t, x), t.fill) : '', v =>
       commit(() => {
         const l = sizeJ(v, t.fill);
@@ -619,9 +699,7 @@ function areaBar(k, x, t) {
         else delete x.pc;
       })
     );
-    if (t.fill !== 'joints' || x.jt || !crossings(flat(x.pts, true).map(xy)))
-      k.box('Turn pattern', x.jt, v => flag('jt', v));
-  } else if (t.fill === 'across') k.box('Turn pattern', x.jt, v => flag('jt', v));
+  turnField(k, x);
   // steel edging is a line of its own. One set this way in an older drawing can still be taken off
   if (x.edging) k.box('Edging', x.edging, v => commit(() => (x.edging = v)));
 }
@@ -649,21 +727,6 @@ function groupActs(k, l) {
 // how the material itself is drawn. A change here changes every one of them; what prints is edited in the table
 function materialFields(k, t) {
   if (t.look === 'footprint') k.box('Counted in the bid', counts(t), v => commit(() => (t.count = v ? 'yes' : '')));
-  if (hardT(t))
-    finsOf(t).forEach((f, i) => {
-      if (i)
-        k.pick(
-          f.n + ' drawn with',
-          patternList(f => !JN[f]),
-          f.f,
-          v =>
-            commit(() => {
-              const q = finsOf(t);
-              q[i].f = v;
-              putFins(t, q);
-            })
-        );
-    });
   if (thin_(t) || (t.look === 'building' && t.kind === 'area'))
     k.text('Thickness', inch(thickOf(t)), v =>
       commit(() => {
@@ -761,16 +824,15 @@ function tonedFields(k, t) {
         })
       )
     );
-  const listed = Object.values(FILLG).flat();
-  k.pick('Pattern', patternList(), listed.includes(t.fill) || !toned(t) ? t.fill : 'none', v =>
-    commit(() => {
-      if (v !== t.fill) delete t.piece;
-      // the gray stays as it was
-      if (toned(t) && !hatched(t) && !hatched({ ...t, fill: v }) && toneN({ ...t, fill: v }) !== toneN(t))
-        t.tone = String(toneN(t));
-      t.fill = v;
-    })
-  );
+  k.pick('Pattern', patternList(), patternOf(t), v => commit(() => setPattern(t, v)));
+}
+const patternOf = t => (Object.values(FILLG).flat().includes(t.fill) || !toned(t) ? t.fill : 'none');
+function setPattern(t, v) {
+  if (v !== t.fill) delete t.piece;
+  // the gray stays as it was
+  if (toned(t) && !hatched(t) && !hatched({ ...t, fill: v }) && toneN({ ...t, fill: v }) !== toneN(t))
+    t.tone = String(toneN(t));
+  t.fill = v;
 }
 /* keys in the bar */
 // Tab walks the settings in the bar and keeps your place while the drawing updates behind it

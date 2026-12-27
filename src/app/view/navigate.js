@@ -225,7 +225,7 @@ function fitTo(b) {
     h0 = b[3] - b[1],
     ph_ = phone(),
     t = BAR + 12,
-    H = r.height - t - (COARSE ? 100 : 48),
+    H = r.height - t - (COARSE ? 100 : ONTOP() ? 14 : 48),
     E0 = ph_ ? 8 : REFV ? NW + 16 : 12,
     LI = LPIN() ? 0 : LIN() * D.scale;
   let k = Math.min((r.width - E0 - (ph_ ? 8 : REFV ? 16 : 236)) / (w0 + LI), H / h0) || 0.3;

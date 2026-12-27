@@ -33,7 +33,7 @@ function onSheet(s, put_) {
     if (s.labels && !site)
       put_(
         'labels',
-        labels(s.id, A).flatMap(l => labelPrims(l, A)),
+        labels(s.id, A).flatMap(l => (labUnseen(l) ? [] : labelPrims(l, A))),
         g.u,
         g.k,
         g.box,
@@ -123,7 +123,7 @@ function paintAll() {
   $('#stat').innerHTML = WIRE ? h + wireKey() : h;
   over();
 }
-const one = () => (sel.size === 1 ? picked()[0] : null);
+const one = () => (sel.size === 1 ? picked()[0] || null : null);
 function handles(o) {
   if (!o || isF(o) || !o.pts || o.id < 0) return [];
   const h = o.pts.map((p, i) => ({ k: 'v', i, p: xy(p) }));
@@ -389,7 +389,7 @@ const pbox = (a, b) => corners(bbox([AS.R(a), AS.R(b)])).map(AS.I),
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches,
   room = () => {
     const r = cv.getBoundingClientRect();
-    return { width: r.width, height: Math.max(120, r.height - 76) };
+    return { width: r.width, height: Math.max(120, r.height - (ONTOP() ? 44 : 76)) };
   };
 
 const fly = (z, o) => {

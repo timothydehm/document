@@ -137,12 +137,15 @@ function files() {
           ? { underneath: D.more.map(F_ => ({ ...F_, pts: F_.pts.map(p => ({ id: p.id, at: [p[0], p[1]] })) })) }
           : {}),
         hidden: D.hide,
+        ...(D.eye ? { eye_off: D.eye } : {}),
+        ...(D.lock ? { locked: D.lock } : {}),
         ...(D.prt ? { prints: D.prt } : {}),
         ...(D.hl ? { hand: 1 } : {}),
         notes: D.kn,
         issues: D.issues,
         blocks: lean(D).blocks,
         ...(D.sun ? { sun: D.sun } : {}),
+        ...(D.nat ? { patterns: D.nat } : {}),
         ...(D.iv ? { contours_every_ft: D.iv } : {}),
         ...(D.grid ? { grid: 1 } : {})
       },
@@ -365,15 +368,22 @@ function load(f) {
     blocks: J.blocks || {},
     ...(Array.isArray(J.issues) ? { issues: J.issues } : {}),
     ...(J.notes && !Array.isArray(J.notes) ? { kn: J.notes } : {}),
+    ...(+J.patterns ? { nat: +J.patterns } : {}),
     ...(J.sun && SEASONS[J.sun.season] && HOURS.includes(+J.sun.hour)
       ? { sun: { hour: +J.sun.hour, season: J.sun.season } }
       : {}),
     ...(J.contours_every_ft ? { iv: J.contours_every_ft } : {}),
     ...(J.grid ? { grid: 1 } : {}),
     hide: (J.hidden || []).filter(x => typeof x === 'string'),
+    ...keysIn('eye', J.eye_off),
+    ...keysIn('lock', J.locked),
     extra,
     next: n
   };
+}
+function keysIn(k, l) {
+  l = Array.isArray(l) ? l.filter(x => typeof x === 'string') : [];
+  return l.length ? { [k]: l } : {};
 }
 function adopt(d) {
   undoStep(JSON.stringify(D));

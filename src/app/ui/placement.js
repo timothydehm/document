@@ -8,6 +8,15 @@ function seat() {
     tool = T.k !== 'select',
     home_ = !$('#home').hidden;
   mainE.classList.toggle('tool', tool);
+  mainE.classList.toggle('up', ONTOP());
+  if (ONTOP()) {
+    // between the project's name and what is always at the right
+    const at = barE.querySelector('i');
+    if (at) {
+      stE.style.setProperty('--tl', at.offsetLeft + 'px');
+      stE.style.setProperty('--tr', r.width - at.offsetLeft - at.offsetWidth + 'px');
+    }
+  }
   lpE.hidden = home_ || (ph_ && !lpE.classList.contains('open'));
   lpE.style.width = ph_ ? '' : NW + 'px';
   {
@@ -30,6 +39,7 @@ function seat() {
   }
   idleE.hidden = held || tool || home_;
   if (!idleE.hidden) idleBar();
+  seatHint();
   mainE.classList.toggle('ref', !!REFV);
   mainE.classList.toggle('lit', !!REFV || lit_());
   if (REFV && !D.field) {
@@ -45,6 +55,27 @@ function seat() {
     $('#lead').innerHTML +=
       `<path d="M${g[0]}L${g[1]}" stroke="#fff" stroke-width="4"/><path d="M${g[0]}L${g[1]}" stroke="${RED}" stroke-width="1.6"/>` +
       g.map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="4" fill="${RED}" stroke="#fff" stroke-width="1.5"/>`).join('');
+}
+
+// everything is in one bar across the top. A phone or a tablet keeps what is under the thumb at the bottom
+const ONTOP = () => !COARSE && !phone();
+// a word of help goes in the empty part of the bar, or just under it when the bar is full
+function seatHint() {
+  const h = $('#hint');
+  if (!ONTOP() || !h.classList.contains('on')) return;
+  const b = [idleE, selE, $('#dock')].find(e => e.offsetParent),
+    r = stE.getBoundingClientRect(),
+    last_ = b && [...(b.id === 'dock' ? $('#opts') : b).children].filter(e => e.offsetWidth).pop(),
+    x = last_ ? last_.getBoundingClientRect().right - r.left + 22 : 0,
+    end = r.width - parseFloat(stE.style.getPropertyValue('--tr') || 0) - 12;
+  h.classList.remove('under');
+  h.style.left = x + 'px';
+  h.style.right = r.width - end + 'px';
+  if (h.scrollWidth > h.clientWidth || x > end - 60) {
+    h.classList.add('under');
+    h.style.left = LW_() + 'px'; // clear of the list of sheets
+    h.style.right = '';
+  }
 }
 
 function rowMark() {

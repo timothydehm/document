@@ -719,16 +719,20 @@ const slopeList = () => SLOPES.map(([v, n]) => [v, n]);
 function heightFields(k, o) {
   const s = ground().shapes.find(s => s.o === o),
     shape_ = isShape(o);
-  k.text(shape_ ? 'Height' : 'Raise', o.el != null ? fmtE(o.el) : riseOf(o) || shape_ ? fmtR(riseOf(o)) : '', v => {
-    const h = readH(v);
-    if (v.trim() && !h) return say('Type a height: +2\', -9" or 101.5.');
-    commit(() => {
-      delete o.el;
-      delete o.rise;
-      if (h) Object.assign(o, h);
-      else if (!shape_ && ty(o.type).rise_ft) o.rise = 0;
-    });
-  });
+  k.text(
+    shape_ ? 'Height' : 'Above ground',
+    o.el != null ? fmtE(o.el) : riseOf(o) || shape_ ? fmtR(riseOf(o)) : '',
+    v => {
+      const h = readH(v);
+      if (v.trim() && !h) return say('Type a height: +2\', -9" or 101.5.');
+      commit(() => {
+        delete o.el;
+        delete o.rise;
+        if (h) Object.assign(o, h);
+        else if (!shape_ && ty(o.type).rise_ft) o.rise = 0;
+      });
+    }
+  );
   if (!s) return;
   const l = slopeList();
   k.pick('Side slopes', l.some(([v]) => +v === s.run) ? l : [...l, [s.run, s.run + ' to 1']], s.run, v =>

@@ -72,8 +72,32 @@ function under() {
 function sheetFacts() {
   const x = page(),
     rows = x.kind === 'plan' ? planSettings(x) : [];
+  rows.unshift(lineS('Paper', paperPick(x)));
   rows.push(...sheetActs(x));
   return { add: addMenu(x), rows };
+}
+// the size of this sheet, or of all of them
+function paperPick(p) {
+  const s = E('select'),
+    group = (label, k) => s.append(E('optgroup', { label }, ...paperList().map(([v, t]) => new Option(t, k + v))));
+  group('This sheet', '1');
+  group('Every sheet', '*');
+  s.value = '1' + (p.paper || D.tb.paper);
+  s.onchange = () => {
+    const v = s.value.slice(1),
+      one_ = s.value[0] === '1';
+    s.blur();
+    if (one_) return setPaper(p, v);
+    commit(() =>
+      onPaperOf(sheets(), () => {
+        D.tb.paper = v;
+        sheets().forEach(q => delete q.paper);
+      })
+    );
+    jump(ap);
+    say(PNAME[v] + ' on all sheets.');
+  };
+  return s;
 }
 function planSettings(x) {
   const l = layOf(x),

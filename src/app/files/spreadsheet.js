@@ -237,6 +237,10 @@ function reCode(t, n0) {
   t.auto_ = 1;
   reId(t, o, v);
 }
+const eyeIds = (o, v) =>
+  ['eye', 'lock'].forEach(w => {
+    if (D[w]) D[w] = D[w].map(k => (k === o ? v : k === 'x:' + o ? 'x:' + v : k));
+  });
 function reId(t, o, v) {
   t.id = v;
   D.items.forEach(x => {
@@ -250,6 +254,7 @@ function reId(t, o, v) {
     D.blocks[v] = D.blocks[o];
     delete D.blocks[o];
   }
+  eyeIds(o, v);
   for (const k of Object.keys(D.kn || {})) {
     const n = k
       .split(':')
@@ -282,6 +287,7 @@ function rekey(t, v) {
       if (f.key === o && isD(f)) f.key = v;
       if (f.about === o) f.about = v;
     });
+    eyeIds(o, v);
     if (D.base === o) D.base = v;
     if (opt.type === o) opt.type = v;
   });

@@ -127,6 +127,8 @@ function makeT(name, want) {
   if (m && !PLANTS.includes(t.look) && like !== 'building') builtOf(t, m[2]);
   if (t.kind === 'area' && t.fill === 'none' && looseOf(name)) t.fill = looseOf(name);
   if (t.look === 'mulch' && plantedOf(name)) t.fill = plantedOf(name);
+  if (t.kind === 'area' && t.fill === 'none') t.fill = solidOf(name) || (WATER.test(name) ? 'ripple' : 'none');
+  if (t.look === 'wall' && solidOf(name)) t.fill = solidOf(name);
   return t;
 }
 const LOOKF = [
@@ -134,7 +136,7 @@ const LOOKF = [
     [/concrete/i, 'joints'],
     [/asphalt|rubber/i, 'gray'],
     [/gravel|limestone|crushed|decomposed|dust|\bsand/i, 'gravel'],
-    [/granite|bluestone|flagstone|slate/i, 'none'],
+    [/granite|bluestone|sandstone|flagstone|slate/i, 'rock'],
     [/mulch|chip|compost|soil/i, 'mulch'],
     [/wood|deck|timber|cedar|board/i, 'boards'],
     [/stone/i, 'pavers']
@@ -142,15 +144,27 @@ const LOOKF = [
   // a bed is drawn as the plants its name says
   PLANTED = [
     [/\bferns?\b/i, 'fern'],
-    [/grass(es)?\b|\bsedges?\b|bluestem|dropseed/i, 'long']
+    [/grass(es)?\b|\bsedges?\b|bluestem|dropseed/i, 'long'],
+    [/ground ?cover|\bivy\b|pachysandra|\bvinca\b|\bsedums?\b|\bthyme\b|wild ginger/i, 'cover']
   ],
   plantedOf = n => (PLANTED.find(([r]) => r.test(n)) || ['', ''])[1],
   // loose stone is drawn as the kind its name says
   LOOSE = [
+    [/\brip ?-?rap\b/i, 'riprap'],
     [/\bpea\b/i, 'pea'],
     [/\briver ?(rock|stone|jack)|\bcobbles?\b|\bpebbles?\b/i, 'river'],
     [/\bfines?\b|decomposed|dust|screenings|\bsand\b/i, 'fines']
   ],
+  WATER = /\b(pond|pool|stream|creek|lake|rill|water|water feature)$/i,
+  // stone in one piece, or cut and laid. Neither ever crosses its line
+  solidOf = w => {
+    if (/crushed|decomposed|gravel|dust|screenings|paver|concrete|rip ?-?rap|river|\bpea\b/i.test(w)) return '';
+    if (/flagstone/i.test(w)) return 'flag';
+    if (/\b(boulders?|ledge|outcrop|bedrock)\b/i.test(w)) return 'rock';
+    const own = /granite|bluestone|sandstone|slate|natural stone/i.test(w);
+    if (!own && !(/stone/i.test(w) && /slab|wall|\bsteps?\b|tread|block|curb|coping/i.test(w))) return '';
+    return own && /pav(ed|ing)|patio|walk|terrace|path|plaza|tile|floor|court/i.test(w) ? 'ashlar' : 'rock';
+  },
   // set stone is not loose stone
   looseOf = w => {
     const f = !/paver|paving|tile|slab|wall|step|tread|block|curb/i.test(w) && LOOSE.find(([r]) => r.test(w));
@@ -212,14 +226,19 @@ function builtOf(t, v) {
     }
     t.layers = '';
     t.made = cap1(v);
+    if (t.kind === 'line' && t.look === 'wall')
+      t.fill = solidOf(t.name + ' ' + v) || (t.fill === 'rock' ? 'gray' : t.fill);
   }
   if (t.kind === 'area' && !['lawn', 'meadow', 'building', 'footprint'].includes(t.look)) {
     const words = t.name + ' ' + v,
       q = LOOKF.find(([r]) => r.test(v)),
       stone = q && (q[1] === 'gravel' || /^stones?$/i.test(v)),
-      set = stone && q[1] === 'gravel' && /slab|wall|step|tread|block|curb/i.test(t.name),
-      f = set ? ['', 'none'] : stone && looseOf(words) ? ['', looseOf(words)] : q;
-    if (f && f[1] !== t.fill && !(t.look === 'mulch' && ['fern', 'long'].includes(t.fill))) {
+      solid = /stone|granite|slate/i.test(v) && solidOf(words),
+      loose =
+        (stone || (q && q[1] === 'rock')) &&
+        (looseOf(words) || (/gravel|crushed|decomposed/i.test(words) && 'gravel')),
+      f = solid || loose ? ['', solid || loose] : q;
+    if (f && f[1] !== t.fill && !(t.look === 'mulch' && PLANTED.some(([, f]) => f === t.fill))) {
       t.fill = f[1];
       delete t.piece;
     }

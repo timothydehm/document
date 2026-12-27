@@ -49,6 +49,29 @@ function matching(q) {
     else if (n.split(' ').some(w => w.startsWith(l))) s = 50;
     if (s) out.push({ s, t: c.n + (a.trim() ? ' ' + a.trim() : ''), h: c.h, c: k, go: () => c.run(a) });
   });
+  // "to gravel" makes what is selected gravel
+  const to = l.match(/^(?:change )?to(?: (.*))?$/),
+    mine = to ? picked().filter(o => o.type !== undefined && !isG(o)) : [];
+  if (mine.length) {
+    const pt = mine[0].k === 'point',
+      w = (to[1] || '').trim();
+    D.types
+      .filter(t => (t.kind === 'point') === pt && fitsT(t) && t.plan !== 'grade' && t.id !== mine[0].type)
+      .filter(t =>
+        w
+          ? hits(
+              tw(t).flatMap(w => [w, sing(w)]),
+              w
+            )
+          : inProj(t)
+      )
+      .sort((a, b) => inProj(b) - inProj(a))
+      .slice(0, 8)
+      .forEach((t, i) =>
+        out.push({ s: 120 - i, t: 'Change to ' + t.name.toLowerCase(), h: '', c: '', go: () => changeTo(t.name) })
+      );
+    if (out.length) return out.sort((a, b) => b.s - a.s).slice(0, 8);
+  }
   const found = here().filter(o => o.type !== undefined && matches(o, q));
   (l => {
     const a = l.filter(fitsT);
@@ -110,7 +133,7 @@ function matching(q) {
         h: 'here now',
         go: () => choose(found, found.length + ' selected.')
       },
-      { s: 59, t: 'Hide “' + q + '”', h: '', go: () => commit(() => D.hide.push(q)) }
+      { s: 59, t: 'Hide “' + q + '”', h: 'on every sheet, and in print', go: () => commit(() => D.hide.push(q)) }
     );
   sheets().forEach(s => {
     const n = sheetNo(s);
@@ -254,10 +277,13 @@ function rowBox(s, id) {
     s.y + (Math.max(...q.map(r => r.y + r.h)) - 0.05) * A
   ];
 }
-bar.onfocus = () => listSug();
+bar.onfocus = () => {
+  findE.classList.remove('typing');
+  listSug();
+};
 bar.onblur = () =>
   setTimeout(() => {
-    if (document.activeElement !== bar) {
+    if (document.activeElement !== bar && !buf) {
       listSug(false);
       $('#find').classList.remove('open');
     }

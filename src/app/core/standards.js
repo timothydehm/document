@@ -114,17 +114,21 @@ const FILLS = {
     herring: 'Pavers, herringbone',
     basket: 'Pavers, basketweave',
     flag: 'Flagstone',
+    ashlar: 'Cut stone, mixed sizes',
+    rock: 'Natural stone',
     boards: 'Boards',
     concrete: 'Concrete',
     gravel: 'Gravel',
     fines: 'Fine gravel',
     pea: 'Pea gravel',
     river: 'River stone',
+    riprap: 'Riprap',
     chips: 'Mulch',
     grass: 'Grass',
     drifts: 'Meadow',
     long: 'Long grass',
     fern: 'Ferns',
+    cover: 'Groundcover',
     ripple: 'Water',
     stipple: 'Dots',
     tufts: 'Tufts',
@@ -138,16 +142,18 @@ const FILLS = {
   },
   // how the list of patterns is split up
   FILLG = {
-    Built: ['joints', 'pavers', 'stack', 'herring', 'basket', 'flag', 'boards', 'concrete'],
+    Built: ['joints', 'pavers', 'stack', 'herring', 'basket', 'flag', 'ashlar', 'rock', 'boards', 'concrete'],
     'Natural texture': [
       'gravel',
       'fines',
       'pea',
       'river',
+      'riprap',
       'chips',
       'grass',
       'long',
       'fern',
+      'cover',
       'drifts',
       'ripple',
       'earth'
@@ -450,8 +456,7 @@ const PRESET = [
           notes: '',
           ...(n === 'Cover Sheet' ? { cover: 1 } : n === 'Sections' ? { secs: 1 } : {})
         };
-  },
-  WHEN = { before: 'Existing', remove: 'Demolition', after: 'Proposed' };
+  };
 SCALES.unshift(['1" = 1\'', 12], ['1/2" = 1\'', 24]);
 SCALES.push(
   ['3/4" = 1\'', 16],

@@ -13,7 +13,7 @@ const WCOL = [
     '#2f8f55',
     '#9a4a6a'
   ],
-  wireObs = s => inPar(scope(s), () => real()).filter(o => !hidden(o) && onPage(o) && o.type !== undefined);
+  wireObs = s => inPar(scope(s), () => real()).filter(o => !unseen(o) && onPage(o) && o.type !== undefined);
 const wireCol = id => {
   const m = cached('wcol', () => {
       const m = new Map();

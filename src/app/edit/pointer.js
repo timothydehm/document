@@ -28,7 +28,7 @@ function lineUp(d, free) {
     ).map((n, i) => n - AS.R(drag.done)[i % 2]);
     drag.nb = [
       ...real().filter(
-        o => !sel.has(o.id) && !hidden(o) && !isG(o) && o.k !== 'dim' && (ds ? o.only === ds : !o.only)
+        o => !sel.has(o.id) && !unseen(o) && !isG(o) && o.k !== 'dim' && (ds ? o.only === ds : !o.only)
       ),
       ...(ds ? [] : sites())
     ]
@@ -76,7 +76,11 @@ function nudge(x, y, far) {
       'move',
       l.map(o => o.id),
       0,
-      () => l.forEach(o => shiftItem(o, AS.I([x * k, y * k])))
+      () => {
+        const q = carry(l);
+        q.forEach(o => shiftItem(o, AS.I([x * k, y * k])));
+        unmove(q);
+      }
     )
   );
   return true;
@@ -111,7 +115,7 @@ cv.onpointerdown = e => {
   BOW = null;
   BOWS = '';
   touch = e.pointerType === 'touch';
-  if (buf && codes_().includes(buf)) fire(buf);
+  if (buf) codes_().includes(buf) ? fire(buf) : dropBuf();
   document.activeElement?.blur?.();
   cv.setPointerCapture(e.pointerId);
   const s = loc(e);
@@ -122,6 +126,7 @@ cv.onpointerdown = e => {
     if (drag?.before && drag.moved) {
       D = JSON.parse(drag.before);
       memo = new Map();
+      sel = new Set([...sel].filter(byId));
     }
     drag = { k: 'pinch' };
     T.box = null;
@@ -141,7 +146,9 @@ cv.onpointerdown = e => {
     if (!touch) cur = aim(s);
     return;
   }
-  const o1 = one(),
+  // on the demolition plan things are marked, never reshaped
+  const demo = onDemo(),
+    o1 = demo && !(one() && one().t) ? null : one(),
     base = { s, before: JSON.stringify(D) };
   p = M(s);
   base.p = p;
@@ -261,7 +268,7 @@ cv.onpointerdown = e => {
       return;
     }
   }
-  const o0 = (!e.shiftKey && grabEdge(p)) || pick(p),
+  const o0 = (!e.shiftKey && !demo && grabEdge(p)) || pick(p),
     cu = (!o0 || o0.k === 'area' || o0.k === 'site' || (showG(pg(cs)) && !isG(o0))) && cutAt(p, (touch ? 12 : 6) / Z);
   if (cu && !e.shiftKey) {
     sel = new Set([cu.id]);
@@ -281,6 +288,12 @@ cv.onpointerdown = e => {
     }
   }
   const o = o0;
+  if (demo && canGo(o)) {
+    drag = touch ? { k: 'pan', s, gone: o } : { k: 'box', s, p, gone: o };
+    return;
+  }
+  if (demo && !o && (D.lock || []).some(k => k === '*' || k.startsWith('x:')))
+    say('Some existing things are locked. The lock is beside the table.');
   if (!o || (o.k === 'site' && !e.shiftKey)) {
     const t = o || (ds ? byId(ds) : null);
     drag = touch ? { k: 'pan', s, tap: t } : { k: 'box', s, p, tap: t, add: e.shiftKey };
@@ -391,6 +404,7 @@ cv.onpointermove = e => {
   }
   if (!drag.moved && dist(s, drag.s) < 5) return;
   if (!drag.moved) takeGen(drag);
+  if (!drag.moved && drag.k === 'move' && !drag.dup) carry(picked());
   drag.moved = true;
   const p = M(s);
   if (drag.k === 'box') {
@@ -591,6 +605,13 @@ cv.onpointerup = cv.onpointercancel = e => {
   if (!ptr.size) drag = null;
   if (!d || d.k === 'pinch') return;
   if (d.col && !d.moved && e.type === 'pointerup') return editRow(d.col);
+  if (d.gone && !d.moved) {
+    if (e.type === 'pointerup') {
+      sel.clear();
+      markGone([d.gone]);
+    }
+    return;
+  }
   // Shift-click beside a handle is for the shape under it, not the handle
   if (d.k === 'h' && !d.moved && e.shiftKey && e.type === 'pointerup' && !d.ins) {
     const o = pick(d.p);
@@ -677,20 +698,30 @@ cv.onpointerup = cv.onpointercancel = e => {
           D.items.splice(i, 0, o);
           mv.id = k;
           delete mv.from;
+          // a copy of something that is there is new
+          if (mv.type !== undefined && !ds) {
+            mv.in = ph;
+            delete mv.out;
+          }
           sel.delete(o.id);
           sel.add(k);
         });
     }
+    if (d.k === 'move') unmove(picked());
     changed();
   } else if (d.k === 'box' && d.moved) {
     const b = bbox([AS.R(d.p), AS.R(M(loc(e)))]);
     T.box = null;
     const l = here()
-      .filter(o => !hidden(o))
+      .filter(o => !unseen(o) && !locked(o))
       .filter(o => {
         const q = bbox(corners(bounds(o)).map(AS.R));
         return q[0] >= b[0] && q[1] >= b[1] && q[2] <= b[2] && q[3] <= b[3];
       });
+    if (onDemo()) {
+      over();
+      return markGone(l.filter(o => lensed(() => onPage(o))));
+    }
     sel = new Set([...(d.add ? sel : []), ...l.filter(o => ds || lensed(() => onPage(o))).map(o => o.id)]);
     if (sel.size) over();
     panel();

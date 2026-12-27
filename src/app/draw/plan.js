@@ -14,9 +14,14 @@ function plan(A, v) {
   }
 }
 // how far the marks of one shape may go: past its line, but not onto a building or a raised deck, and not off the site. Plants hang over paving. Loose stone and mulch stop at it
-const SPILLS = new Set(['gravel', 'fines', 'pea', 'river', 'mulch', 'meadow', 'long', 'fern']),
-  HANGS = new Set(['meadow', 'long', 'fern']),
-  roomOf = (r, solid, A) => {
+const SPILLS = new Set(['gravel', 'fines', 'pea', 'river', 'riprap', 'mulch', 'meadow', 'long', 'fern', 'cover']),
+  HANGS = new Set(['meadow', 'long', 'fern', 'cover']),
+  // an edging, a curb or a wall along the line holds the stone in
+  holds = o =>
+    o.k === 'line' &&
+    ['edging', 'wall'].includes(ty(o.type).look) &&
+    !/pipe|conduit|cable|utility|swale/i.test(ty(o.type).name),
+  roomOf = (r, solid, A, lines) => {
     const b = bbox(r.ps.flatMap(frC)),
       m = Math.max(0.3 * A, 40),
       box_ = toC([
@@ -30,7 +35,24 @@ const SPILLS = new Set(['gravel', 'fines', 'pea', 'river', 'mulch', 'meadow', 'l
         .filter(s => s.o !== r.o && !(hangs && s.low) && meet(boxP(s.ps), boxP([box_]), 0))
         .flatMap(s => s.ps),
       near = op('ctIntersection', [box_], siteP());
-    return (off.length ? op('ctDifference', near, off) : near).map(frC);
+    if (!hangs && r.o.edging) return r.ps.map(frC);
+    // only where it runs along this shape
+    const near_ = Math.max(4, 0.03 * A),
+      along = o =>
+        segs(o.pts, o.closed).some(
+          e => [0.1, 0.3, 0.5, 0.7, 0.9].filter(t => NAT_.dE(at(e, t), rings, near_) < near_).length > 1
+        ),
+      rings = r.ps.map(frC),
+      held = hangs ? [] : lines.filter(along),
+      past = held.length
+        ? op(
+            'ctDifference',
+            held.flatMap(o => solidC(faces2(o, thickOf(ty(o.type), o) + 0.3 * A))),
+            r.ps
+          )
+        : [],
+      no = [...off, ...past];
+    return (no.length ? op('ctDifference', near, no) : near).map(frC);
   };
 function plan_(A, v) {
   const tp = pg(v.set ?? v.id),
@@ -51,25 +73,26 @@ function plan_(A, v) {
     P_ = pg(c),
     W_ = P_.when,
     p = phOf(c),
-    all = resolve(p),
+    all = resolve(p, true),
     D_ = W_ === 'remove',
     Pl = !P_.focus.includes('ground') && !lensHas(P_, 'ground'),
     tone = o =>
       D_ || (W_ === 'after' && (!o.in || (!P_.focus.includes(ty(o.type).plan) && ty(o.type).plan !== 'base')))
         ? GRAY
         : INK,
-    hid = r => (r.o ? hidden(r.o, v.hide) : false);
+    hid = r => (r.o ? unseen(r.o, v.hide) : false);
   if (!D_)
     real(p)
       .filter(
         o =>
           isFoot(o) &&
-          !hidden(o, v.hide) &&
+          !unseen(o, v.hide) &&
           !(W_ === 'after' && o.in && !P_.focus.includes('furnish') && !lensHas(P_, 'furnish'))
       )
       .forEach(o => out.push({ k: 'poly', R: [flat(o.pts, true)], fill: '#ececec' }));
   // loose stone and plants cross their own line a little, over the ground next to them. The line stays on top
   const spilt = [],
+    lines = real(p).filter(o => o.type !== undefined && holds(o) && !unseen(o, v.hide)),
     solid = all.flatMap(r => {
       if (!r.ps.length || !r.o || hid(r)) return [];
       const t = ty(r.type),
@@ -80,17 +103,24 @@ function plan_(A, v) {
     if (!r.ps.length || hid(r) || r.band || D_ || Pl || !v.hatch) return;
     const R_ = r.ps.map(frC),
       t = ty(r.type);
-    paint(out, R_, t, A, r.o && r.pts, r.o, r.o && SPILLS.has(natOf(t)) && { out: spilt, room: roomOf(r, solid, A) });
+    paint(
+      out,
+      R_,
+      t,
+      A,
+      r.o && r.pts,
+      r.o,
+      r.o && SPILLS.has(natOf(t)) && { out: spilt, room: roomOf(r, solid, A, lines) }
+    );
   });
   out.push(...spilt);
   const MS_ = [],
     under = out.length;
+  // what was marked to come out, lightly hatched
   if (D_)
-    changes(1).forEach(x => {
-      const R_ = x.ps.map(frC);
-      out.push({ k: 'poly', R: R_, fill: x.from === D.base ? '#f1f1f1' : '#ffffff' });
-      if (x.from !== D.base && !x.lifted) hatch(out, R_, 'diagonal', A);
-    });
+    all
+      .filter(r => r.o && r.o.out === 1 && !r.band && !r.ring && r.ps.length && !hid(r) && !moveOf(r.o))
+      .forEach(r => hatch(out, r.ps.map(frC), 'diagonal', A));
   all
     .filter(r => r.o && !r.band && !hid(r) && !(D_ && r.o.out))
     .forEach(r =>
@@ -100,7 +130,7 @@ function plan_(A, v) {
       })
     );
   sites().forEach(x => out.push(path(x.pts, 'light', A, { closed: true, dash: LOOK.property.dash.map(d => d * A) })));
-  const st = real(p).filter(o => !hidden(o, v.hide));
+  const st = real(p).filter(o => !unseen(o, v.hide));
   if (!D_)
     st.filter(isFoot).forEach(o => {
       if (P_.when === 'after' && o.in && !P_.focus.includes('furnish') && !lensHas(P_, 'furnish')) return;
@@ -145,13 +175,15 @@ function plan_(A, v) {
   const gone = [];
   if (D_ || (P_.rem && W_ === 'after' && (!v.src || v.ins)))
     items()
-      .filter(o => o.out === 1 && !hidden(o, v.hide))
+      .filter(o => o.out === 1 && !unseen(o, v.hide))
       .forEach(o => {
         const m = moveOf(o);
+        // a heavy dashed line comes out, a thinner one goes somewhere else on site
+        const w = m ? 'medium' : 'heavy';
         out.push(
           o.pts
-            ? path(o.pts, 'medium', A, { closed: closed(o), dash: [0.09 * A, 0.05 * A] })
-            : circ([o.x, o.y], wide(o) * 6, 'medium', A, { dash: [0.05 * A, 0.03 * A] })
+            ? path(o.pts, w, A, { closed: closed(o), dash: [0.11 * A, 0.055 * A] })
+            : circ([o.x, o.y], wide(o) * 6, w, A, { dash: [0.07 * A, 0.04 * A] })
         );
         if (m) {
           gone.push(o);
@@ -171,7 +203,7 @@ function plan_(A, v) {
   });
   if (!v.src)
     D.items
-      .filter(o => o.type === undefined && !o.only && !hidden(o) && (o.set === c || o.set === 'all') && !insetOf(o))
+      .filter(o => o.type === undefined && !o.only && !unseen(o) && (o.set === c || o.set === 'all') && !insetOf(o))
       .forEach(o => itemPrims({ ...o, tr: rad(layOf(P_).turn) }, A, INK, out));
   return out;
 }

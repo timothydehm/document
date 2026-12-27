@@ -24,6 +24,7 @@ const say = t => {
         .replace(/click/g, 'tap');
     h.textContent = t;
     h.classList.toggle('on', !!t);
+    seatHint();
     clearTimeout(sayT);
     if (T.k === 'select' && !bend) sayT = setTimeout(() => h.classList.remove('on'), t.length > 70 ? 5200 : 3200);
   },
@@ -73,6 +74,7 @@ const put = o => {
       return x;
     }
     o = { id: D.next++, in: ph, ...o };
+    if (o.type !== undefined) unmark(o);
     if (isG(o)) o.in = isShape(o) ? 1 : 0;
     if (ds) {
       o.only = ds;
@@ -255,6 +257,7 @@ function mapItem(o, f, flip, turn = 0) {
       v = V.sub(b, a);
     o.fa = r2(((Math.atan2(v[1], v[0]) * 180) / Math.PI + 360) % 360);
   }
+  if (flip && o.jt > 1) o.jt = r2(180 - o.jt);
   if (o.pts) o.pts = o.pts.map(p => [...f(p), ...(p[2] ? [flip ? -p[2] : p[2]] : [])]);
   if (o.to) o.to = f(o.to);
   if (o.a) {

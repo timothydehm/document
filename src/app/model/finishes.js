@@ -66,7 +66,7 @@ const OTHER = 'Other materials',
     ['Concrete', /concrete|\bcurb|\bslab|^(garden|low) wall$/i],
     ['Soil and mulch', /mulch|wood ?chip|compost|\bsoil|topsoil|\bsand\b/i],
     ['Brick', /brick|paver/i],
-    ['Stone', /stone|limestone|granite|slate|boulder|gravel/i],
+    ['Stone', /stone|limestone|granite|slate|boulder|gravel|rip ?-?rap/i],
     ['Wood', /wood|timber|cedar|lumber|\bdeck|^(bench|fence)$/i],
     ['Metal', /steel|chain.?link|metal|alumin|\biron|^bollard$/i]
   ],
@@ -446,7 +446,7 @@ function finPrims(out, R_, t, A, o) {
     put = (r, f, d) => {
       const c = flatFill({ fill: f });
       if (c) out.push({ k: 'poly', R: r, fill: c });
-      else hatch(out, r, f, A, d + (o.jt ? 90 : 0));
+      else hatch(out, r, f, A, d + turnO(o));
     };
   if (bf !== 'none') {
     let r = R_;
@@ -709,6 +709,22 @@ const addBand = (o, t) => {
   });
   say('Edge band added: 1\'-0" wide.');
 };
+// what one of the finishes looks like
+const finLook = (k, t, n) =>
+  hardT(t) &&
+  k.pick(
+    'Drawn as',
+    patternList(f => !JN[f]),
+    getF(t, n).f,
+    v =>
+      commit(() => {
+        const q = finsOf(t),
+          x = q.find(x => sameF(x.n, n));
+        if (!x) return;
+        x.f = v;
+        putFins(t, q);
+      })
+  );
 const finUI = (k, l) => {
   const t = ty(l[0].type);
   if (!canF(t)) return;
@@ -752,6 +768,7 @@ const bandUI = (k, P, t) => {
     },
     sugF(t)
   );
+  finLook(k, t, b.n);
   k.text('Width', fmt(b.w), v => {
     const n = inches(v);
     if (n >= 1) set({ w: Math.min(n, pathOf(o).w * 0.8) });

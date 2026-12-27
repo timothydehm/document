@@ -222,20 +222,6 @@ button.bx.on:hover {
   background: var(--red);
 }
 /* a pick list that reads as plain text */
-.st {
-  -webkit-appearance: none;
-  width: auto;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  field-sizing: content;
-}
-.st:hover,
-.st.go {
-  color: var(--red);
-}
 .look,
 .look * {
   color: var(--red) !important;
@@ -333,6 +319,9 @@ button.bx.on:hover {
 }
 #desk .pj {
   border-right: 1px solid var(--ink);
+}
+#desk .cmd {
+  color: var(--mute);
 }
 #desk .pr {
   border-left: 1px solid var(--ink);
@@ -757,9 +746,6 @@ button.bx.on:hover {
 .fb select:hover {
   color: var(--red);
 }
-.fb .st {
-  line-height: 19px;
-}
 .fb input:focus,
 #opts .sz input:focus {
   outline: 0;
@@ -781,6 +767,62 @@ button.bx.on:hover {
   font-weight: 700;
 }
 
+/* on a computer all of that is in the top bar */
+#main.up {
+  --bh: 0px;
+}
+#main.up :is(#idle_, #dock, #selbar) {
+  inset: 0 var(--tr, 0) auto var(--tl, 0);
+  z-index: 8;
+  min-height: 29px;
+  border: 0;
+}
+#main.up :is(#idle_ :is(button, select), .fb, .ab, #selbar > b, #opts, #opts .btn) {
+  height: 29px;
+  min-height: 0;
+  line-height: 29px;
+}
+/* more settings than fit go on a second line, over the desk */
+#main.up :is(#dock, #selbar) {
+  border-bottom: 1px solid var(--ink);
+}
+#main.up #dock #opts {
+  height: auto;
+}
+#main.up #dock {
+  align-items: center;
+  max-height: none;
+}
+#main.up #opts > .sg {
+  height: 23px;
+}
+#main.up #opts > .sg svg {
+  display: block;
+  height: 23px;
+  width: 23px;
+}
+#main.up #opts :is(select, .seg, .seg button) {
+  height: 27px;
+  min-height: 0;
+  line-height: 25px;
+}
+#main.up #hint {
+  inset: 0 auto auto;
+  text-align: right;
+  color: var(--mute);
+}
+#main.up #hint.under {
+  top: 30px;
+  left: var(--tl, 0);
+  width: max-content;
+  max-width: calc(100% - 40px);
+  padding: 0 14px;
+  border: 1px solid var(--ink);
+  border-top: 0;
+  background: var(--desk);
+  color: var(--ink);
+}
+
 /* ---------- typing a command: a box at the pointer, open while you type ---------- */
 #find {
   position: absolute;
@@ -789,7 +831,7 @@ button.bx.on:hover {
   opacity: 0;
   pointer-events: none;
 }
-#find:focus-within {
+#find:is(:focus-within, .typing) {
   opacity: 1;
   pointer-events: auto;
 }
@@ -950,12 +992,6 @@ button.bx.on:hover {
 #ot .bx {
   zoom: 1.7;
 }
-#ot .st {
-  max-width: 100%;
-  height: 27px;
-  font-size: 20.25px;
-  line-height: 27px;
-}
 .or {
   position: absolute;
   left: 0;
@@ -989,6 +1025,60 @@ button.bx.on:hover {
 }
 .oh .oc.n {
   justify-content: flex-end;
+}
+/* the eye and the lock, beside a row and off the sheet. Never printed */
+.eks {
+  position: absolute;
+  top: 0;
+  left: -84px;
+  display: flex;
+  pointer-events: auto;
+}
+.ek {
+  width: 36px;
+  height: 27px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: #8f8f8f;
+  cursor: pointer;
+  opacity: 0;
+}
+.ek svg {
+  display: block;
+  width: 27px;
+  height: 27px;
+}
+.ek path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.or:hover .ek,
+.ox .ek,
+.or.act .ek,
+.ek.on,
+.ek:focus-visible {
+  opacity: 1;
+}
+.ek.on {
+  color: #4a4a4a;
+}
+.ek:hover {
+  color: var(--red);
+}
+.or.dim .oc {
+  opacity: 0.45;
+}
+.ox .oc {
+  color: #8f8f8f;
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .ek {
+    opacity: 0.6;
+  }
 }
 button.oc {
   cursor: text;

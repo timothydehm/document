@@ -50,7 +50,7 @@ function pick_(p) {
     )
       .concat(here())
       .concat(ph ? [] : D.items.filter(o => o.type === undefined && o.in && !o.only))
-      .filter(o => !hidden(o) && onPage(o)),
+      .filter(o => !unseen(o) && !locked(o) && onPage(o)),
     q =
       ((pg(cs).focus.join() === 'grade' || lensHas(pg(cs), 'grade')) &&
         (pickIn(l.filter(isG), p, tol) ||
@@ -73,9 +73,10 @@ function pick_(p) {
     .find(o => inside(p, flat(o.pts, true)));
   if (fl) return fl;
   return inPar(scope(page()), () => {
-    const x = resolve().find(r => r.o && !r.ring && !hidden(r.o) && inRings(p, r.ps));
+    const x = resolve(ph, true).find(r => r.o && !r.ring && !unseen(r.o) && inRings(p, r.ps));
     const f_ = l.filter(isFoot).reverse(),
       fe = f_.find(o => near(o.pts, p, true).d < tol) || (!x && f_.find(o => inside(p, flat(o.pts, true))));
+    if (!fe && x && locked(x.o)) return null;
     return fe || (x ? x.o : null) || sites().find(s => inside(p, flat(s.pts, true))) || null;
   });
 }
@@ -153,7 +154,7 @@ function findSnap(p, skip) {
       }
     },
     close = [];
-  [...base().filter(o => !o.id || !hidden(o)), ...(ds ? gen(byId(ds)) : []), ...gdSegs()].forEach(o => {
+  [...base().filter(o => !o.id || !unseen(o)), ...(ds ? gen(byId(ds)) : []), ...gdSegs()].forEach(o => {
     if (o === skip) return;
     if (o.k === 'point') {
       t([o.x, o.y], 'center', { id: o.id, k: 'c' });
@@ -326,7 +327,7 @@ const lineP = () =>
   cached('lp' + cs + '|' + (ds || 0) + '|' + AS.t, () => {
     const out = [];
     base()
-      .filter(o => !o.id || !hidden(o))
+      .filter(o => !o.id || !unseen(o))
       .forEach(o => {
         if (isG(o)) return;
         if (o.k === 'point') out.push({ q: [o.x, o.y], r: AS.R([o.x, o.y]), id: o.id });

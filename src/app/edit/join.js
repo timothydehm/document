@@ -406,7 +406,7 @@ const splitGo = (a, b) => {
     u = V.unit(V.sub(b, a)),
     A = V.add(a, u, -m),
     B_ = V.add(b, u, m),
-    l = S_.length ? S_ : here().filter(o => okShape(o) && !hidden(o) && onPage(o)),
+    l = S_.length ? S_ : here().filter(o => okShape(o) && !unseen(o) && !locked(o) && onPage(o)),
     out = [];
   l.forEach(o => {
     if (closed(o) && o.k !== 'line') {

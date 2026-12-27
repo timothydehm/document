@@ -110,8 +110,8 @@ const tg = id =>
     if (k.startsWith('gr:')) return k.slice(3).toUpperCase();
     const [a, id] = [k.slice(0, k.indexOf(':')), k.slice(k.indexOf(':') + 1)];
     if (a === 'g') return tg(id);
-    const n = PLANTS.includes(ty(id).look) ? tagWords(ty(id).name).head.toUpperCase() : tg(id);
-    return (a === 'mv' ? 'MOVE ' : a === 'x' && !layersOf(ty(id).layers).length ? 'STRIP ' : 'REMOVE ') + n;
+    // what comes out is called what it is called on the plan
+    return (a === 'mv' ? 'MOVE ' : 'REMOVE ') + ty(id).name.toUpperCase();
   },
   sayTag = (o, k) => (k ? rowTag(k) : tg(o.type)) + ' ' + (o.ks || '').toUpperCase();
 function setTag(t, v) {
@@ -382,10 +382,7 @@ function colRows(s) {
               : [desc, nt && !low(r.name).includes(low(nt)) ? nt : ''].filter(Boolean).map(x => [x, '']);
           const res = [
             {
-              tag:
-                s.when !== 'remove' && (r.key === 'dig' || (r.key.startsWith('x:') && !r.ids.length))
-                  ? ''
-                  : rowTag(r.key),
+              tag: r.key === 'dig' ? '' : rowTag(r.key),
               name: r.name,
               q: qt(r) + (t && sees(s, r.key, r.ids) === 1 ? ' total' : ''),
               lines: PR.map(p => p[0]),
