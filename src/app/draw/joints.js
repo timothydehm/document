@@ -24,7 +24,6 @@ const JN = {
     flag: 'Stone size, about',
     boards: 'Board width'
   },
-  JCOL = '#8a8a8a',
   isJ = t => !!t && !!JN[t.fill],
   sizeJ = (v, f) => {
     const l = String(v || '')
@@ -270,7 +269,8 @@ function crossings(P) {
   if (ws.length < 4) return null;
   const mid = ws[ws.length >> 1];
   if (ws.filter(x => x < mid * 3 && x > mid * 0.33).length < ws.length * 0.85) return null;
-  return { S, w: mid };
+  // sides: the long one and the other, each run on past the ends
+  return { S, w: mid, sides: [R, Q] };
 }
 // where a path is cut: at a bend, where the finish changes, and evenly between, measured from whatever edges it meets, so nothing ends in a sliver
 function runsOf(R_, x, sp, hard = []) {
@@ -313,14 +313,15 @@ function runsOf(R_, x, sp, hard = []) {
   }
   return out;
 }
-function cutsOf(R_, P, sp, turn, ang = alongOf(P), hard = []) {
+// single: cut straight across and never lengthwise
+function cutsOf(R_, P, sp, turn, ang = alongOf(P), hard = [], single = false) {
   const out = [],
     put = (p, q) => out.push(...clipSeg(p, q, R_)),
     rows = x => (x / sp < 1.7 ? 1 : Math.ceil(x / sp - 0.04)),
     x = turn ? null : crossings(P);
   if (x) {
     const { S } = x,
-      m = rows(x.w);
+      m = single ? 1 : rows(x.w);
     runsOf(R_, x, sp, hard).forEach(({ i, j, k }) => {
       k.slice(1, -1).forEach(v => {
         let h = i;
@@ -375,6 +376,133 @@ function cutsOf(R_, P, sp, turn, ang = alongOf(P), hard = []) {
     put(bk([b[0] - 1, q]), bk([b[2] + 1, q]));
   }
   return out;
+}
+// a step or a border of boards that turns a corner: the boards run along each side of it and meet in a miter, so they are one width all the way around
+const STEP_MAX = 72;
+function borderOf(R_) {
+  const turned = (l, shut) => {
+      // straight sides and real corners only
+      const n = l.length;
+      let bends = 0,
+        curve = 0;
+      for (let i = shut ? 0 : 1; i < (shut ? n : n - 1); i++) {
+        const u = V.sub(l[i], l[(i + n - 1) % n]),
+          v = V.sub(l[(i + 1) % n], l[i]),
+          t = Math.abs(Math.atan2(u[0] * v[1] - u[1] * v[0], V.dot(u, v)));
+        if (t > 0.2) bends++;
+        else if (t > 0.02) curve++;
+      }
+      return { bends, curve };
+    },
+    tidy = r => r.filter((p, i) => dist(p, r[(i + 1) % r.length]) > 0.05),
+    size = r => Math.abs(r.reduce((t, p, i) => t + cross2(p, r[(i + 1) % r.length]) / 2, 0));
+  if (R_.length === 1) {
+    const x = crossings(tidy(R_[0]).map(p => [...p]));
+    if (!x || x.w > STEP_MAX) return null;
+    const { bends, curve } = turned(x.sides[0], false);
+    // a curved walk or step has its boards laid across it, all as long as it is wide
+    return !bends && curve > 2 ? { curve } : { side: x.sides[0], w: x.w, shut: false, bends };
+  }
+  if (R_.length === 2) {
+    // all the way around something
+    const [o, h] = R_.map(tidy).sort((a, b) => size(b) - size(a)),
+      per = r => r.reduce((t, p, i) => t + dist(p, r[(i + 1) % r.length]), 0),
+      w = (2 * (size(o) - size(h))) / (per(o) + per(h)),
+      off_ = h.map(p => near(o, p, true).d);
+    if (w > STEP_MAX || !inR(h[0], [o]) || Math.max(...off_) > w * 1.5 || Math.min(...off_) < w * 0.6) return null;
+    return turned(o, true).bends > 2 ? { side: o, w, shut: true } : null;
+  }
+  return null;
+}
+function miterOf(R_, b, a, turn, least) {
+  const { side: l, w, shut } = b,
+    n = l.length,
+    out = [],
+    put = (p, q) => out.push(...clipSeg(p, q, R_)),
+    dir = i => V.unit(V.sub(l[(i + 1) % n], l[i])),
+    legs = shut ? n : n - 1;
+  // which way is in
+  let vote = 0;
+  for (let i = 0; i < legs; i++) {
+    const u = dir(i),
+      e = Math.min(1, w / 4),
+      len = dist(l[i], l[(i + 1) % n]);
+    for (let k = 1; k < 24; k++) {
+      const p = V.add(l[i], u, (len * k) / 24);
+      vote += (inR(V.add(p, V.n(u), e), R_) - inR(V.add(p, V.n(u), -e), R_)) * len;
+    }
+  }
+  const s = vote > 0 ? 1 : -1,
+    nrm = i => {
+      const u = dir((i + legs) % legs);
+      return [-u[1] * s, u[0] * s];
+    },
+    // the corner line: how far it goes for each inch in
+    lean = i => {
+      if (!shut && (i === 0 || i === n - 1)) return nrm(i ? n - 2 : 0);
+      const p = nrm(i - 1),
+        q = nrm(i),
+        k = 1 + V.dot(p, q);
+      return [(p[0] + q[0]) / k, (p[1] + q[1]) / k];
+    },
+    L = l.map((_, i) => lean(i)),
+    // the same number of whole boards all along
+    m = Math.max(w >= 2 * least ? 2 : 1, Math.round(w / a)),
+    bw = w / m;
+  for (let i = 0; i < legs; i++) {
+    const j = (i + 1) % n;
+    if (!turn) for (let k = 1; k < m; k++) put(V.add(l[i], L[i], k * bw), V.add(l[j], L[j], k * bw));
+    else {
+      // laid across: square to each side, even from corner to corner
+      const len = dist(l[i], l[j]),
+        c = Math.max(1, Math.round(len / a)),
+        u = dir(i),
+        N = nrm(i);
+      for (let k = 0; k <= c; k++) {
+        const x = (len * k) / c,
+          p = V.add(l[i], u, x),
+          // stop at the corner lines
+          e = [
+            [x, V.dot(L[i], u)],
+            [len - x, -V.dot(L[j], u)]
+          ].reduce((d, [v, t]) => (t > 1e-6 ? Math.min(d, v / t) : d), w * 1.02);
+        if (e > 0.1) put(p, V.add(p, N, e));
+      }
+      // past an inside corner the first boards start from the corner line
+      [
+        [i, u, V.dot(L[i], u)],
+        [j, [-u[0], -u[1]], -V.dot(L[j], u)]
+      ].forEach(([v, d, t]) => {
+        if (t > -1e-6) return;
+        const q = len / c;
+        for (let k = 1; k * q < -t * w; k++) {
+          const p = V.add(l[v], d, -k * q);
+          put(V.add(p, N, (k * q) / -t), V.add(p, N, w * 1.02));
+        }
+      });
+    }
+  }
+  for (let i = shut ? 0 : 1; i < (shut ? n : n - 1); i++)
+    if (Math.abs(Math.atan2(V.x(nrm(i - 1), nrm(i)), V.dot(nrm(i - 1), nrm(i)))) > 0.2)
+      put(l[i], V.add(l[i], L[i], w * 1.3));
+  return out;
+}
+// boards piece by piece: a step follows its own sides, and anything broader is laid one way throughout
+function boardsOf(R_, P, l, turn, ang, least) {
+  const outer = R_.filter((r, i) => !R_.some((q, j) => i !== j && inR(r[0], [q]))),
+    border = Rs => {
+      const b = borderOf(Rs);
+      if (b && turn && !b.bends && !b.shut) return null;
+      if (b && b.curve) return cutsOf(Rs, Rs[0], l[0], false, 0, [], true);
+      return b && miterOf(Rs, b, l[0], turn, least);
+    };
+  if (outer.length === 1) return border(R_) || unitsOf(R_, P, l, turn, ang, 'boards');
+  return outer.flatMap(o => {
+    const Rs = [o, ...R_.filter(r => r !== o && inR(r[0], [o]))],
+      e = segs(o, true).sort((a, b) => slen(b) - slen(a))[0],
+      strip = e && dist(e.a, e.b) > 0 && slen(e) * STEP_MAX > sf([toC(o)]) * 144;
+    return border(Rs) || unitsOf(Rs, strip ? o : P, l, turn, strip ? alongOf(o) : ang, 'boards') || [];
+  });
 }
 // pavers and boards run with the longest edge, and start full against it
 function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
@@ -485,9 +613,11 @@ function jointPrims(out, R_, t, A, P, o) {
         ? cutsOf(R_, f, l[0], o && o.jt, an, hd)
         : t.fill === 'flag'
           ? NAT_.flags(R_, l[0])
-          : unitsOf(R_, f, l, o && o.jt, an, t.fill),
+          : t.fill === 'boards'
+            ? boardsOf(R_, f, l, o && o.jt, an, Math.max(0.9 * real[0], 0.02 * A))
+            : unitsOf(R_, f, l, o && o.jt, an, t.fill),
     S = mini ? make() : cached(k, make);
-  if (S && S.length) out.push({ k: 'hatch', S, g: l[0], A, col: JCOL, pen: 'fine' });
+  if (S && S.length) out.push({ k: 'hatch', S, g: l[0], A, col: HPEN.col, pen: 'fine', w: HPEN.w, cut: 1 });
 }
 // a patch laid on a path runs the way the path does there. A round shape has no edge of its own to follow, so it takes the parcel's
 const jDir = o =>

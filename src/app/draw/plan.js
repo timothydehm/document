@@ -13,6 +13,25 @@ function plan(A, v) {
     CX = c0;
   }
 }
+// how far the marks of one shape may go: past its line, but not onto a building or a raised deck, and not off the site. Plants hang over paving. Loose stone and mulch stop at it
+const SPILLS = new Set(['gravel', 'fines', 'pea', 'river', 'mulch', 'meadow', 'long', 'fern']),
+  HANGS = new Set(['meadow', 'long', 'fern']),
+  roomOf = (r, solid, A) => {
+    const b = bbox(r.ps.flatMap(frC)),
+      m = Math.max(0.3 * A, 40),
+      box_ = toC([
+        [b[0] - m, b[1] - m],
+        [b[2] + m, b[1] - m],
+        [b[2] + m, b[3] + m],
+        [b[0] - m, b[3] + m]
+      ]),
+      hangs = HANGS.has(natOf(ty(r.type))),
+      off = solid
+        .filter(s => s.o !== r.o && !(hangs && s.low) && meet(boxP(s.ps), boxP([box_]), 0))
+        .flatMap(s => s.ps),
+      near = op('ctIntersection', [box_], siteP());
+    return (off.length ? op('ctDifference', near, off) : near).map(frC);
+  };
 function plan_(A, v) {
   const tp = pg(v.set ?? v.id),
     tq = !v.src
@@ -49,10 +68,21 @@ function plan_(A, v) {
           !(W_ === 'after' && o.in && !P_.focus.includes('furnish') && !lensHas(P_, 'furnish'))
       )
       .forEach(o => out.push({ k: 'poly', R: [flat(o.pts, true)], fill: '#ececec' }));
+  // loose stone and plants cross their own line a little, over the ground next to them. The line stays on top
+  const spilt = [],
+    solid = all.flatMap(r => {
+      if (!r.ps.length || !r.o || hid(r)) return [];
+      const t = ty(r.type),
+        low = t.look !== 'building' && !(r.o.h > 0);
+      return low && (!hardT(t) || SPILLS.has(natOf(t))) ? [] : [{ ...r, low }];
+    });
   all.forEach(r => {
     if (!r.ps.length || hid(r) || r.band || D_ || Pl || !v.hatch) return;
-    paint(out, r.ps.map(frC), ty(r.type), A, r.o && r.pts, r.o);
+    const R_ = r.ps.map(frC),
+      t = ty(r.type);
+    paint(out, R_, t, A, r.o && r.pts, r.o, r.o && SPILLS.has(natOf(t)) && { out: spilt, room: roomOf(r, solid, A) });
   });
+  out.push(...spilt);
   const MS_ = [],
     under = out.length;
   if (D_)

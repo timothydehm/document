@@ -5,7 +5,9 @@ const INK = '#141414',
   path = (pts, pen, A, x = {}) => ({ k: 'path', pts, pen, A, ...x }),
   circ = (c, r, pen, A, x = {}) => ({ k: 'circ', c, r, pen, A, ...x }),
   text = (p, str, size, anchor = 'middle', x = {}) => ({ k: 'text', p, str: String(str), size, anchor, ...x });
-const HATCH = '#b9b9b9',
+// every hatch on a plan is drawn with one pen in one gray. Where it should look darker it has more lines, never thicker ones
+const HPEN = { w: 0.0032, col: '#a0a0a0', dot: 0.0062 },
+  HATCH = '#b9b9b9',
   PAT = {
     mulch: { h: [[45, 0.06]] },
     lawn: { tuft: 0.17 },
@@ -21,7 +23,7 @@ const HATCH = '#b9b9b9',
     tufts: { tuft: 0.17 },
     stone: { pebble: 0.085 },
     earth: { earth: 0.17 },
-    concrete: { fleck: 0.085, w: 0.006 },
+    concrete: { fleck: 0.085 },
     ripple: { wave: 0.13 }
   },
   // on a plan the tone does the work, so the marks over it are few and pale
@@ -33,7 +35,7 @@ const HATCH = '#b9b9b9',
     mulch: null
   },
   flatFill = t => ({ gray: '#ebebeb', dark: '#6b6b6b' })[t.fill];
-/* Tones: every material on a plan is one flat gray. It comes from what the thing is made of, until someone picks another */
+/* Tones: a material with no hatch is one flat gray. It comes from what the thing is made of, until someone picks another */
 const TONES = ['#ffffff', '#f4f4f4', '#ebebeb', '#dedede', '#d0d0d0', '#bfbfbf', '#6b6b6b'],
   TONE_NAMES = ['White', 'Palest', 'Pale', 'Light', 'Medium', 'Deep', 'Dark'],
   // the first that fits
@@ -54,12 +56,14 @@ const TONES = ['#ffffff', '#f4f4f4', '#ebebeb', '#dedede', '#d0d0d0', '#bfbfbf',
       f = TONE_OF.find(([r]) => r.test(words));
     return f ? f[1] : t.fill === 'gray' || t.look === 'mulch' ? 2 : t.group === 'Hardscape' ? 1 : 0;
   },
-  toneN = t => (TONES[t.tone] ? +t.tone : usualTone(t)),
+  // a hatch is line work on white. The gray is for what has no lines of its own
+  hatched = t => !!(JN[t.fill] || NATF[t.fill] || (PAT[t.fill] && QUIET[t.fill] !== null)),
+  toneN = t => (hatched(t) ? 0 : TONES[t.tone] ? +t.tone : usualTone(t)),
   toneOf = t => (toned(t) ? TONES[toneN(t)] : flatFill(t));
 // a hard material starts out unlike the others in the drawing. n: the gray to stay near
 function ownTone(t, n = usualTone(t)) {
-  if (t.tone || !hardT(t) || t.kind !== 'area') return;
-  const look = (n, t) => n + (JN[t.fill] || QUIET[t.fill] ? t.fill : ''),
+  if (t.tone || hatched(t) || !hardT(t) || t.kind !== 'area') return;
+  const look = (n, t) => n + (JN[t.fill] || QUIET[t.fill] || NATF[t.fill] ? t.fill : ''),
     taken = new Set(
       D.types
         .filter(x => x !== t && x.plan === 'ground' && D.items.some(o => o.type === x.id && !o.only))
@@ -69,7 +73,17 @@ function ownTone(t, n = usualTone(t)) {
   if (free !== undefined && free !== usualTone(t)) t.tone = String(free);
 }
 // which texture a material is drawn with, if any
-const NATF = { gravel: 'gravel', fines: 'fines', river: 'river', chips: 'mulch', grass: 'lawn', drifts: 'meadow' },
+const NATF = {
+    gravel: 'gravel',
+    fines: 'fines',
+    pea: 'pea',
+    river: 'river',
+    chips: 'mulch',
+    grass: 'lawn',
+    drifts: 'meadow',
+    long: 'long',
+    fern: 'fern'
+  },
   natOf = t =>
     NATF[t.fill] || (t.plan === 'detail' && { dgravel: 'gravel', dstone: 'gravel', dmulch: 'mulch' }[t.id]) || '';
 let UPR = 0;
@@ -266,7 +280,7 @@ function hatch(out, R_, fill, A, along = 0, col = HATCH, m = PAT[fill]) {
         );
       if (p.every(in_)) S.push(p);
     });
-  if (S.length) out.push({ k: 'hatch', S, g, A, col, pen: 'fine', ...(m.w ? { w: m.w } : {}) });
+  if (S.length) out.push({ k: 'hatch', S, g, A, col, pen: 'fine', ...(m.w ? { w: m.w, dot: !!m.dots } : {}) });
 }
 const alongOf = p => {
     const e = segs(p, true)
@@ -276,7 +290,8 @@ const alongOf = p => {
     const u = tan(e, 0);
     return (Math.atan2(u[1], u[0]) * 180) / Math.PI;
   },
-  paint = (out, R_, t, A, pts, o) => {
+  // over: where a natural hatch may cross its line, and the list its marks go in to be drawn on the ground around it
+  paint = (out, R_, t, A, pts, o, over) => {
     const f = toneOf(t);
     if (f && f !== TONES[0]) out.push({ k: 'poly', R: R_, fill: f });
     if (JN[t.fill]) {
@@ -284,7 +299,7 @@ const alongOf = p => {
       jointPrims(out, R_, t, A, pts, o);
       return finEdges(out, R_, t, A, o);
     }
-    if (natOf(t) && !(o && o.mini)) NAT_.grain(out, R_, natOf(t), A);
+    if (natOf(t) && !(o && o.mini)) NAT_.grain(over ? over.out : out, R_, natOf(t), A, over && over.room);
     else {
       const along = o && o.pts && t.fill === 'across' ? jDir(o) + (o.jt ? 90 : 0) : pts ? alongOf(pts) : 0;
       hatch(out, R_, t.fill, A, along, HATCH, toned(t) && t.fill in QUIET ? QUIET[t.fill] : PAT[t.fill]);

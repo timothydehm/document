@@ -118,10 +118,13 @@ const FILLS = {
     concrete: 'Concrete',
     gravel: 'Gravel',
     fines: 'Fine gravel',
+    pea: 'Pea gravel',
     river: 'River stone',
     chips: 'Mulch',
     grass: 'Grass',
     drifts: 'Meadow',
+    long: 'Long grass',
+    fern: 'Ferns',
     ripple: 'Water',
     stipple: 'Dots',
     tufts: 'Tufts',
@@ -136,7 +139,19 @@ const FILLS = {
   // how the list of patterns is split up
   FILLG = {
     Built: ['joints', 'pavers', 'stack', 'herring', 'basket', 'flag', 'boards', 'concrete'],
-    'Natural texture': ['gravel', 'fines', 'river', 'chips', 'grass', 'drifts', 'ripple', 'earth'],
+    'Natural texture': [
+      'gravel',
+      'fines',
+      'pea',
+      'river',
+      'chips',
+      'grass',
+      'long',
+      'fern',
+      'drifts',
+      'ripple',
+      'earth'
+    ],
     'Light marks': ['stipple', 'tufts', 'stone'],
     Lines: ['across', 'diagonal', 'cross']
   },
@@ -144,7 +159,7 @@ const FILLS = {
     meadow: 'tufts',
     mulch: 'mulch',
     lawn: 'lawn',
-    gravel: 'stipple',
+    gravel: 'gravel',
     paving: 'joints',
     concrete: 'gray',
     building: 'gray',
