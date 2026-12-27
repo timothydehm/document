@@ -622,7 +622,8 @@ function areaBar(k, x, t) {
     if (t.fill !== 'joints' || x.jt || !crossings(flat(x.pts, true).map(xy)))
       k.box('Turn pattern', x.jt, v => flag('jt', v));
   } else if (t.fill === 'across') k.box('Turn pattern', x.jt, v => flag('jt', v));
-  k.box('Edging', x.edging, v => commit(() => (x.edging = v)));
+  // steel edging is a line of its own. One set this way in an older drawing can still be taken off
+  if (x.edging) k.box('Edging', x.edging, v => commit(() => (x.edging = v)));
 }
 const jointName = t => (t.fill === 'joints' ? 'Joints' : JNAME[t.fill]);
 // plants close together share a tag, unless they were put on one by hand
@@ -738,7 +739,7 @@ const sunFields = pick => {
 };
 // a flat gray, and marks over it if any
 function tonedFields(k, t) {
-  if (toned(t))
+  if (toned(t) && t.fill !== 'boards')
     k.field(
       'Tone',
       E(
@@ -765,7 +766,8 @@ function tonedFields(k, t) {
     commit(() => {
       if (v !== t.fill) delete t.piece;
       // the gray stays as it was
-      if (toned(t) && toneN({ ...t, fill: v }) !== toneN(t)) t.tone = String(toneN(t));
+      if (toned(t) && t.fill !== 'boards' && v !== 'boards' && toneN({ ...t, fill: v }) !== toneN(t))
+        t.tone = String(toneN(t));
       t.fill = v;
     })
   );

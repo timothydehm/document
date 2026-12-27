@@ -54,12 +54,13 @@ const TONES = ['#ffffff', '#f4f4f4', '#ebebeb', '#dedede', '#d0d0d0', '#bfbfbf',
       f = TONE_OF.find(([r]) => r.test(words));
     return f ? f[1] : t.fill === 'gray' || t.look === 'mulch' ? 2 : t.group === 'Hardscape' ? 1 : 0;
   },
-  toneN = t => (TONES[t.tone] ? +t.tone : usualTone(t)),
+  // wood is all in its boards, on white
+  toneN = t => (t.fill === 'boards' ? 0 : TONES[t.tone] ? +t.tone : usualTone(t)),
   toneOf = t => (toned(t) ? TONES[toneN(t)] : flatFill(t));
 // a hard material starts out unlike the others in the drawing. n: the gray to stay near
 function ownTone(t, n = usualTone(t)) {
   if (t.tone || !hardT(t) || t.kind !== 'area') return;
-  const look = (n, t) => n + (JN[t.fill] || QUIET[t.fill] ? t.fill : ''),
+  const look = (n, t) => n + (JN[t.fill] || QUIET[t.fill] || NATF[t.fill] ? t.fill : ''),
     taken = new Set(
       D.types
         .filter(x => x !== t && x.plan === 'ground' && D.items.some(o => o.type === x.id && !o.only))
@@ -69,7 +70,15 @@ function ownTone(t, n = usualTone(t)) {
   if (free !== undefined && free !== usualTone(t)) t.tone = String(free);
 }
 // which texture a material is drawn with, if any
-const NATF = { gravel: 'gravel', fines: 'fines', river: 'river', chips: 'mulch', grass: 'lawn', drifts: 'meadow' },
+const NATF = {
+    gravel: 'gravel',
+    fines: 'fines',
+    pea: 'pea',
+    river: 'river',
+    chips: 'mulch',
+    grass: 'lawn',
+    drifts: 'meadow'
+  },
   natOf = t =>
     NATF[t.fill] || (t.plan === 'detail' && { dgravel: 'gravel', dstone: 'gravel', dmulch: 'mulch' }[t.id]) || '';
 let UPR = 0;

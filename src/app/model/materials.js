@@ -123,18 +123,30 @@ function makeT(name, want) {
         name
       ));
   if (m && !PLANTS.includes(t.look) && like !== 'building') builtOf(t, m[2]);
+  if (t.kind === 'area' && t.fill === 'none' && looseOf(name)) t.fill = looseOf(name);
   return t;
 }
 const LOOKF = [
     [/paver|brick/i, 'pavers'],
     [/concrete/i, 'joints'],
     [/asphalt|rubber/i, 'gray'],
-    [/gravel|limestone|crushed|decomposed|dust|\bsand/i, 'stipple'],
+    [/gravel|limestone|crushed|decomposed|dust|\bsand/i, 'gravel'],
     [/granite|bluestone|flagstone|slate/i, 'none'],
     [/mulch|chip|compost|soil/i, 'mulch'],
     [/wood|deck|timber|cedar|board/i, 'boards'],
     [/stone/i, 'pavers']
   ],
+  // loose stone is drawn as the kind its name says
+  LOOSE = [
+    [/\bpea\b/i, 'pea'],
+    [/\briver ?(rock|stone|jack)|\bcobbles?\b|\bpebbles?\b/i, 'river'],
+    [/\bfines?\b|decomposed|dust|screenings|\bsand\b/i, 'fines']
+  ],
+  // set stone is not loose stone
+  looseOf = w => {
+    const f = !/paver|paving|tile|slab|wall|step|tread|block|curb/i.test(w) && LOOSE.find(([r]) => r.test(w));
+    return f ? f[1] : '';
+  },
   MADE_W = v => (MADE.find(([, r]) => r.test(v)) || [''])[0],
   catOf = m => (!m || MADEO.includes(m) || m === 'Plants' ? m : MADE_W(m) || m),
   // the plain, standard builds. These are the whole library.
@@ -193,7 +205,11 @@ function builtOf(t, v) {
     t.made = cap1(v);
   }
   if (t.kind === 'area' && !['lawn', 'meadow', 'building', 'footprint'].includes(t.look)) {
-    const f = LOOKF.find(([r]) => r.test(v));
+    const words = t.name + ' ' + v,
+      q = LOOKF.find(([r]) => r.test(v)),
+      stone = q && (q[1] === 'gravel' || /^stones?$/i.test(v)),
+      set = stone && q[1] === 'gravel' && /slab|wall|step|tread|block|curb/i.test(t.name),
+      f = set ? ['', 'none'] : stone && looseOf(words) ? ['', looseOf(words)] : q;
     if (f && f[1] !== t.fill) {
       t.fill = f[1];
       delete t.piece;

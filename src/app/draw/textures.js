@@ -1,4 +1,4 @@
-// Textures: gravel, mulch, grass and meadow drawn with their own pieces
+// Textures: mulch, grass and meadow drawn with their own pieces
 // Every piece has a real size and one fixed place in the world. A sheet shows the pieces big enough to read at its scale, and zooming in only makes the same ones bigger
 const NAT_ = (() => {
   const H = (a, b, c = 0) => {
@@ -80,9 +80,6 @@ const NAT_ = (() => {
   };
   /* s: the piece, in inches. min: how close pieces may sit on paper. open: how much shows away from an edge */
   const M = {
-    gravel: { s: 1.15, open: 0.2, edge: 0.7, k: 1, min: 0.044 },
-    fines: { s: 0.4, open: 0.16, edge: 0.55, k: 8, min: 0.044 },
-    river: { s: 3.4, open: 0.45, edge: 0.7, k: 7, min: 0.05 },
     mulch: { s: 1.7, open: 0.3, edge: 0.6, k: 2, min: 0.052 },
     lawn: { s: 1.5, open: 0.07, edge: 0.5, k: 3, min: 0.066 },
     meadow: { s: 15, open: 0.34, edge: 0.45, k: 4, min: 0.085 }
@@ -115,56 +112,42 @@ const NAT_ = (() => {
         fn(p[0], p[1], H(a, d, m.k + 17), a, d);
       }
   };
-  /* a stone fills the room its neighbors leave it, with its corners worn off */
+  /* a stone fills the room its neighbors leave it */
   const pebble = (m, i, j, gap) => {
-      const c = seat(m, i, j),
-        w = m.s * 1.4;
-      let P = [
-        [c[0] - w, c[1] - w],
-        [c[0] + w, c[1] - w],
-        [c[0] + w, c[1] + w],
-        [c[0] - w, c[1] + w]
-      ];
-      for (let y = -2; y < 3; y++)
-        for (let x = -2; x < 3; x++) {
-          if (!x && !y) continue;
-          const q = seat(m, i + x, j + y),
-            dx = q[0] - c[0],
-            dy = q[1] - c[1],
-            l = Math.hypot(dx, dy);
-          if (l > m.s * 2.9) continue;
-          const h = l / 2 - gap,
-            o = [];
-          for (let k = 0; k < P.length; k++) {
-            const a = P[k],
-              b = P[(k + 1) % P.length],
-              da = ((a[0] - c[0]) * dx + (a[1] - c[1]) * dy) / l - h,
-              db = ((b[0] - c[0]) * dx + (b[1] - c[1]) * dy) / l - h;
-            if (da <= 0) o.push(a);
-            if (da < 0 !== db < 0) {
-              const t = da / (da - db);
-              o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
-            }
+    const c = seat(m, i, j),
+      w = m.s * 1.4;
+    let P = [
+      [c[0] - w, c[1] - w],
+      [c[0] + w, c[1] - w],
+      [c[0] + w, c[1] + w],
+      [c[0] - w, c[1] + w]
+    ];
+    for (let y = -2; y < 3; y++)
+      for (let x = -2; x < 3; x++) {
+        if (!x && !y) continue;
+        const q = seat(m, i + x, j + y),
+          dx = q[0] - c[0],
+          dy = q[1] - c[1],
+          l = Math.hypot(dx, dy);
+        if (l > m.s * 2.9) continue;
+        const h = l / 2 - gap,
+          o = [];
+        for (let k = 0; k < P.length; k++) {
+          const a = P[k],
+            b = P[(k + 1) % P.length],
+            da = ((a[0] - c[0]) * dx + (a[1] - c[1]) * dy) / l - h,
+            db = ((b[0] - c[0]) * dx + (b[1] - c[1]) * dy) / l - h;
+          if (da <= 0) o.push(a);
+          if (da < 0 !== db < 0) {
+            const t = da / (da - db);
+            o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
           }
-          P = o;
-          if (P.length < 3) return null;
         }
-      return P;
-    },
-    worn = (P, n) => {
-      for (; n--;) {
-        const o = [];
-        P.forEach((a, i) => {
-          const b = P[(i + 1) % P.length];
-          o.push(
-            [a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25],
-            [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]
-          );
-        });
         P = o;
+        if (P.length < 3) return null;
       }
-      return [...P, P[0]];
-    };
+    return P;
+  };
   const chip = (m, i, j) => {
       const [x, y] = seat(m, i, j),
         t = H(i, j, 61) * 3.14159,
@@ -193,12 +176,11 @@ const NAT_ = (() => {
   const HC = '#9a9a9a';
   /* the marks of one material: [{S lines, w width on paper, col}] */
   function marks_(kind, R, A, up) {
-    // river stone reads as stones at every scale
-    const m = kind === 'river' ? { ...M.river, s: Math.max(M.river.s, 0.06 * A) } : M[kind],
+    const m = M[kind],
       mp = m.s / A,
       b = bb(R),
       band = Math.max(0.3 * A, m.s * 1.5),
-      full = kind === 'river' ? 1 : ss(0.045, 0.12, mp) * (kind === 'lawn' ? 0.45 : kind === 'meadow' ? 0.3 : 1);
+      full = ss(0.045, 0.12, mp) * (kind === 'lawn' ? 0.45 : kind === 'meadow' ? 0.3 : 1);
     if (b[0] >= b[2] || b[1] >= b[3]) return [];
     const ok = p => inP(p, R),
       on = (x, y, u) => {
@@ -213,27 +195,7 @@ const NAT_ = (() => {
         each(m, b, A, (x, y, u, i, j) => {
           if (on(x, y, u)) fn(x, y, i, j);
         });
-    const S = [],
-      S2 = [];
-    if (kind === 'gravel' || kind === 'river' || kind === 'fines') {
-      if (mp > m.min * 0.92) {
-        g((x, y, i, j) => {
-          const p = pebble(m, i, j, m.s * (0.035 + 0.05 * H(i, j, 61)));
-          if (p && p.every(ok)) S.push(worn(p, mp > 0.3 ? 2 : 1));
-        });
-        return [{ S, w: mp > 0.2 ? 0.0062 : 0.005, col: HC }];
-      }
-      g((x, y, i, j) =>
-        (H(i, j, 61) > 0.62 ? S2 : S).push([
-          [x, y],
-          [x + 0.0012 * A, y]
-        ])
-      );
-      return [
-        { S, w: 0.0095, col: '#8f8f8f' },
-        { S: S2, w: 0.0145, col: '#8f8f8f' }
-      ];
-    }
+    const S = [];
     if (kind === 'mulch') {
       if (mp > 0.07) {
         g((x, y, i, j) => {
@@ -473,12 +435,24 @@ const NAT_ = (() => {
     return S;
   }
   return {
+    // the same number every time for one place
+    chance: H,
+    drift: (p, size, k) => vn(p[0], p[1], size, k + 40),
+    within: inP,
     dE,
     keep,
     sum,
     flags,
     // up: which way is up on the page, so that plants stand
     grain(out, R, kind, A) {
+      if (STONES[kind]) {
+        const v = shadeV();
+        return keep('g' + kind + Math.round(Math.atan2(v[1], v[0]) * 20) + sum(R) + '|' + A, () =>
+          stones(kind, R, A)
+        ).forEach(q => {
+          if (q.S.length) out.push({ k: 'hatch', S: q.S, g: 0.06 * A, A, col: q.col, pen: 'fine', w: q.w });
+        });
+      }
       const up = kind === 'meadow' ? UPR : 0;
       keep('g' + kind + up.toFixed(3) + sum(R) + '|' + A, () =>
         // only whole marks, none across the edge

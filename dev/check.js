@@ -164,7 +164,7 @@ async function edits(browser, url) {
     const back = load(files());
     r.kept = back.items.filter(o => o.shade).length === 1 && back.sun.hour === 13;
     flip(sheets().find(s => /Materials/.test(s.title)));
-    commit(() => (ty('gravel').fill = 'gravel'));
+    commit(() => (ty('gravel').fill = 'fines'));
     const l = plan_(siteA(), AS).filter(p => p.k === 'hatch'),
       marks = z => (svg(l, q => q.map(n => n * z), z).match(/M/g) || []).length;
     r.zoom = marks(0.5) > 50 && marks(0.5) === marks(4);
@@ -181,6 +181,54 @@ async function edits(browser, url) {
   );
   ok('shadows are saved with the project', w.kept && w.back, JSON.stringify(w));
   ok('a pattern has the same marks at every zoom', w.zoom, JSON.stringify(w));
+  const h = await p.evaluate(() => {
+    const sq = (x, y, w, h) => [
+        [x, y],
+        [x + w, y],
+        [x + w, y + h],
+        [x, y + h]
+      ],
+      R = [
+        [
+          [0, 0],
+          [150, 10],
+          [170, 90],
+          [90, 60],
+          [20, 110]
+        ],
+        sq(40, 25, 20, 20).reverse()
+      ],
+      marks = k => {
+        const o = [];
+        NAT_.grain(o, R, k, 120);
+        return o;
+      },
+      r = {},
+      seen = Object.keys(STONES).map(k => {
+        const l = marks(k).flatMap(q => q.S);
+        r[k] = l.length > 50 && l.every(s => s.every(q => inR(q, R) && NAT_.dE(q, R, 9) > 0.2));
+        return l.map(s => s.length).join();
+      });
+    r.unlike = new Set(seen).size === seen.length;
+    // a step around the corner of a deck: every board as long as its side, none across
+    const step = [
+        [0, 100],
+        [200, 100],
+        [200, 0],
+        [212, 0],
+        [212, 112],
+        [0, 112]
+      ],
+      b = boardsOf([step], step, [5.5], 0, 0, 5);
+    r.boards =
+      b.length === 3 && b.some(([p, q]) => dist(p, q) > 200) && b.some(([p, q]) => p[0] === q[0] && dist(p, q) > 100);
+    return r;
+  });
+  ok(
+    'stones stay whole inside the line, and boards turn a corner',
+    Object.values(h).every(Boolean),
+    JSON.stringify(h)
+  );
   const g = await p.evaluate(() => {
     const was = JSON.stringify(D.items),
       n = D.items.length,

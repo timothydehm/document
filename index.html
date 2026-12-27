@@ -9785,6 +9785,7 @@ const FILLS = {
     concrete: 'Concrete',
     gravel: 'Gravel',
     fines: 'Fine gravel',
+    pea: 'Pea gravel',
     river: 'River stone',
     chips: 'Mulch',
     grass: 'Grass',
@@ -9803,7 +9804,7 @@ const FILLS = {
   // how the list of patterns is split up
   FILLG = {
     Built: ['joints', 'pavers', 'stack', 'herring', 'basket', 'flag', 'boards', 'concrete'],
-    'Natural texture': ['gravel', 'fines', 'river', 'chips', 'grass', 'drifts', 'ripple', 'earth'],
+    'Natural texture': ['gravel', 'fines', 'pea', 'river', 'chips', 'grass', 'drifts', 'ripple', 'earth'],
     'Light marks': ['stipple', 'tufts', 'stone'],
     Lines: ['across', 'diagonal', 'cross']
   },
@@ -9811,7 +9812,7 @@ const FILLS = {
     meadow: 'tufts',
     mulch: 'mulch',
     lawn: 'lawn',
-    gravel: 'stipple',
+    gravel: 'gravel',
     paving: 'joints',
     concrete: 'gray',
     building: 'gray',
@@ -11184,18 +11185,30 @@ function makeT(name, want) {
         name
       ));
   if (m && !PLANTS.includes(t.look) && like !== 'building') builtOf(t, m[2]);
+  if (t.kind === 'area' && t.fill === 'none' && looseOf(name)) t.fill = looseOf(name);
   return t;
 }
 const LOOKF = [
     [/paver|brick/i, 'pavers'],
     [/concrete/i, 'joints'],
     [/asphalt|rubber/i, 'gray'],
-    [/gravel|limestone|crushed|decomposed|dust|\bsand/i, 'stipple'],
+    [/gravel|limestone|crushed|decomposed|dust|\bsand/i, 'gravel'],
     [/granite|bluestone|flagstone|slate/i, 'none'],
     [/mulch|chip|compost|soil/i, 'mulch'],
     [/wood|deck|timber|cedar|board/i, 'boards'],
     [/stone/i, 'pavers']
   ],
+  // loose stone is drawn as the kind its name says
+  LOOSE = [
+    [/\bpea\b/i, 'pea'],
+    [/\briver ?(rock|stone|jack)|\bcobbles?\b|\bpebbles?\b/i, 'river'],
+    [/\bfines?\b|decomposed|dust|screenings|\bsand\b/i, 'fines']
+  ],
+  // set stone is not loose stone
+  looseOf = w => {
+    const f = !/paver|paving|tile|slab|wall|step|tread|block|curb/i.test(w) && LOOSE.find(([r]) => r.test(w));
+    return f ? f[1] : '';
+  },
   MADE_W = v => (MADE.find(([, r]) => r.test(v)) || [''])[0],
   catOf = m => (!m || MADEO.includes(m) || m === 'Plants' ? m : MADE_W(m) || m),
   // the plain, standard builds. These are the whole library.
@@ -11254,7 +11267,11 @@ function builtOf(t, v) {
     t.made = cap1(v);
   }
   if (t.kind === 'area' && !['lawn', 'meadow', 'building', 'footprint'].includes(t.look)) {
-    const f = LOOKF.find(([r]) => r.test(v));
+    const words = t.name + ' ' + v,
+      q = LOOKF.find(([r]) => r.test(v)),
+      stone = q && (q[1] === 'gravel' || /^stones?$/i.test(v)),
+      set = stone && q[1] === 'gravel' && /slab|wall|step|tread|block|curb/i.test(t.name),
+      f = set ? ['', 'none'] : stone && looseOf(words) ? ['', looseOf(words)] : q;
     if (f && f[1] !== t.fill) {
       t.fill = f[1];
       delete t.piece;
@@ -14320,12 +14337,13 @@ const TONES = ['#ffffff', '#f4f4f4', '#ebebeb', '#dedede', '#d0d0d0', '#bfbfbf',
       f = TONE_OF.find(([r]) => r.test(words));
     return f ? f[1] : t.fill === 'gray' || t.look === 'mulch' ? 2 : t.group === 'Hardscape' ? 1 : 0;
   },
-  toneN = t => (TONES[t.tone] ? +t.tone : usualTone(t)),
+  // wood is all in its boards, on white
+  toneN = t => (t.fill === 'boards' ? 0 : TONES[t.tone] ? +t.tone : usualTone(t)),
   toneOf = t => (toned(t) ? TONES[toneN(t)] : flatFill(t));
 // a hard material starts out unlike the others in the drawing. n: the gray to stay near
 function ownTone(t, n = usualTone(t)) {
   if (t.tone || !hardT(t) || t.kind !== 'area') return;
-  const look = (n, t) => n + (JN[t.fill] || QUIET[t.fill] ? t.fill : ''),
+  const look = (n, t) => n + (JN[t.fill] || QUIET[t.fill] || NATF[t.fill] ? t.fill : ''),
     taken = new Set(
       D.types
         .filter(x => x !== t && x.plan === 'ground' && D.items.some(o => o.type === x.id && !o.only))
@@ -14335,7 +14353,15 @@ function ownTone(t, n = usualTone(t)) {
   if (free !== undefined && free !== usualTone(t)) t.tone = String(free);
 }
 // which texture a material is drawn with, if any
-const NATF = { gravel: 'gravel', fines: 'fines', river: 'river', chips: 'mulch', grass: 'lawn', drifts: 'meadow' },
+const NATF = {
+    gravel: 'gravel',
+    fines: 'fines',
+    pea: 'pea',
+    river: 'river',
+    chips: 'mulch',
+    grass: 'lawn',
+    drifts: 'meadow'
+  },
   natOf = t =>
     NATF[t.fill] || (t.plan === 'detail' && { dgravel: 'gravel', dstone: 'gravel', dmulch: 'mulch' }[t.id]) || '';
 let UPR = 0;
@@ -14559,7 +14585,7 @@ const alongOf = p => {
     finEdges(out, R_, t, A, o);
   };
 
-// Textures: gravel, mulch, grass and meadow drawn with their own pieces
+// Textures: mulch, grass and meadow drawn with their own pieces
 // Every piece has a real size and one fixed place in the world. A sheet shows the pieces big enough to read at its scale, and zooming in only makes the same ones bigger
 const NAT_ = (() => {
   const H = (a, b, c = 0) => {
@@ -14641,9 +14667,6 @@ const NAT_ = (() => {
   };
   /* s: the piece, in inches. min: how close pieces may sit on paper. open: how much shows away from an edge */
   const M = {
-    gravel: { s: 1.15, open: 0.2, edge: 0.7, k: 1, min: 0.044 },
-    fines: { s: 0.4, open: 0.16, edge: 0.55, k: 8, min: 0.044 },
-    river: { s: 3.4, open: 0.45, edge: 0.7, k: 7, min: 0.05 },
     mulch: { s: 1.7, open: 0.3, edge: 0.6, k: 2, min: 0.052 },
     lawn: { s: 1.5, open: 0.07, edge: 0.5, k: 3, min: 0.066 },
     meadow: { s: 15, open: 0.34, edge: 0.45, k: 4, min: 0.085 }
@@ -14676,56 +14699,42 @@ const NAT_ = (() => {
         fn(p[0], p[1], H(a, d, m.k + 17), a, d);
       }
   };
-  /* a stone fills the room its neighbors leave it, with its corners worn off */
+  /* a stone fills the room its neighbors leave it */
   const pebble = (m, i, j, gap) => {
-      const c = seat(m, i, j),
-        w = m.s * 1.4;
-      let P = [
-        [c[0] - w, c[1] - w],
-        [c[0] + w, c[1] - w],
-        [c[0] + w, c[1] + w],
-        [c[0] - w, c[1] + w]
-      ];
-      for (let y = -2; y < 3; y++)
-        for (let x = -2; x < 3; x++) {
-          if (!x && !y) continue;
-          const q = seat(m, i + x, j + y),
-            dx = q[0] - c[0],
-            dy = q[1] - c[1],
-            l = Math.hypot(dx, dy);
-          if (l > m.s * 2.9) continue;
-          const h = l / 2 - gap,
-            o = [];
-          for (let k = 0; k < P.length; k++) {
-            const a = P[k],
-              b = P[(k + 1) % P.length],
-              da = ((a[0] - c[0]) * dx + (a[1] - c[1]) * dy) / l - h,
-              db = ((b[0] - c[0]) * dx + (b[1] - c[1]) * dy) / l - h;
-            if (da <= 0) o.push(a);
-            if (da < 0 !== db < 0) {
-              const t = da / (da - db);
-              o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
-            }
+    const c = seat(m, i, j),
+      w = m.s * 1.4;
+    let P = [
+      [c[0] - w, c[1] - w],
+      [c[0] + w, c[1] - w],
+      [c[0] + w, c[1] + w],
+      [c[0] - w, c[1] + w]
+    ];
+    for (let y = -2; y < 3; y++)
+      for (let x = -2; x < 3; x++) {
+        if (!x && !y) continue;
+        const q = seat(m, i + x, j + y),
+          dx = q[0] - c[0],
+          dy = q[1] - c[1],
+          l = Math.hypot(dx, dy);
+        if (l > m.s * 2.9) continue;
+        const h = l / 2 - gap,
+          o = [];
+        for (let k = 0; k < P.length; k++) {
+          const a = P[k],
+            b = P[(k + 1) % P.length],
+            da = ((a[0] - c[0]) * dx + (a[1] - c[1]) * dy) / l - h,
+            db = ((b[0] - c[0]) * dx + (b[1] - c[1]) * dy) / l - h;
+          if (da <= 0) o.push(a);
+          if (da < 0 !== db < 0) {
+            const t = da / (da - db);
+            o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
           }
-          P = o;
-          if (P.length < 3) return null;
         }
-      return P;
-    },
-    worn = (P, n) => {
-      for (; n--;) {
-        const o = [];
-        P.forEach((a, i) => {
-          const b = P[(i + 1) % P.length];
-          o.push(
-            [a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25],
-            [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]
-          );
-        });
         P = o;
+        if (P.length < 3) return null;
       }
-      return [...P, P[0]];
-    };
+    return P;
+  };
   const chip = (m, i, j) => {
       const [x, y] = seat(m, i, j),
         t = H(i, j, 61) * 3.14159,
@@ -14754,12 +14763,11 @@ const NAT_ = (() => {
   const HC = '#9a9a9a';
   /* the marks of one material: [{S lines, w width on paper, col}] */
   function marks_(kind, R, A, up) {
-    // river stone reads as stones at every scale
-    const m = kind === 'river' ? { ...M.river, s: Math.max(M.river.s, 0.06 * A) } : M[kind],
+    const m = M[kind],
       mp = m.s / A,
       b = bb(R),
       band = Math.max(0.3 * A, m.s * 1.5),
-      full = kind === 'river' ? 1 : ss(0.045, 0.12, mp) * (kind === 'lawn' ? 0.45 : kind === 'meadow' ? 0.3 : 1);
+      full = ss(0.045, 0.12, mp) * (kind === 'lawn' ? 0.45 : kind === 'meadow' ? 0.3 : 1);
     if (b[0] >= b[2] || b[1] >= b[3]) return [];
     const ok = p => inP(p, R),
       on = (x, y, u) => {
@@ -14774,27 +14782,7 @@ const NAT_ = (() => {
         each(m, b, A, (x, y, u, i, j) => {
           if (on(x, y, u)) fn(x, y, i, j);
         });
-    const S = [],
-      S2 = [];
-    if (kind === 'gravel' || kind === 'river' || kind === 'fines') {
-      if (mp > m.min * 0.92) {
-        g((x, y, i, j) => {
-          const p = pebble(m, i, j, m.s * (0.035 + 0.05 * H(i, j, 61)));
-          if (p && p.every(ok)) S.push(worn(p, mp > 0.3 ? 2 : 1));
-        });
-        return [{ S, w: mp > 0.2 ? 0.0062 : 0.005, col: HC }];
-      }
-      g((x, y, i, j) =>
-        (H(i, j, 61) > 0.62 ? S2 : S).push([
-          [x, y],
-          [x + 0.0012 * A, y]
-        ])
-      );
-      return [
-        { S, w: 0.0095, col: '#8f8f8f' },
-        { S: S2, w: 0.0145, col: '#8f8f8f' }
-      ];
-    }
+    const S = [];
     if (kind === 'mulch') {
       if (mp > 0.07) {
         g((x, y, i, j) => {
@@ -15034,12 +15022,24 @@ const NAT_ = (() => {
     return S;
   }
   return {
+    // the same number every time for one place
+    chance: H,
+    drift: (p, size, k) => vn(p[0], p[1], size, k + 40),
+    within: inP,
     dE,
     keep,
     sum,
     flags,
     // up: which way is up on the page, so that plants stand
     grain(out, R, kind, A) {
+      if (STONES[kind]) {
+        const v = shadeV();
+        return keep('g' + kind + Math.round(Math.atan2(v[1], v[0]) * 20) + sum(R) + '|' + A, () =>
+          stones(kind, R, A)
+        ).forEach(q => {
+          if (q.S.length) out.push({ k: 'hatch', S: q.S, g: 0.06 * A, A, col: q.col, pen: 'fine', w: q.w });
+        });
+      }
       const up = kind === 'meadow' ? UPR : 0;
       keep('g' + kind + up.toFixed(3) + sum(R) + '|' + A, () =>
         // only whole marks, none across the edge
@@ -15059,6 +15059,222 @@ const NAT_ = (() => {
     }
   };
 })();
+
+// Loose stone: gravel, fine gravel, pea gravel and river stone, each with its own look at every scale
+// Every stone is whole. Next to the edge a stone takes the room there is, so the ground is filled right up to its line and nothing crosses it
+const STONES = {
+    /* s: the stone, in inches. min: the smallest it is drawn, on paper. loose: how uneven the rows are. gap: the room between two */
+    river: { s: 2.2, min: 0.043, loose: 0.75, gap: 0.05, k: 7 },
+    pea: { s: 0.4, min: 0.026, loose: 0.42, gap: 0.07, k: 11 },
+    gravel: { s: 1, min: 0.034, loose: 0.8, gap: 0.09, k: 1 },
+    fines: { s: 0.2, min: 0.021, loose: 0.85, gap: 0, k: 8 }
+  },
+  STONE_MAX = 5000,
+  cross2 = (a, b) => a[0] * b[1] - a[1] * b[0];
+function stones(kind, R, A) {
+  const H = NAT_.chance,
+    m = STONES[kind],
+    b = bbox(R.flat()),
+    len = R.reduce((t, r) => t + r.reduce((u, p, i) => u + dist(p, r[(i + 1) % r.length]), 0), 0),
+    area = Math.abs(R.reduce((t, r) => t + r.reduce((u, p, i) => u + cross2(p, r[(i + 1) % r.length]) / 2, 0), 0)),
+    // a strip narrower than one stone gets stones as wide as it is
+    s = Math.min(Math.max(m.s, m.min * A), Math.max((1.7 * area) / (len || 1), m.min * A * 0.4)),
+    rise = s * 0.87,
+    pen = 0.006 * A,
+    edge = Math.max(pen * 0.9, m.gap * s);
+  if (!(area > 0)) return [];
+  // the sides of the shape, by where they are
+  const c = s * 2,
+    G = new Map();
+  R.forEach(r =>
+    r.forEach((p, i) => {
+      const q = r[(i + 1) % r.length],
+        n = Math.max(1, Math.ceil(dist(p, q) / c)),
+        done = new Set();
+      for (let j = 0; j <= n; j++) {
+        const x = Math.floor((p[0] + ((q[0] - p[0]) * j) / n) / c),
+          y = Math.floor((p[1] + ((q[1] - p[1]) * j) / n) / c);
+        for (let u = x - 1; u <= x + 1; u++)
+          for (let v = y - 1; v <= y + 1; v++) {
+            const k = u + ',' + v;
+            if (done.has(k)) continue;
+            done.add(k);
+            if (!G.has(k)) G.set(k, []);
+            G.get(k).push([p, q]);
+          }
+      }
+    })
+  );
+  // the closest point of each side near p, closest first
+  const sides = p =>
+    (G.get(Math.floor(p[0] / c) + ',' + Math.floor(p[1] / c)) || [])
+      .map(([a, e]) => {
+        const x = e[0] - a[0],
+          y = e[1] - a[1],
+          t = Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y || 1))),
+          q = [a[0] + x * t, a[1] + y * t];
+        return { q, d: Math.hypot(q[0] - p[0], q[1] - p[1]) };
+      })
+      .sort((u, v) => u.d - v.d);
+  const SEAT = new Map(),
+    // where a stone sits, moved in from the edge a little if it is too close to it
+    seat = (i, j) => {
+      const k = i * 65536 + j;
+      let v = SEAT.get(k);
+      if (v !== undefined) return v;
+      let p = [
+        (i + 0.5 + (j & 1 ? 0.5 : 0) + (H(i, j, m.k) - 0.5) * m.loose) * s,
+        (j + 0.5 + (H(i, j, m.k + 9) - 0.5) * m.loose) * rise
+      ];
+      v = null;
+      const in_ = NAT_.within(p, R),
+        [e] = sides(p),
+        far = s * 0.42;
+      if (in_ ? e && e.d < far : e && e.d < s * 0.16) {
+        p = e.d > 1e-6 ? V.add(e.q, V.sub(p, e.q), ((in_ ? 1 : -1) * far) / e.d) : null;
+        if (p && !NAT_.within(p, R)) p = null;
+      } else if (!in_) p = null;
+      if (p) v = { p, w: 0.75 + 0.5 * H(i, j, m.k + 5) };
+      SEAT.set(k, v);
+      return v;
+    };
+  const cut = (P, c, u, h) => {
+    const o = [];
+    for (let k = 0; k < P.length; k++) {
+      const a = P[k],
+        e = P[(k + 1) % P.length],
+        da = (a[0] - c[0]) * u[0] + (a[1] - c[1]) * u[1] - h,
+        de = (e[0] - c[0]) * u[0] + (e[1] - c[1]) * u[1] - h;
+      if (da <= 0) o.push(a);
+      if (da < 0 !== de < 0) {
+        const t = da / (da - de);
+        o.push([a[0] + (e[0] - a[0]) * t, a[1] + (e[1] - a[1]) * t]);
+      }
+    }
+    return o;
+  };
+  // the room its neighbors and the edge leave one stone
+  const room_ = (i, j) => {
+    const { p, w } = seat(i, j),
+      r = s * 0.95;
+    let P = Array.from({ length: 8 }, (_, k) => [
+      p[0] + r * Math.cos(((k + 0.5) * Math.PI) / 4),
+      p[1] + r * Math.sin(((k + 0.5) * Math.PI) / 4)
+    ]);
+    for (let y = -2; y < 3; y++)
+      for (let x = -2; x < 3; x++) {
+        const q = (x || y) && seat(i + x, j + y);
+        if (!q) continue;
+        const d = V.sub(q.p, p),
+          l = Math.hypot(...d) || 1;
+        if (l < s * 2) P = cut(P, p, [d[0] / l, d[1] / l], (l * w) / (w + q.w) - (m.gap * s) / 2);
+        if (P.length < 3) return null;
+      }
+    for (const { q, d } of sides(p)) {
+      if (d > r) break;
+      const u = [(q[0] - p[0]) / d, (q[1] - p[1]) / d];
+      P = cut(P, p, u, d - edge);
+      if (P.length < 3) return null;
+    }
+    return P;
+  };
+  const worn = (P, n) => {
+    for (; n--;)
+      P = P.flatMap((a, i) => {
+        const e = P[(i + 1) % P.length];
+        return [
+          [a[0] * 0.75 + e[0] * 0.25, a[1] * 0.75 + e[1] * 0.25],
+          [a[0] * 0.25 + e[0] * 0.75, a[1] * 0.25 + e[1] * 0.75]
+        ];
+      });
+    return P;
+  };
+  // a big area is full along its edges and thins to drifts in the middle, so it reads without going black
+  const all = area / (s * rise),
+    band = Math.min(Math.max(0.35 * A, s * 4), (1.5 * STONE_MAX * s * rise) / len),
+    open = all <= STONE_MAX ? 1 : (0.6 * STONE_MAX) / all,
+    keep = (i, j, p) => {
+      if (open >= 1) return true;
+      const e = (1 - Math.min(1, NAT_.dE(p, R, band) / band)) ** 2,
+        n = NAT_.drift(p, 0.9 * A, m.k);
+      return H(i, j, m.k + 17) < Math.max(e, open * (n < 0.5 ? n * 1.2 : 0.6 + (n - 0.5) * 2.8));
+    };
+  const S = [],
+    S2 = [],
+    dot = (l, p) => l.push([p, [p[0] + 0.0008 * A, p[1]]]);
+  // the side of a stone away from the sun is drawn heavier, so it looks round
+  const sun = V.unit(shadeV()),
+    dark = P => {
+      const n = P.length;
+      let l = null;
+      const at_ = i => {
+        const a = P[i % n],
+          e = P[(i + 1) % n];
+        return (e[1] - a[1]) * sun[0] - (e[0] - a[0]) * sun[1] > 0.45 * dist(a, e);
+      };
+      let i0 = 0;
+      while (i0 < n && at_(i0)) i0++;
+      for (let i = i0; i < i0 + n; i++) {
+        if (at_(i)) (l = l || [P[i % n]]).push(P[(i + 1) % n]);
+        else if (l) {
+          if (l.length > 2) S2.push(l);
+          l = null;
+        }
+      }
+      if (l && l.length > 2) S2.push(l);
+    };
+  for (let j = Math.floor(b[1] / rise) - 1; j * rise < b[3] + s; j++)
+    for (let i = Math.floor(b[0] / s) - 1; i * s < b[2] + s; i++) {
+      const q = seat(i, j);
+      if (!q || !keep(i, j, q.p)) continue;
+      const h = H(i, j, m.k + 23);
+      if (kind === 'fines') {
+        // mostly sand, a grain here and there
+        if (h > 0.35) dot(h > 0.86 ? S2 : S, q.p);
+        continue;
+      }
+      let P = room_(i, j);
+      if (!P) continue;
+      if (kind === 'gravel') {
+        // broken stone: sharp corners, all sizes, chips lying between
+        if (h < 0.5) {
+          dot(h < 0.2 ? S2 : S, q.p);
+          continue;
+        }
+        const n = Math.min(P.length, 3 + Math.floor(H(i, j, 71) * 2.6)),
+          o = Math.floor(H(i, j, 72) * P.length),
+          f = 0.6 + 0.4 * H(i, j, 73);
+        P = Array.from({ length: n }, (_, k) => P[(o + Math.floor((k * P.length) / n)) % P.length]).map(a => [
+          q.p[0] + (a[0] - q.p[0]) * f,
+          q.p[1] + (a[1] - q.p[1]) * f
+        ]);
+        S.push([...P, P[0]]);
+        dark(P);
+        continue;
+      }
+      P = worn(P, kind === 'river' ? 2 : 1);
+      S.push([...P, P[0]]);
+      dark(P);
+    }
+  return {
+    fines: [
+      { S, w: 0.005, col: '#a2a2a2' },
+      { S: S2, w: 0.0085, col: '#9a9a9a' }
+    ],
+    gravel: [
+      { S, w: 0.0035, col: '#9a9a9a' },
+      { S: S2, w: 0.0065, col: '#949494' }
+    ],
+    pea: [
+      { S, w: 0.003, col: '#b4b4b4' },
+      { S: S2, w: 0.005, col: '#a0a0a0' }
+    ],
+    river: [
+      { S, w: 0.0035, col: '#a4a4a4' },
+      { S: S2, w: 0.0075, col: '#969696' }
+    ]
+  }[kind];
+}
 
 // Joints: a pattern is the material's own pieces, at their real size
 const JN = {
@@ -15332,7 +15548,8 @@ function crossings(P) {
   if (ws.length < 4) return null;
   const mid = ws[ws.length >> 1];
   if (ws.filter(x => x < mid * 3 && x > mid * 0.33).length < ws.length * 0.85) return null;
-  return { S, w: mid };
+  // sides: the long one and the other, each run on past the ends
+  return { S, w: mid, sides: [R, Q] };
 }
 // where a path is cut: at a bend, where the finish changes, and evenly between, measured from whatever edges it meets, so nothing ends in a sliver
 function runsOf(R_, x, sp, hard = []) {
@@ -15375,14 +15592,15 @@ function runsOf(R_, x, sp, hard = []) {
   }
   return out;
 }
-function cutsOf(R_, P, sp, turn, ang = alongOf(P), hard = []) {
+// single: cut straight across and never lengthwise
+function cutsOf(R_, P, sp, turn, ang = alongOf(P), hard = [], single = false) {
   const out = [],
     put = (p, q) => out.push(...clipSeg(p, q, R_)),
     rows = x => (x / sp < 1.7 ? 1 : Math.ceil(x / sp - 0.04)),
     x = turn ? null : crossings(P);
   if (x) {
     const { S } = x,
-      m = rows(x.w);
+      m = single ? 1 : rows(x.w);
     runsOf(R_, x, sp, hard).forEach(({ i, j, k }) => {
       k.slice(1, -1).forEach(v => {
         let h = i;
@@ -15437,6 +15655,133 @@ function cutsOf(R_, P, sp, turn, ang = alongOf(P), hard = []) {
     put(bk([b[0] - 1, q]), bk([b[2] + 1, q]));
   }
   return out;
+}
+// a step or a border of boards that turns a corner: the boards run along each side of it and meet in a miter, so they are one width all the way around
+const STEP_MAX = 72;
+function borderOf(R_) {
+  const turned = (l, shut) => {
+      // straight sides and real corners only
+      const n = l.length;
+      let bends = 0,
+        curve = 0;
+      for (let i = shut ? 0 : 1; i < (shut ? n : n - 1); i++) {
+        const u = V.sub(l[i], l[(i + n - 1) % n]),
+          v = V.sub(l[(i + 1) % n], l[i]),
+          t = Math.abs(Math.atan2(u[0] * v[1] - u[1] * v[0], V.dot(u, v)));
+        if (t > 0.2) bends++;
+        else if (t > 0.02) curve++;
+      }
+      return { bends, curve };
+    },
+    tidy = r => r.filter((p, i) => dist(p, r[(i + 1) % r.length]) > 0.05),
+    size = r => Math.abs(r.reduce((t, p, i) => t + cross2(p, r[(i + 1) % r.length]) / 2, 0));
+  if (R_.length === 1) {
+    const x = crossings(tidy(R_[0]).map(p => [...p]));
+    if (!x || x.w > STEP_MAX) return null;
+    const { bends, curve } = turned(x.sides[0], false);
+    // a curved walk or step has its boards laid across it, all as long as it is wide
+    return !bends && curve > 2 ? { curve } : { side: x.sides[0], w: x.w, shut: false, bends };
+  }
+  if (R_.length === 2) {
+    // all the way around something
+    const [o, h] = R_.map(tidy).sort((a, b) => size(b) - size(a)),
+      per = r => r.reduce((t, p, i) => t + dist(p, r[(i + 1) % r.length]), 0),
+      w = (2 * (size(o) - size(h))) / (per(o) + per(h)),
+      off_ = h.map(p => near(o, p, true).d);
+    if (w > STEP_MAX || !inR(h[0], [o]) || Math.max(...off_) > w * 1.5 || Math.min(...off_) < w * 0.6) return null;
+    return turned(o, true).bends > 2 ? { side: o, w, shut: true } : null;
+  }
+  return null;
+}
+function miterOf(R_, b, a, turn, least) {
+  const { side: l, w, shut } = b,
+    n = l.length,
+    out = [],
+    put = (p, q) => out.push(...clipSeg(p, q, R_)),
+    dir = i => V.unit(V.sub(l[(i + 1) % n], l[i])),
+    legs = shut ? n : n - 1;
+  // which way is in
+  let vote = 0;
+  for (let i = 0; i < legs; i++) {
+    const u = dir(i),
+      e = Math.min(1, w / 4),
+      len = dist(l[i], l[(i + 1) % n]);
+    for (let k = 1; k < 24; k++) {
+      const p = V.add(l[i], u, (len * k) / 24);
+      vote += (inR(V.add(p, V.n(u), e), R_) - inR(V.add(p, V.n(u), -e), R_)) * len;
+    }
+  }
+  const s = vote > 0 ? 1 : -1,
+    nrm = i => {
+      const u = dir((i + legs) % legs);
+      return [-u[1] * s, u[0] * s];
+    },
+    // the corner line: how far it goes for each inch in
+    lean = i => {
+      if (!shut && (i === 0 || i === n - 1)) return nrm(i ? n - 2 : 0);
+      const p = nrm(i - 1),
+        q = nrm(i),
+        k = 1 + V.dot(p, q);
+      return [(p[0] + q[0]) / k, (p[1] + q[1]) / k];
+    },
+    L = l.map((_, i) => lean(i)),
+    // the same number of whole boards all along
+    m = Math.max(w >= 2 * least ? 2 : 1, Math.round(w / a)),
+    bw = w / m;
+  for (let i = 0; i < legs; i++) {
+    const j = (i + 1) % n;
+    if (!turn) for (let k = 1; k < m; k++) put(V.add(l[i], L[i], k * bw), V.add(l[j], L[j], k * bw));
+    else {
+      // laid across: square to each side, even from corner to corner
+      const len = dist(l[i], l[j]),
+        c = Math.max(1, Math.round(len / a)),
+        u = dir(i),
+        N = nrm(i);
+      for (let k = 0; k <= c; k++) {
+        const x = (len * k) / c,
+          p = V.add(l[i], u, x),
+          // stop at the corner lines
+          e = [
+            [x, V.dot(L[i], u)],
+            [len - x, -V.dot(L[j], u)]
+          ].reduce((d, [v, t]) => (t > 1e-6 ? Math.min(d, v / t) : d), w * 1.02);
+        if (e > 0.1) put(p, V.add(p, N, e));
+      }
+      // past an inside corner the first boards start from the corner line
+      [
+        [i, u, V.dot(L[i], u)],
+        [j, [-u[0], -u[1]], -V.dot(L[j], u)]
+      ].forEach(([v, d, t]) => {
+        if (t > -1e-6) return;
+        const q = len / c;
+        for (let k = 1; k * q < -t * w; k++) {
+          const p = V.add(l[v], d, -k * q);
+          put(V.add(p, N, (k * q) / -t), V.add(p, N, w * 1.02));
+        }
+      });
+    }
+  }
+  for (let i = shut ? 0 : 1; i < (shut ? n : n - 1); i++)
+    if (Math.abs(Math.atan2(V.x(nrm(i - 1), nrm(i)), V.dot(nrm(i - 1), nrm(i)))) > 0.2)
+      put(l[i], V.add(l[i], L[i], w * 1.3));
+  return out;
+}
+// boards piece by piece: a step follows its own sides, and anything broader is laid one way throughout
+function boardsOf(R_, P, l, turn, ang, least) {
+  const outer = R_.filter((r, i) => !R_.some((q, j) => i !== j && inR(r[0], [q]))),
+    border = Rs => {
+      const b = borderOf(Rs);
+      if (b && turn && !b.bends && !b.shut) return null;
+      if (b && b.curve) return cutsOf(Rs, Rs[0], l[0], false, 0, [], true);
+      return b && miterOf(Rs, b, l[0], turn, least);
+    };
+  if (outer.length === 1) return border(R_) || unitsOf(R_, P, l, turn, ang, 'boards');
+  return outer.flatMap(o => {
+    const Rs = [o, ...R_.filter(r => r !== o && inR(r[0], [o]))],
+      e = segs(o, true).sort((a, b) => slen(b) - slen(a))[0],
+      strip = e && dist(e.a, e.b) > 0 && slen(e) * STEP_MAX > sf([toC(o)]) * 144;
+    return border(Rs) || unitsOf(Rs, strip ? o : P, l, turn, strip ? alongOf(o) : ang, 'boards') || [];
+  });
 }
 // pavers and boards run with the longest edge, and start full against it
 function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
@@ -15547,7 +15892,9 @@ function jointPrims(out, R_, t, A, P, o) {
         ? cutsOf(R_, f, l[0], o && o.jt, an, hd)
         : t.fill === 'flag'
           ? NAT_.flags(R_, l[0])
-          : unitsOf(R_, f, l, o && o.jt, an, t.fill),
+          : t.fill === 'boards'
+            ? boardsOf(R_, f, l, o && o.jt, an, Math.max(0.9 * real[0], 0.02 * A))
+            : unitsOf(R_, f, l, o && o.jt, an, t.fill),
     S = mini ? make() : cached(k, make);
   if (S && S.length) out.push({ k: 'hatch', S, g: l[0], A, col: JCOL, pen: 'fine' });
 }
@@ -25549,7 +25896,8 @@ function areaBar(k, x, t) {
     if (t.fill !== 'joints' || x.jt || !crossings(flat(x.pts, true).map(xy)))
       k.box('Turn pattern', x.jt, v => flag('jt', v));
   } else if (t.fill === 'across') k.box('Turn pattern', x.jt, v => flag('jt', v));
-  k.box('Edging', x.edging, v => commit(() => (x.edging = v)));
+  // steel edging is a line of its own. One set this way in an older drawing can still be taken off
+  if (x.edging) k.box('Edging', x.edging, v => commit(() => (x.edging = v)));
 }
 const jointName = t => (t.fill === 'joints' ? 'Joints' : JNAME[t.fill]);
 // plants close together share a tag, unless they were put on one by hand
@@ -25665,7 +26013,7 @@ const sunFields = pick => {
 };
 // a flat gray, and marks over it if any
 function tonedFields(k, t) {
-  if (toned(t))
+  if (toned(t) && t.fill !== 'boards')
     k.field(
       'Tone',
       E(
@@ -25692,7 +26040,8 @@ function tonedFields(k, t) {
     commit(() => {
       if (v !== t.fill) delete t.piece;
       // the gray stays as it was
-      if (toned(t) && toneN({ ...t, fill: v }) !== toneN(t)) t.tone = String(toneN(t));
+      if (toned(t) && t.fill !== 'boards' && v !== 'boards' && toneN({ ...t, fill: v }) !== toneN(t))
+        t.tone = String(toneN(t));
       t.fill = v;
     })
   );

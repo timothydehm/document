@@ -16,6 +16,7 @@
   "model/checks",
   "draw/patterns",
   "draw/textures",
+  "draw/stones",
   "draw/joints",
   "draw/objects",
   "draw/dimensions",
