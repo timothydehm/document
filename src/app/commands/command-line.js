@@ -1,0 +1,315 @@
+// Typing a command: matching it, listing it, running it
+/* "holly 5'" says both at once */
+function suggest(q) {
+  const m = /^(.*\p{L}\S*)\s+(\d[\d.]*\s*(?:'|\u2019|ft\b|feet\b)[\d\s."\u201d-]*)$/iu.exec(q.trim()),
+    L = matching(q);
+  if (!m) return L;
+  const w = m[1].toLowerCase().split(' ')[0];
+  if (CM.some(c => c.n.toLowerCase().split(' ')[0] === w || c.a === w)) return L;
+  const n = parseLen(m[2]);
+  if (!(n > 0)) return L;
+  const P_ = matching(m[1])
+    .filter(s =>
+      s.t.startsWith('New: ')
+        ? /^(tree|shrub|perennial|evergreen|object)$/.test(s.h)
+        : s.t.startsWith('Draw ') &&
+          D.types.some(t => t.kind === 'point' && 'draw ' + t.name.toLowerCase() === s.t.toLowerCase())
+    )
+    .map(s => ({
+      ...s,
+      t: s.t + ', ' + fmt(n) + ' across',
+      s: 120,
+      go: () => {
+        s.go();
+        setSz(n);
+      }
+    }));
+  return P_.length ? [...P_, ...L.filter(s => !s.t.startsWith('New: '))].slice(0, 8) : L;
+}
+function matching(q) {
+  q = q.trim();
+  const l = q.toLowerCase(),
+    out = [];
+  if (!q)
+    return ['Note', 'Dimension', 'Section', 'Offset', 'Trim', 'Rotate', 'Measure', 'Aerial']
+      .map(n => CM.find(c => c.n === n))
+      .map(c => ({ s: 0, t: c.n, h: c.h, c: c.a, go: () => c.run('') }));
+  CM.forEach(c => {
+    const n = c.n.toLowerCase(),
+      k = c.a;
+    let s = 0,
+      a = '';
+    if (c.a && (l === c.a || l.startsWith(c.a + ' '))) {
+      s = 100;
+      a = q.slice(c.a.length);
+    } else if (l === n || l.startsWith(n + ' ')) {
+      s = 99;
+      a = q.slice(n.length);
+    } else if (n.startsWith(l)) s = 80;
+    else if (n.split(' ').some(w => w.startsWith(l))) s = 50;
+    if (s) out.push({ s, t: c.n + (a.trim() ? ' ' + a.trim() : ''), h: c.h, c: k, go: () => c.run(a) });
+  });
+  const found = here().filter(o => o.type !== undefined && matches(o, q));
+  (l => {
+    const a = l.filter(fitsT);
+    return (a.length ? a : l).sort((x, y) => inProj(y) - inProj(x));
+  })(
+    D.types.filter(
+      t =>
+        codeT(t) === l ||
+        hits(
+          tw(t).flatMap(w => [w, sing(w)]),
+          q
+        )
+    )
+  )
+    .slice(0, 5)
+    .forEach(t =>
+      out.push({
+        s:
+          t.name.toLowerCase() === l
+            ? 97
+            : t.name.toLowerCase().startsWith(l)
+              ? 90
+              : l === codeT(t)
+                ? 98
+                : l === t.id.toLowerCase()
+                  ? 95
+                  : 60,
+        t: 'Draw ' + t.name.toLowerCase(),
+        h: usedT().has(t.id) ? '' : t.plan === 'detail' ? t.group : '',
+        c: usedT().has(t.id) || t.plan === 'detail' ? codeT(t) : '',
+        go: () => drawT(t)
+      })
+    );
+  if (
+    !onDetail() &&
+    l.length > 2 &&
+    !/^\d+$/.test(l) &&
+    !D.types.some(t => t.plan !== 'detail' && sameF(t.name, q)) &&
+    !CM.some(c => c.n.toLowerCase() === l)
+  ) {
+    const g = makeT(q);
+    out.push({
+      s: out.some(o => o.s >= 90) ? 48 : out.some(o => o.s >= 58) ? 57 : 88,
+      t: 'New: ' + g.name,
+      h: {
+        area: 'area',
+        line: 'line',
+        point: PLANTS.includes(g.look) ? (g.look === 'evergreen' ? 'tree' : g.look) : 'object'
+      }[g.kind],
+      c: '',
+      go: () => newThing(q)
+    });
+  }
+  if (found.length)
+    out.push(
+      {
+        s: 59.5,
+        t: 'Select ' + found.length + ' “' + q + '”',
+        h: 'here now',
+        go: () => choose(found, found.length + ' selected.')
+      },
+      { s: 59, t: 'Hide “' + q + '”', h: '', go: () => commit(() => D.hide.push(q)) }
+    );
+  sheets().forEach(s => {
+    const n = sheetNo(s);
+    if (n.toLowerCase() === l || s.title.toLowerCase().startsWith(l))
+      out.push({ s: 85, t: 'Go to ' + s.title, h: n, go: () => goPage(s) });
+  });
+  IX.forEach(x => {
+    const n = x.name.toLowerCase();
+    if (x.pid !== PID && l.length > 1 && (n.startsWith(l) || n.split(' ').some(w => w.startsWith(l))))
+      out.push({ s: n.startsWith(l) ? 84 : 49, t: 'Open ' + x.name, h: 'project', go: () => openP(x.pid) });
+  });
+  return out.sort((a, b) => b.s - a.s).slice(0, 8);
+}
+
+let sug = [],
+  si = 0;
+function listSug(on = true) {
+  const b = $('#sug'),
+    q = $('#bar').value;
+  const num_ = isNum(q);
+  sug = on && !num_ ? suggest(q) : [];
+  si = 0;
+  b.hidden = !sug.length && !(on && q.trim() && !num_);
+  b.replaceChildren(
+    ...(sug.length ? [] : [E('p', { className: 'mute', textContent: 'No match.' })]),
+    ...sug.map((s, i) => {
+      const e = E(
+        'button',
+        { className: i === si ? 'on' : '', type: 'button' },
+        E('span', { textContent: s.t }),
+        E('span', { className: 'mute', textContent: s.h })
+      );
+      e.onpointerdown = v => v.preventDefault();
+      e.onclick = () => runSug(s);
+      return e;
+    })
+  );
+}
+function runSug(s) {
+  const b = $('#bar');
+  if (!s.t || !/^Go to/.test(s.t)) last = s;
+  b.value = '';
+  b.blur();
+  listSug(false);
+  s.go();
+}
+function typed(v) {
+  if (T.k === 'guide') return typedG(v);
+  if (edOn() || T.k === 'addpt') return typedEdge(v);
+  if (canSize() && !dr.length && !/[,x@<]/i.test(v) && ty(opt.type).kind === 'point' && parseLen(v) > 0)
+    return setSz(parseLen(v));
+  return typedMain(v);
+}
+function typedMain(v) {
+  if (NUMT.includes(T.k)) {
+    if (T.k === 'rotate') {
+      const a = parseFloat(v);
+      if (!isFinite(a)) return say('Type an angle, like 45.');
+      return spinAll(-a, dr[0] && xy(dr[0]));
+    }
+    if (T.k === 'array') {
+      const m = v.split(/[\s,x]+/i),
+        n = parseInt(m[0]),
+        d = m[1] ? parseLen(m[1]) : 0;
+      if (!(n > 1)) return say("Type count and spacing, like 5 8'.");
+      T.n = Math.min(200, n);
+      if (d > 0) T.d = d;
+      return say(T.n + ' at ' + fmt(T.d) + ' apart. Pick direction.');
+    }
+    const L = Math.abs(parseLen(v));
+    if (!(L > 0)) return say('Invalid length.');
+    T.d = L;
+    if (T.k === 'offset') return doOffset(cur);
+    return say('Radius ' + fmt(L) + '. ' + HINT.fillet);
+  }
+  const tk_ = v.split(/\s+/);
+  if (tk_.length > 1 && tk_.every(x => /[,<@x]/i.test(x) || /^r-?\d/i.test(x))) return tk_.forEach(typed);
+  let a = dr[dr.length - 1];
+  if (/x/i.test(v) && T.k === 'draw') {
+    const d = v.split(/x/i).map(parseLen);
+    if (d.length !== 2 || !d.every(isFinite)) return say('Type a size, like 10x20.');
+    if (!['area', 'line'].includes(kindNow()) || rowNow() || dr.length > 1) return say('Pick first corner.');
+    const o = a ? xy(a) : xy(cur),
+      k = opt.shape;
+    opt.shape = 'box';
+    dr = [o];
+    click(V.add(o, AS.I(d)));
+    opt.shape = k;
+    return opts();
+  }
+  if (['move', 'copy'].includes(T.k) && !dr.length && v.includes(',')) {
+    const d = v.split(',').map(parseLen);
+    if (d.every(isFinite)) return shiftBy(AS.I(d), T.k === 'copy');
+  }
+  if (T.k === 'draw' && /^r-?\s*[\d.]/i.test(v)) {
+    T.r = parseLen(v.replace(/^r/i, ''));
+    over();
+    return say('Arc radius ' + fmt(Math.abs(T.r)) + ' radius. ' + (T.r > 0 ? 'Type r-' : 'Type r') + ' to reverse.');
+  }
+  if (!a) {
+    a = xy(cur);
+    if (!v.includes(',')) return;
+  }
+  let p;
+  if (v.includes(',')) {
+    const d = v.split(',').map(parseLen);
+    p = V.add(xy(a), AS.I(d));
+  } else {
+    const [l, g] = v.split(/[@<]/),
+      L = parseLen(l);
+    if (g !== undefined) {
+      const t = (-parseFloat(g) * Math.PI) / 180;
+      p = V.add(xy(a), AS.I([L * Math.cos(t), L * Math.sin(t)]));
+    } else {
+      const d = dist(a, cur);
+      p = T.dir ? V.add(xy(a), AS.I(T.dir), L) : d > 0.01 ? V.add(xy(a), V.sub(cur, a), L / d) : [a[0] + L, a[1]];
+    }
+  }
+  if (!p.every(isFinite)) return say('Invalid length.');
+  T.ex = 1;
+  click(p);
+  T.ex = 0;
+}
+// where a thing is written on this sheet, in screen units, so the side can point at it instead of repeating it
+function rowBox(s, id) {
+  if (!s || !sideOf(s) || s.kind !== 'plan') return null;
+  const G = colGeo(s),
+    l = G.rows.filter(
+      r =>
+        r.hit &&
+        ((r.hit.k === 'type' && r.hit.id === id) || r.hit.tid === id || String(r.hit.id).startsWith('f:' + id + '|'))
+    );
+  if (!l.length) return null;
+  const A = D.scale,
+    x = colX(s, l[0].c),
+    q = l.filter(r => r.c === l[0].c);
+  return [
+    s.x + (x - 0.07) * A,
+    s.y + (Math.min(...q.map(r => r.y)) - 0.01) * A,
+    s.x + (x + G.W) * A,
+    s.y + (Math.max(...q.map(r => r.y + r.h)) - 0.05) * A
+  ];
+}
+bar.onfocus = () => listSug();
+bar.onblur = () =>
+  setTimeout(() => {
+    if (document.activeElement !== bar) {
+      listSug(false);
+      $('#find').classList.remove('open');
+    }
+  }, 120);
+bar.oninput = () => {
+  const v = bar.value.toLowerCase();
+  if (keyMode === 'now' && /^\d+[a-wyz]+$/.test(v) && (codes_().includes(v) || spare_().includes(v))) {
+    bar.blur();
+    return fire(v);
+  }
+  listSug();
+};
+bar.onkeydown = e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (sug.length) {
+      si = (si + (e.key === 'ArrowDown' ? 1 : -1) + sug.length) % sug.length;
+      [...$('#sug').children].forEach((c, i) => (c.className = i === si ? 'on' : ''));
+    }
+    return;
+  }
+  if (e.key === 'Escape') {
+    bar.value = '';
+    bar.blur();
+    return esc_();
+  }
+  if (e.key === ' ') {
+    const v = bar.value.trim().toLowerCase(),
+      c = CM.find(c => c.a === v && !NEEDS.includes(v)),
+      t = !c && byCode(v),
+      g =
+        /^\d+$/.test(v) &&
+        T.k === 'select' &&
+        sheets().find(s => sheetNo(s) === v || String(sheets().indexOf(s) + 1) === v);
+    if (c || t || g) {
+      e.preventDefault();
+      return runSug({ go: c ? () => c.run('') : t ? () => drawT(t) : () => goPage(g) });
+    }
+  }
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const v = bar.value.trim();
+  if (v && isNum(v)) {
+    bar.value = '';
+    bar.blur();
+    listSug(false);
+    return typed(v);
+  }
+  if (!v) {
+    bar.blur();
+    return dr.length ? finish(false) : undefined;
+  }
+  if (sug[si]) runSug(sug[si]);
+  else say('Nothing matches “' + v + '”.');
+};

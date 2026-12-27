@@ -1,0 +1,99 @@
+// The shortcuts page: the few worth learning. Every other command is found by typing its name
+const SHORTCUTS = [
+  [
+    'Draw',
+    [
+      ['Its name', 'Draws it: driveway, fence, red oak'],
+      ['W', 'Wall or curb'],
+      ['L', 'Line'],
+      ['RE', 'Rectangle'],
+      ['Z', 'Outline'],
+      ['G', 'Guide'],
+      ['A', 'Straight or curved, while drawing'],
+      ["12'", 'That far, or that long']
+    ]
+  ],
+  [
+    'Mark up',
+    [
+      ['TT', 'Note'],
+      ['DI', 'Dimension'],
+      ['DS', 'Measure'],
+      ['SE', 'Section']
+    ]
+  ],
+  [
+    'Edit',
+    [
+      ['MM', 'Move'],
+      ['CC', 'Copy'],
+      ['OO', 'Offset'],
+      ['J', 'Join'],
+      ['SU', 'Subtract'],
+      ['SP', 'Split'],
+      [['Ctrl', 'Z'], 'Undo']
+    ]
+  ],
+  [
+    'Get around',
+    [
+      ['Space', 'Finish, or repeat the last'],
+      ['Esc', 'Cancel'],
+      ['Tab', 'Last sheet, and back again'],
+      [['3', 'Space'], 'Go to sheet 3'],
+      ['Shift', 'Hold to keep it straight'],
+      [['Shift', 'W'], 'Wireframe']
+    ]
+  ]
+];
+function toggleShortcuts() {
+  const open = $('#keys');
+  if (open) return open.remove();
+  const row = ([keys, what]) =>
+      E(
+        'div',
+        { className: 'kr' },
+        E('span', { className: 'ks' }, ...[keys].flat().map(textContent => E('kbd', { textContent }))),
+        E('span', { textContent: what })
+      ),
+    close = () => w.remove(),
+    starts = segc(
+      [
+        ['now', 'As typed'],
+        ['line', 'On Space']
+      ],
+      keyMode,
+      v => {
+        setKeys(v);
+        close();
+        toggleShortcuts();
+      },
+      'When commands start'
+    ),
+    w = E(
+      'div',
+      { id: 'keys', role: 'dialog', ariaLabel: 'Shortcuts' },
+      E(
+        'div',
+        { className: 'kc' },
+        E('div', { className: 'kh' }, E('b', { textContent: 'Shortcuts' }), starts, B('Done', close)),
+        E(
+          'div',
+          { className: 'kg' },
+          ...SHORTCUTS.map(([textContent, l]) => E('section', {}, E('h4', { textContent }), ...l.map(row)))
+        ),
+        E('p', { className: 'mute', textContent: 'Type any other command by name, such as trim, mirror or array.' })
+      )
+    );
+  w.onclick = e => {
+    if (e.target === w) close();
+  };
+  w.onkeydown = e => {
+    if (e.key !== 'Escape' && e.key !== '?') return;
+    e.stopPropagation();
+    e.preventDefault();
+    close();
+  };
+  document.body.append(w);
+  w.querySelector('button').focus();
+}

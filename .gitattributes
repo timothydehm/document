@@ -1,0 +1,3 @@
+# made by dev/build.js, or not ours
+index.html linguist-generated=true
+src/vendor/** linguist-vendored=true

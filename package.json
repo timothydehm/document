@@ -1,0 +1,21 @@
+{
+  "name": "document",
+  "private": true,
+  "description": "A 2D drafting tool for landscape architecture",
+  "scripts": {
+    "build": "node dev/build.js",
+    "check": "node dev/check.js",
+    "format": "prettier --write \"src/app/**/*.js\" \"dev/*.js\" && node dev/build.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0",
+    "prettier": "3.10.3"
+  },
+  "prettier": {
+    "printWidth": 118,
+    "singleQuote": true,
+    "arrowParens": "avoid",
+    "trailingComma": "none",
+    "objectWrap": "collapse"
+  }
+}
