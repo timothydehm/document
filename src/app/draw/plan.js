@@ -59,7 +59,7 @@ function plan_(A, v) {
     changes(1).forEach(x => {
       const R_ = x.ps.map(frC);
       out.push({ k: 'poly', R: R_, fill: x.from === D.base ? '#f1f1f1' : '#ffffff' });
-      if (x.from !== D.base) hatch(out, R_, 'diagonal', A);
+      if (x.from !== D.base && !x.lifted) hatch(out, R_, 'diagonal', A);
     });
   all
     .filter(r => r.o && !r.band && !hid(r) && !(D_ && r.o.out))
@@ -112,6 +112,7 @@ function plan_(A, v) {
       )
     );
   out.splice(under, 0, ...flat_);
+  const gone = [];
   if (D_ || (P_.rem && W_ === 'after' && (!v.src || v.ins)))
     items()
       .filter(o => o.out === 1 && !hidden(o, v.hide))
@@ -123,18 +124,21 @@ function plan_(A, v) {
             : circ([o.x, o.y], wide(o) * 6, 'medium', A, { dash: [0.05 * A, 0.03 * A] })
         );
         if (m) {
-          const [q, w] = [o, m].map(z => (z.pts ? mean(z) : [z.x, z.y])),
-            u = V.unit(V.sub(w, q)),
-            r = 0.09 * A;
-          out.push(
-            path([q, w], 'light', A, { dash: [0.12 * A, 0.06 * A] }),
-            ...[0.45, -0.45].map(t => path([w, V.add(w, V.rot(u, t), -r)], 'light', A))
-          );
+          gone.push(o);
           out.push(
             m.pts ? path(m.pts, 'light', A, { closed: closed(m) }) : circ([m.x, m.y], wide(m) * 6, 'light', A)
           );
         }
       });
+  moveArrows(gone).forEach(([q, w]) => {
+    const u = V.unit(V.sub(w, q)),
+      r = 0.09 * A;
+    if (dist(q, w) < r) return;
+    out.push(
+      path([q, w], 'light', A, { dash: [0.12 * A, 0.06 * A] }),
+      ...[0.45, -0.45].map(t => path([w, V.add(w, V.rot(u, t), -r)], 'light', A))
+    );
+  });
   if (!v.src)
     D.items
       .filter(o => o.type === undefined && !o.only && !hidden(o) && (o.set === c || o.set === 'all') && !insetOf(o))

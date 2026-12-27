@@ -230,7 +230,7 @@ const CM = [
   ['Rotate view', '', 'level to street', () => needRef_('level')],
   ['Survey', '', 'PDF or picture', () => needRef_('')],
   ['Remove', 'rm', 'demolition', () => status('remove')],
-  ['Relocate', 'rl', '', () => status('relocate')],
+  ['Relocate', 'rl', 'move existing things on site', () => status('relocate')],
   ['Labels', '', 'on or off', () => needPlan('select') && commit(() => (page().labels = !page().labels))],
   [
     'Ortho',
@@ -452,18 +452,7 @@ function status(k) {
   const l = picked().filter(o => o.type !== undefined);
   if (!l.length) return say('Nothing selected.');
   if (k === 'relocate') {
-    if (l.length > 1 || l[0].k === 'area') return say('Select one object.');
-    const o = l[0];
-    if (moveOf(o) || o.in)
-      commit(() => {
-        D.items = D.items.filter(x => x.from !== o.id);
-        o.in = 0;
-        delete o.out;
-      });
-    T = { k: 'relocate', id: o.id };
-    dr = [];
-    opts();
-    return say(HINT.relocate);
+    return startRelocate(l);
   }
   commit(() =>
     l.forEach(o => {

@@ -181,6 +181,48 @@ async function edits(browser, url) {
   );
   ok('shadows are saved with the project', w.kept && w.back, JSON.stringify(w));
   ok('a pattern has the same marks at every zoom', w.zoom, JSON.stringify(w));
+  const g = await p.evaluate(() => {
+    const was = JSON.stringify(D.items),
+      n = D.items.length,
+      ids = [];
+    commit(() =>
+      [0, 40].forEach(x =>
+        ids.push(
+          put({
+            k: 'area',
+            type: 'paving',
+            pts: [
+              [100 + x, 700],
+              [130 + x, 700],
+              [130 + x, 730]
+            ]
+          }).id
+        )
+      )
+    );
+    commit(() => ids.forEach(i => (byId(i).in = 0)));
+    const cost = () => (bid().find(r => r.key === 'g:paving') || { q: 0 }).q,
+      q = cost(),
+      r = {};
+    flip(sheets()[0]);
+    setState(ids.map(byId), 'relocate');
+    r.sheet = page().when === 'after' && page().focus.includes('ground');
+    click([400, 900]);
+    const to = ids.map(i => moveOf(byId(i)));
+    r.placed = to.every(o => o && o.in === 1) && dist(midOf(to), [400, 900]) < 0.1;
+    r.stays = ids.every(i => byId(i).out === 1 && byId(i).pts[0][1] === 700);
+    r.free = Math.abs(cost() - q) < 0.1;
+    r.row = bid().some(x => x.key === 'mv:paving' && x.ids.length === 2);
+    r.kept = to.every(o => load(files()).items.some(x => x.id === o.id && x.from === o.from));
+    while (D.items.length > n) hist(undo, redo);
+    r.back = JSON.stringify(D.items) === was;
+    return r;
+  });
+  ok(
+    'shapes found on site can be moved together, and are not bought again',
+    Object.values(g).every(Boolean),
+    JSON.stringify(g)
+  );
   await p.evaluate(() => stow());
   await note(p, 'meadow', 'last');
   await p.reload();

@@ -22,12 +22,6 @@ function ghosts() {
     return onDetail() && !ds
       ? []
       : [{ id: -9, k: 'point', type: opt.type, x: c[0], y: c[1], in: 1, ...SZ(), ...(ds ? { only: ds } : {}) }];
-  if (k === 'relocate') {
-    const o = byId(T.id);
-    if (!o) return [];
-    const m = o.x !== undefined ? [o.x, o.y] : mean(o);
-    return [shiftItem(clone(o), V.sub(c, m))];
-  }
   if (k === 'offset') {
     const s = one(),
       n = s && s.pts ? { o: s, n: near(s.pts, c, closed(s)) } : nearestPath(c);
@@ -133,6 +127,13 @@ function ghostTool() {
       key = [...sel, T.id, Z, off, ap, ds, edits].join();
     if (GH.key !== key) GH = { key, s: ghost_(l) };
     const a = S(xy(dr[0])),
+      b = S(cur);
+    return `<g opacity=".75" transform="translate(${r1(b[0] - a[0])} ${r1(b[1] - a[1])})">${GH.s}</g>`;
+  }
+  if (T.k === 'relocate') {
+    const key = ['rl', ...T.ids, Z, off, ap, edits].join();
+    if (GH.key !== key) GH = { key, s: ghost_(movingNow()) };
+    const a = S(midOf(movingNow())),
       b = S(cur);
     return `<g opacity=".75" transform="translate(${r1(b[0] - a[0])} ${r1(b[1] - a[1])})">${GH.s}</g>`;
   }

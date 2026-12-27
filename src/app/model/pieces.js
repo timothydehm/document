@@ -123,8 +123,11 @@ const changes = p =>
         const ps = op('ctIntersection', x.ps, y.ps),
           q = sf(ps);
         if (q < 0.05) continue;
-        const k = y.type + '>' + x.type;
-        (m[k] = m[k] || { from: y.type, to: x.type, q: 0, ps: [] }).q += q;
+        // placed: something moved here from elsewhere on site. lifted: something that was here and goes elsewhere
+        const placed = !x.ring && !!x.o && !!x.o.from,
+          lifted = !y.ring && moved(y.o),
+          k = y.type + '>' + x.type + placed + lifted;
+        (m[k] = m[k] || { from: y.type, to: x.type, placed, lifted, q: 0, ps: [] }).q += q;
         m[k].ps.push(...ps);
       }
     return Object.values(m).sort((a, b) => b.q - a.q);
