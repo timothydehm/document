@@ -62,6 +62,17 @@ function hold(fn) {
     e = i ? WC : WO;
   off = [a[i][0] - e[0] * Z, a[i][1] - e[1] * Z];
 }
+// a sheet with nothing on it says how to begin
+function howTo(p) {
+  if (p.kind === 'detail') {
+    if (p.cover || drawingsOn(p).length) return '';
+    return p.secs ? 'Empty. Draw a section on a plan.' : 'Empty. Pick a detail under Add.';
+  }
+  if (p.when !== 'remove') return '';
+  const was = D.items.filter(o => !o.in && !o.only && canGo(o));
+  if (!was.length) return 'Empty. Draw what is there on the existing plan first.';
+  return was.some(o => o.out || moveOf(o)) ? '' : 'Click what comes out.';
+}
 function goto(s, f) {
   if (s.id !== ap) {
     LASTP = ap;
@@ -104,7 +115,9 @@ function goto(s, f) {
     opt.shape = d ? 'box' : 'path';
     opt.fill = false;
   }
-  if (d && !goto.told && !f) {
+  const start = f ? '' : howTo(page());
+  if (start) say(start);
+  else if (d && !goto.told && !f) {
     goto.told = 1;
     say((touch ? 'Double-tap' : 'Double-click') + ' to edit.');
   } else if (T.k === 'select') $('#hint').classList.remove('on');

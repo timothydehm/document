@@ -247,6 +247,7 @@ function builtOf(t, v) {
 
 let NEWT = '';
 function newThing(n, want) {
+  if (NEWT) unname();
   const t = makeT(n, want),
     q = trunkIn(n);
   D.types.push(t);
@@ -263,6 +264,17 @@ function newThing(n, want) {
         t.kind
       ]
   );
+}
+// a name that was typed and never drawn is not kept
+function unname() {
+  const id = NEWT,
+    i = D.types.findIndex(t => t.id === id);
+  NEWT = '';
+  if (i < 0 || D.items.some(o => o.type === id || o.starts === id)) return;
+  D.types.splice(i, 1);
+  memo = new Map();
+  Object.keys(LU).forEach(k => LU[k] === id && delete LU[k]);
+  if (opt.type === id) opt.type = 'paving';
 }
 function reKind(k) {
   const o = ty(opt.type),

@@ -179,7 +179,7 @@ const CM = [
     }
   ],
   ['Move', 'mm', '', s => xyArg(s, false)],
-  ['Copy', 'cc', '', s => xyArg(s, true)],
+  ['Copy', 'cc', '', s => (one() && isD(one()) && !ds ? barAct('Copy') : xyArg(s, true))],
   [
     'Rotate',
     'rr',
@@ -266,6 +266,8 @@ const CM = [
     () => barAct('Set as finish', 'Select one shape that lies on a path or a slab.')
   ],
   ['Edge finish', '', 'a band along a path', () => barAct('Edge finish', 'Select one path first.')],
+  ['Convert to shapes', '', 'a section', () => barAct('Convert to shapes', 'Select a section first.')],
+  ['Go to plan', '', 'from a section', () => barAct('Go to plan', 'Select a section first.')],
   ['Make unique', '', 'Ctrl+U', () => makeUnique()],
   ['Make a block', '', 'Ctrl+B', () => makeBlock()],
   ['Group tag', '', 'plants', () => barAct('Group tag', 'Select plants that have separate tags.')],

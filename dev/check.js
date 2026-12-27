@@ -429,6 +429,45 @@ async function edits(browser, url) {
     Object.values(ey).every(Boolean),
     JSON.stringify(ey)
   );
+  const ux = await p.evaluate(async () => {
+    const r = {},
+      top = q => (suggest(q)[0] || { t: '' }).t,
+      n = D.types.length;
+    goPage(sheets().find(s => s.when === 'after' && sideOf(s)));
+    jump(ap);
+    toDesk();
+    r['the table can fill the window'] = offPage();
+    esc_();
+    r['Esc comes back to the page'] = !offPage();
+    toDesk();
+    setTool('draw');
+    r['a tool brings the page back'] = !offPage();
+    setTool('select');
+    newThing('Hello there');
+    r['a new name can be drawn'] = D.types.length === n + 1;
+    setTool('select');
+    r['a name never drawn is dropped'] = D.types.length === n;
+    r['words from other programs'] =
+      /save/.test(top('save')) && /Zoom/.test(top('fit')) && top('text') === 'Note' && top('scale') === 'Settings';
+    r['a plant and a number'] = /Hackberry, 25'/.test(top('hackberry 25'));
+    const w = D.items.find(o => o.type === 'paving' && o.pts.length === 4);
+    sel = new Set([w.id]);
+    over();
+    panel();
+    const i = selE.querySelector('input');
+    i.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    r['one click takes the whole value'] = i.selectionStart === 0 && i.selectionEnd === i.value.length;
+    i.blur();
+    sel.clear();
+    over();
+    panel();
+    return r;
+  });
+  ok(
+    'no word, field or view leaves you stuck',
+    Object.values(ux).every(x => x === true),
+    JSON.stringify(ux)
+  );
   await p.evaluate(() => stow());
   await note(p, 'meadow', 'last');
   await p.reload();

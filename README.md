@@ -47,7 +47,7 @@ Choosing a folder needs Chrome or Edge on a computer. In other browsers, use **E
 - **Guides:** press `G` for an endless line to draw against. Click an edge and type `4'`, or `5,4,5` for three in a row. `FG` fills the space between guides with one click. Guides never print, and each one puts itself away once something is drawn along it. `Shift+G` switches between auto, all and hidden.
 - **Wireframe:** `Shift+W` shows every line a hair wide, colored by what it is, and circles line ends that stop just short of meeting.
 - **Drawing and describing:** the bar at the top is for drawing: the tool in hand, or the size of what is selected. What a thing is made of, its finish, pattern, price and notes are in the table beside the page. Paper size is under **Settings**. Phones and tablets keep everything in the bar at the bottom.
-- **Table:** click a name on the sheet to select it. The box in a column heading sets whether that column prints.
+- **Table:** click a name on the sheet to select it. The box in a column heading sets whether that column prints. When the table runs off the window, **More** goes to the rest of it and `Esc` comes back.
 - **Eye and lock:** point at a row of the table and two gray icons show to its left. The eye takes that thing off the screen so you can work on what is under it; it still prints and still counts. The lock keeps it from being picked or moved, and you can still snap to it. **Everything existing**, under the last row, does both for all that was there before.
 - **Label:** click a thing, then where its label goes. For plants, click several to put them on one tag.
 - **Section:** draw the cut on the plan, then draw boxes. Each box takes its space from what is under it.

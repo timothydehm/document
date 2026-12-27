@@ -255,6 +255,7 @@ function esc_() {
       redo_();
       return say('');
     }
+    if (offPage()) return jump(ap);
   }
   sel.clear();
   bend = false;

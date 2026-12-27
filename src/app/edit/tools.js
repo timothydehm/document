@@ -140,7 +140,9 @@ const HINT = {
 function setTool(k, ...a) {
   const p = NEWP;
   NEWP = '';
+  if (k !== 'select' && offPage()) jump(ap);
   const x = takeTool(k, ...a);
+  if (NEWT && (T.k !== 'draw' || opt.type !== NEWT)) unname();
   if (T.k === 'draw' && NEWT) NEWP = NEWT;
   else if (T.k === 'draw' && p === opt.type) NEWP = p;
   else if (k === 'select' && p && !sel.size && ty(p) && D.items.some(o => o.type === p)) {

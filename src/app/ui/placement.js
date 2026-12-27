@@ -9,14 +9,8 @@ function seat() {
     home_ = !$('#home').hidden;
   mainE.classList.toggle('tool', tool);
   mainE.classList.toggle('up', ONTOP());
-  if (ONTOP()) {
-    // between the project's name and what is always at the right
-    const at = barE.querySelector('i');
-    if (at) {
-      stE.style.setProperty('--tl', at.offsetLeft + 'px');
-      stE.style.setProperty('--tr', r.width - at.offsetLeft - at.offsetWidth + 'px');
-    }
-  }
+  roomFor();
+  seatMore(r, pb);
   lpE.hidden = home_ || (ph_ && !lpE.classList.contains('open'));
   lpE.style.width = ph_ ? '' : NW + 'px';
   {
@@ -59,6 +53,13 @@ function seat() {
 
 // everything is in one bar across the top. A phone or a tablet keeps what is under the thumb at the bottom
 const ONTOP = () => !COARSE && !phone();
+// the tools go between the project's name and what is always at the right
+function roomFor() {
+  const at = ONTOP() && barE.querySelector('i');
+  if (!at) return;
+  stE.style.setProperty('--tl', at.offsetLeft + 'px');
+  stE.style.setProperty('--tr', stE.clientWidth - at.offsetLeft - at.offsetWidth + 'px');
+}
 // a word of help goes in the empty part of the bar, or just under it when the bar is full
 function seatHint() {
   const h = $('#hint');

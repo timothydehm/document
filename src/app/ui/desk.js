@@ -297,4 +297,5 @@ function deskBar() {
     ...(n ? [top_(n + (n > 1 ? ' issues' : ' issue'), nextCheck, 'ck q')] : []),
     top_('Print', () => openPrint(!printing), 'pr')
   );
+  roomFor();
 }

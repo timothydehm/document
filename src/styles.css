@@ -734,6 +734,7 @@ button.bx.on:hover {
   border: 0;
   border-bottom: 1px solid var(--field);
   background: none;
+  line-height: 19px;
 }
 .fb select {
   -webkit-appearance: none;
@@ -821,6 +822,25 @@ button.bx.on:hover {
   border-top: 0;
   background: var(--desk);
   color: var(--ink);
+}
+
+/* more of the table, or back to the page */
+#more_ {
+  position: absolute;
+  z-index: 7;
+  right: 0;
+  top: calc(var(--bar, 30px) + 6px);
+  height: 26px;
+  padding: 0 12px;
+  border: 1px solid var(--ink);
+  border-right: 0;
+  background: var(--desk);
+}
+#more_.back {
+  right: auto;
+  left: 0;
+  border: 1px solid var(--ink);
+  border-left: 0;
 }
 
 /* ---------- typing a command: a box at the pointer, open while you type ---------- */
