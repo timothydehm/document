@@ -1,0 +1,1462 @@
+/* ---------- colors and defaults ---------- */
+:root {
+  color-scheme: light;
+  --desk: #d3d3d3;
+  --bg: #e8e8e8;
+  --card: #f3f3f3;
+  --ink: #171717;
+  --mute: #5d5d5d;
+  --line: #c6c6c6;
+  --press: #dddddd;
+  --red: #d9381e;
+  --hair: rgba(22, 22, 22, 0.18);
+  --field: rgba(22, 22, 22, 0.35);
+}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  border-radius: 0;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    12px/1.45 TM,
+    ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+}
+[hidden] {
+  display: none !important;
+}
+:focus-visible,
+label.btn:focus-within {
+  outline: 2px solid var(--red);
+  outline-offset: 1px;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+textarea {
+  display: block;
+  width: 100%;
+}
+select option,
+select optgroup {
+  background: #f4f4f4;
+  color: #141414;
+  text-align: left;
+}
+select optgroup {
+  color: var(--mute);
+  font-weight: 400;
+}
+h1 {
+  margin: 0 auto 0 0;
+  font-size: 22px;
+  line-height: 1.2;
+}
+h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 8px;
+  font-size: 12px;
+}
+h4::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--ink);
+}
+p {
+  margin: 6px 2px 10px;
+}
+kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--ink);
+  background: var(--card);
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ---------- small parts used everywhere ---------- */
+.ic {
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+  shape-rendering: crispEdges;
+}
+.mute {
+  color: var(--mute);
+}
+p.mute {
+  font-size: 11.5px;
+}
+.n {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+.btn {
+  min-height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--ink);
+  background: var(--card);
+  white-space: nowrap;
+}
+.btn.on {
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+}
+.btn:hover,
+.btn:active {
+  background: var(--ink);
+  color: var(--bg);
+}
+label.btn {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  cursor: pointer;
+}
+label.btn input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  font-size: 0;
+  cursor: pointer;
+}
+/* one of several, side by side */
+.seg {
+  display: flex;
+  border: 1px solid var(--ink);
+  background: var(--card);
+}
+.seg button {
+  flex: 1;
+  min-height: 26px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  white-space: nowrap;
+}
+.seg button + button {
+  border-left: 1px solid var(--ink);
+}
+.seg button.on {
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 700;
+}
+/* a check box */
+button.bx {
+  flex: none;
+  position: relative;
+  width: 11px;
+  height: 11px;
+  border: 1px solid var(--ink);
+}
+button.bx.on {
+  background: var(--ink);
+}
+button.bx.on::after {
+  content: '';
+  position: absolute;
+  left: 2.5px;
+  top: 0;
+  width: 3px;
+  height: 6px;
+  border: solid var(--bg);
+  border-width: 0 1.4px 1.4px 0;
+  transform: rotate(42deg);
+}
+button.bx:hover {
+  border-color: var(--red);
+}
+button.bx.on:hover {
+  background: var(--red);
+}
+/* a pick list that reads as plain text */
+.st {
+  -webkit-appearance: none;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  field-sizing: content;
+}
+.st:hover,
+.st.go {
+  color: var(--red);
+}
+.look,
+.look * {
+  color: var(--red) !important;
+}
+
+/* ---------- the frame: the desk, with the drawing on it ---------- */
+#main {
+  --bh: 34px;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: clip;
+}
+#stage {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  background: var(--desk);
+}
+#cv {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#cv,
+#stat,
+#over,
+.sg svg {
+  font-family: TM, monospace;
+}
+#stat,
+#over {
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
+#main.lit #over {
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);
+}
+#lead {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+/* ---------- the top bar ---------- */
+#desk {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 7;
+  display: flex;
+  align-items: stretch;
+  height: 30px;
+  border-bottom: 1px solid var(--ink);
+  background: var(--desk);
+}
+#desk i {
+  flex: 1;
+}
+#desk button,
+#desk select {
+  padding: 0 12px;
+  line-height: 29px;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#desk select {
+  -webkit-appearance: none;
+  max-width: 220px;
+  height: 29px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  field-sizing: content;
+}
+#desk select:hover,
+#desk .q {
+  color: var(--red);
+}
+#desk button:hover,
+#desk .tot.on {
+  background: var(--ink);
+  color: var(--bg);
+}
+#desk button:disabled {
+  opacity: 0.35;
+}
+#desk .pj {
+  border-right: 1px solid var(--ink);
+}
+#desk .pr {
+  border-left: 1px solid var(--ink);
+}
+#desk .refsay {
+  padding: 0 12px;
+  line-height: 29px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+/* ---------- left: the sheet list, its settings, and a reference photo's tools ---------- */
+#lw {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+#lp {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0 0 14px;
+  font-size: 11.5px;
+  transform-origin: 0 0;
+}
+#lp :is(button, select, label, input) {
+  pointer-events: auto;
+}
+.pw,
+.pgb,
+.addp,
+.ln_ {
+  height: 22px;
+}
+.pw {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-right: 12px;
+}
+.pgb {
+  flex: 1;
+  min-width: 0;
+  color: var(--mute);
+  text-align: left;
+}
+.pgb.on {
+  color: var(--ink);
+}
+.pgb:hover {
+  color: var(--red);
+}
+.pgb.over {
+  box-shadow: 0 -2px 0 var(--red);
+}
+.pgb .nm {
+  display: flex;
+  gap: 8px;
+  line-height: 22px;
+  white-space: nowrap;
+}
+.pgb.on .nm {
+  font-weight: 700;
+}
+.pgb .nm span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pgb .nm small {
+  flex: none;
+  width: 34px;
+  padding-left: 12px;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.pgb.on .nm small {
+  color: var(--ink);
+}
+.addp {
+  position: relative;
+  display: block;
+  font-size: 0;
+  text-align: left;
+}
+.addp::before {
+  content: '+   Sheet';
+  padding-left: 12px;
+  color: var(--mute);
+  font-size: 11.5px;
+  line-height: 22px;
+  white-space: pre;
+}
+.addp:hover::before {
+  color: var(--red);
+}
+.addp select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+}
+#hid,
+#sets {
+  margin-top: 14px;
+  padding: 0 12px;
+}
+#hid:empty {
+  display: none;
+}
+.hd_,
+.ac_ {
+  display: block;
+  line-height: 22px;
+}
+.hd_ {
+  width: 100%;
+  color: var(--mute);
+  text-align: left;
+}
+#sets > .hd_:first-child {
+  color: var(--ink);
+}
+#hid .hd_,
+#sets > .hd_:not(:first-child) {
+  margin-top: 4px;
+  border-bottom: 1px solid var(--hair);
+  line-height: 19px;
+  cursor: default;
+}
+.ln_ {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
+}
+.ln_ > span {
+  flex: none;
+  color: var(--mute);
+}
+.ln_ > button:not(.bx) {
+  line-height: 22px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ln_ select {
+  -webkit-appearance: none;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: right;
+  text-align-last: right;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+#sets > .hd_:first-child:hover,
+.ln_ > button:not(.bx):hover,
+.ln_ select:hover,
+.ac_:hover {
+  color: var(--red);
+}
+/* the photo's own steps */
+#refbar {
+  display: flex;
+  flex-direction: column;
+  margin-top: 16px;
+  padding: 0 12px;
+}
+#refbar button:not(.bx),
+#refbar select {
+  padding: 0;
+  line-height: 22px;
+  text-align: left;
+  white-space: nowrap;
+}
+#refbar select {
+  -webkit-appearance: none;
+  width: auto;
+  height: 22px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  field-sizing: content;
+}
+#refbar .st_ {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 22px;
+}
+#refbar .nm_ {
+  font-weight: 700;
+}
+#refbar .done > :not(.bx),
+#refbar .q_ {
+  color: var(--mute);
+}
+#refbar :is(button:not(.bx, .q_), select):hover {
+  color: var(--red);
+}
+#refbar .more_ {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--hair);
+}
+/* with no room beside the page it is a panel at the edge; otherwise it lines up on the page */
+#lp.pin {
+  top: 30px;
+  bottom: var(--bh);
+  padding-top: 9px;
+  border-right: 1px solid rgba(22, 22, 22, 0.28);
+  overflow: hidden auto;
+  background: var(--desk);
+  scrollbar-width: thin;
+  pointer-events: auto;
+}
+#lp:not(.pin) :is(#hid, #sets) {
+  padding: 0;
+}
+#lp:not(.pin) .pw {
+  flex-direction: row-reverse;
+  gap: 9px;
+  padding: 0;
+}
+#lp:not(.pin) .pgb {
+  flex: 0 1 auto;
+}
+#lp:not(.pin) .pgb .nm,
+#lp:not(.pin) .ln_:has(> .bx) {
+  flex-direction: row-reverse;
+}
+#lp:not(.pin) .pgb .nm small {
+  width: 22px;
+  padding: 0;
+  text-align: right;
+}
+#lp:not(.pin) :is(.addp, .hd_, .ac_) {
+  text-align: right;
+}
+#lp:not(.pin) .addp::before {
+  content: 'Sheet   +';
+  padding: 0;
+}
+#lp:not(.pin) .hd_ {
+  white-space: pre;
+}
+#lp:not(.pin) .ac_ {
+  margin-left: auto;
+}
+
+/* ---------- bottom: what can be drawn, the tool in hand, or what is selected ---------- */
+#idle_,
+#dock,
+#selbar {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  border-top: 1px solid var(--ink);
+  background: var(--desk);
+}
+#idle_ {
+  padding: 0 4px;
+}
+#idle_ i {
+  flex: 1;
+}
+#idle_ span {
+  color: var(--mute);
+}
+#idle_ button,
+#idle_ select {
+  height: 32px;
+  padding: 0 10px;
+  line-height: 32px;
+}
+#idle_ select {
+  -webkit-appearance: none;
+  width: auto;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  field-sizing: content;
+}
+#idle_ :is(button, select):hover {
+  color: var(--red);
+}
+/* the tool's options */
+#main:not(.tool) #dock {
+  display: none;
+}
+#dock {
+  padding: 0 10px;
+}
+#opts {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  min-height: 33px;
+  white-space: nowrap;
+}
+#opts:empty {
+  display: none;
+}
+#opts > * {
+  flex: none;
+}
+#opts b {
+  padding: 0 6px;
+}
+#opts select {
+  -webkit-appearance: none;
+  width: auto;
+  max-width: 190px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  cursor: pointer;
+  field-sizing: content;
+}
+#opts .btn {
+  min-height: 0;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 400;
+  line-height: 32px;
+}
+#opts .btn:hover {
+  color: var(--red);
+}
+#opts > .btn.on:last-child {
+  font-weight: 700;
+}
+#opts .seg {
+  display: inline-flex;
+  border: 0;
+  background: none;
+}
+#opts .seg button {
+  height: 21px;
+  min-height: 0;
+  margin-left: -1px;
+  padding: 0 8px;
+  border: 1px solid var(--ink);
+  font-size: 11.5px;
+  line-height: 19px;
+}
+#opts .seg button.on {
+  background: var(--ink);
+  color: var(--bg);
+}
+#opts .sz {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--mute);
+}
+#opts .sz input {
+  width: 7ch;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--field);
+  background: none;
+  color: var(--ink);
+}
+/* the selection's settings and actions */
+#selbar {
+  flex-wrap: wrap;
+  gap: 0 18px;
+  padding: 0 14px;
+}
+#selbar > b {
+  line-height: 33px;
+}
+.fb {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 33px;
+  white-space: nowrap;
+}
+.fb > span {
+  color: var(--mute);
+}
+.fb :is(input, select) {
+  width: auto;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--field);
+  background: none;
+}
+.fb select {
+  -webkit-appearance: none;
+  max-width: 190px;
+  border-bottom-color: transparent;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  field-sizing: content;
+}
+.fb select:hover {
+  color: var(--red);
+}
+.fb .st {
+  line-height: 19px;
+}
+.fb input:focus,
+#opts .sz input:focus {
+  outline: 0;
+  border-color: var(--red);
+}
+.acts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  margin-left: auto;
+}
+.ab {
+  line-height: 33px;
+}
+.ab:hover {
+  color: var(--red);
+}
+.ab.on {
+  font-weight: 700;
+}
+
+/* ---------- typing a command: a box at the pointer, open while you type ---------- */
+#find {
+  position: absolute;
+  z-index: 9;
+  width: 250px;
+  opacity: 0;
+  pointer-events: none;
+}
+#find:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+#find::before {
+  content: '>';
+  position: absolute;
+  left: 8px;
+  top: 0;
+  color: var(--red);
+  font-weight: 700;
+  line-height: 28px;
+}
+#bar {
+  display: block;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px 0 24px;
+  border: 1px solid var(--ink);
+  background: var(--card);
+  font-size: 13px;
+}
+#bar:focus {
+  outline: 0;
+}
+#bar::placeholder {
+  color: transparent;
+}
+#sug {
+  position: absolute;
+  inset: 27px 0 auto;
+  z-index: 9;
+  max-height: 236px;
+  border: 1px solid var(--ink);
+  overflow: auto;
+  background: var(--card);
+}
+#find.up #sug {
+  inset: auto 0 27px;
+}
+#sug p {
+  margin: 8px 10px;
+}
+#sug button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 26px;
+  padding: 0 9px;
+  text-align: left;
+}
+#sug button + button {
+  border-top: 1px solid var(--line);
+}
+#sug button .mute {
+  max-width: 46%;
+  font-size: 12px;
+  margin-left: auto;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+}
+#sug button:is(:hover, .on) {
+  background: var(--ink);
+  color: var(--bg);
+}
+#sug button:is(:hover, .on) .mute {
+  color: inherit;
+}
+
+/* ---------- a line of help at the top ---------- */
+#hint {
+  position: absolute;
+  inset: 0 330px auto;
+  z-index: 8;
+  height: 29px;
+  line-height: 29px;
+  overflow: hidden;
+  opacity: 0;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#hint.on {
+  opacity: 1;
+}
+
+/* ---------- typing on the sheet, and the balloon around it ---------- */
+.ed {
+  position: absolute;
+  z-index: 9;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 1px 0 var(--red);
+  color: #161616;
+  caret-color: var(--red);
+  resize: none;
+  white-space: pre-wrap;
+}
+.ed::placeholder {
+  color: #8b8b8b;
+  opacity: 1;
+}
+.scl {
+  height: 30px;
+  font-size: 12px;
+}
+.co {
+  position: absolute;
+  z-index: 9;
+  pointer-events: none;
+}
+.co svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+}
+.co path {
+  fill: #fff;
+  stroke: #161616;
+}
+.co .ed {
+  background: none;
+  box-shadow: none;
+  pointer-events: auto;
+}
+.mark {
+  position: absolute;
+  z-index: 8;
+  opacity: 0.2;
+  background: var(--red);
+  pointer-events: none;
+}
+
+/* ---------- the table beside the sheet, drawn at page scale ---------- */
+#ot {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+#otb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  font-size: 20.25px;
+  line-height: 27px;
+}
+#ot .bx {
+  zoom: 1.7;
+}
+#ot .st {
+  max-width: 100%;
+  height: 27px;
+  font-size: 20.25px;
+  line-height: 27px;
+}
+.or {
+  position: absolute;
+  left: 0;
+}
+.or .oc {
+  position: absolute;
+  top: 0;
+  min-height: 27px;
+  overflow: hidden;
+  text-align: left;
+  pointer-events: auto;
+}
+.or .cl {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--n, 1);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.oh .oc {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.or .oc.n,
+.or .n .cl {
+  text-align: right;
+}
+.oh .oc.n {
+  justify-content: flex-end;
+}
+button.oc {
+  cursor: text;
+}
+button.oc:hover {
+  background: rgba(255, 255, 255, 0.55);
+}
+.oc.no {
+  min-width: 33px;
+  font-variant-numeric: tabular-nums;
+}
+.oc.miss {
+  color: var(--red);
+}
+.oc.ed_ {
+  visibility: hidden;
+}
+/* a cell being typed in */
+.ci {
+  position: absolute;
+  z-index: 6;
+  min-height: 17px;
+  margin: 0 0 0 -4px;
+  padding: 0 4px;
+  border: 0;
+  outline: 1px solid var(--ink);
+  overflow: hidden;
+  background: #fff;
+  font-size: 11.5px;
+  resize: none;
+  pointer-events: auto;
+}
+.ci.n {
+  text-align: right;
+}
+:is(.ci, .ed)::-webkit-calendar-picker-indicator {
+  display: none !important;
+}
+
+/* ---------- the whole table ---------- */
+#tabl {
+  position: absolute;
+  inset: 30px 0 0;
+  z-index: 8;
+  padding: 0 20px 40px;
+  overflow: auto;
+  background: var(--desk);
+  font-size: 11.5px;
+}
+#tabl .th_ {
+  position: sticky;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: calc(100vw - 56px);
+  height: 36px;
+  background: var(--desk);
+}
+#tabl .th_ i {
+  flex: 1;
+}
+#tabl .th_ button {
+  font-size: 12px;
+  line-height: 26px;
+  white-space: nowrap;
+}
+#tabl .th_ button:hover {
+  color: var(--red);
+}
+#tabl table {
+  min-width: 100%;
+  border-collapse: collapse;
+}
+#tabl :is(td, th) {
+  padding: 2px 18px 2px 0;
+  font-weight: 400;
+  line-height: 17px;
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+#tabl td {
+  border-top: 1px solid rgba(22, 22, 22, 0.16);
+}
+#tabl th {
+  border-bottom: 1px solid var(--ink);
+  color: var(--mute);
+}
+#tabl th span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+#tabl .h td {
+  padding-top: 14px;
+  border-top: 0;
+  border-bottom: 1px solid rgba(22, 22, 22, 0.5);
+  font-weight: 700;
+}
+#tabl .sum td {
+  border-top: 1px solid var(--ink);
+  font-weight: 700;
+}
+#tabl .n {
+  text-align: right;
+}
+#tabl .m {
+  color: var(--mute);
+}
+#tabl .oc {
+  display: inline-block;
+  max-width: 340px;
+  overflow: hidden;
+  line-height: 17px;
+  text-overflow: ellipsis;
+  vertical-align: top;
+  white-space: nowrap;
+}
+#tabl .oc.no:not(:hover) {
+  color: #8f8f8f;
+}
+
+/* ---------- cards over the drawing: Print, and where to bring a file ---------- */
+#print {
+  position: absolute;
+  z-index: 8;
+  width: 300px;
+  padding: 0 10px 8px;
+  border: 1px solid var(--ink);
+  border-top: 0;
+  overflow: auto;
+  background: var(--card);
+}
+#print header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+}
+#print header .btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mute);
+}
+#print header .btn:hover {
+  color: var(--red);
+}
+#bring {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  z-index: 9;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--ink);
+  background: var(--card);
+}
+#bring b {
+  margin-bottom: 4px;
+}
+
+/* ---------- shortcuts ---------- */
+#keys {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--field);
+}
+.kc {
+  width: 100%;
+  max-width: 720px;
+  max-height: 100%;
+  padding: 16px 20px;
+  border: 1px solid var(--ink);
+  overflow: auto;
+  background: var(--bg);
+}
+.kh {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.kh b {
+  font-size: 14px;
+}
+.kh > .btn {
+  margin-left: auto;
+}
+.kg {
+  columns: 2 260px;
+  column-gap: 28px;
+  margin-top: 14px;
+}
+.kg section {
+  margin: 0 0 18px;
+  break-inside: avoid;
+}
+.kg h4 {
+  margin: 0 0 6px;
+}
+.kr {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 4px 0;
+  line-height: 1.35;
+}
+.ks {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  min-width: 88px;
+}
+
+/* ---------- the Projects page ---------- */
+#top {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 31;
+  display: none;
+  align-items: center;
+  height: 36px;
+  border-bottom: 1px solid var(--ink);
+  background: var(--bg);
+}
+#top.away {
+  display: flex;
+}
+#homeb {
+  height: 35px;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+#home {
+  position: absolute;
+  inset: 36px 0 0;
+  z-index: 30;
+  overflow: auto;
+  background: var(--bg);
+}
+#home p.mute {
+  max-width: 70ch;
+  margin: 0 0 10px;
+}
+.hw {
+  max-width: 1120px;
+  padding: 28px 28px 60px;
+}
+.hh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.hm {
+  margin: 0 0 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--ink);
+  background: var(--card);
+}
+/* the list: a row is the project, then its buttons */
+.ht {
+  border: 1px solid var(--ink);
+  background: var(--card);
+}
+.hr {
+  display: flex;
+  align-items: stretch;
+}
+.hr + .hr {
+  border-top: 1px solid var(--line);
+}
+.hd {
+  color: var(--mute);
+}
+.hd + .hr {
+  border-top-color: var(--ink);
+}
+.ho {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 84px 1.3fr 1.3fr 60px 116px;
+  align-items: center;
+  gap: 0 14px;
+  padding: 7px 10px;
+  text-align: left;
+}
+button.ho {
+  min-height: 62px;
+}
+button.ho:hover,
+#homeb:hover {
+  background: var(--press);
+}
+.ho b,
+.ho .c1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ho small {
+  display: none;
+}
+.hr.on b::after {
+  content: ' (open)';
+  color: var(--mute);
+  font-weight: 400;
+}
+.hth {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 48px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  background: #fff;
+}
+.hth img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ha {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  width: 190px;
+  padding-right: 10px;
+}
+
+/* ---------- a finger: bigger targets, and the command line stays at the bottom ---------- */
+#main.touch {
+  --bh: 76px;
+}
+#main.touch #find {
+  inset: auto 0 0 !important;
+  width: auto;
+  opacity: 1;
+  pointer-events: auto;
+}
+#main.touch #find::before {
+  line-height: 42px;
+}
+#main.touch #bar {
+  height: 42px;
+  border-width: 1px 0 0;
+  font-size: 16px;
+}
+#main.touch #bar::placeholder {
+  color: var(--mute);
+}
+#main.touch #sug {
+  inset: auto 0 41px;
+}
+#main.touch #sug button {
+  min-height: 42px;
+}
+#main.touch :is(#idle_, #dock, #selbar) {
+  bottom: 41px;
+}
+#main.touch :is(.pw, .pgb, .ln_) {
+  height: 34px;
+}
+#main.touch .pgb .nm {
+  line-height: 34px;
+}
+#main.touch:has(#tabl:not([hidden])) #find {
+  display: none;
+}
+
+/* ---------- narrow windows and phones ---------- */
+@media (max-width: 1100px) {
+  #hint {
+    left: 270px;
+    right: 240px;
+  }
+}
+@media (max-width: 820px) {
+  .btn {
+    min-height: 38px;
+    font-size: 13px;
+  }
+  .seg button {
+    min-height: 36px;
+    font-size: 12px;
+  }
+  #opts .btn {
+    font-size: 12px;
+  }
+  #sug button {
+    font-size: 15px;
+  }
+  h4 {
+    font-size: 13px;
+  }
+  #desk .ck,
+  .hd,
+  .ho .hth,
+  .ho .c1,
+  .ho .c2,
+  .ho .c4 {
+    display: none;
+  }
+  #desk button,
+  #desk select {
+    flex: none;
+    padding: 0 9px;
+  }
+  #desk select {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  #hint {
+    inset: 31px 8px auto;
+    background: var(--desk);
+  }
+  #lp {
+    right: 60px;
+    width: auto !important;
+  }
+  #idle_ {
+    overflow-x: auto;
+  }
+  #opts {
+    justify-content: center;
+    white-space: normal;
+  }
+  #opts select {
+    max-width: 150px;
+  }
+  #selbar {
+    gap: 0 14px;
+    max-height: 40vh;
+    overflow: auto;
+  }
+  #tabl {
+    padding: 0 10px 60px;
+  }
+  #top {
+    height: 44px;
+  }
+  #homeb {
+    height: 43px;
+  }
+  .hw {
+    padding: 18px 14px 60px;
+  }
+  .hh {
+    flex-wrap: wrap;
+  }
+  .hr {
+    flex-direction: column;
+  }
+  .hd + .hr {
+    border-top: 0;
+  }
+  button.ho {
+    display: block;
+    min-height: 0;
+    padding: 12px 12px 4px;
+  }
+  .ho b {
+    font-size: 15px;
+  }
+  .ho small {
+    display: block;
+    margin-top: 2px;
+    color: var(--mute);
+    font-size: 12px;
+  }
+  .ha {
+    justify-content: flex-start;
+    width: auto;
+    padding: 4px 12px 12px;
+  }
+}

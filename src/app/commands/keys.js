@@ -1,0 +1,544 @@
+// The keyboard
+// right-click, or Enter: end this piece, then leave the tool, then start the last one again
+// Rayon's way: a command starts the moment its letters are complete. Words still work, through the search bar.
+let keyMode = 'now',
+  buf = '',
+  bufT = 0,
+  firedAt = 0;
+try {
+  keyMode = localStorage.getItem('trace-keys') || 'now';
+} catch (e) {}
+const NOT_HERE = {
+  bb: 'Bucket',
+  ac: 'Arc. While drawing a polyline, A turns arcs on',
+  op: 'Opening',
+  dv: 'Zone divider',
+  pg: 'Polygon',
+  ad: 'Angular dimension',
+  aw: 'Arrow. DR draws a note with one',
+  da: 'Diameter. RD labels a radius',
+  tg: 'Tag. Plants tag themselves',
+  al: 'Align',
+  ap: 'Polar array',
+  bo: 'Boolean. J joins, SU subtracts',
+  br: 'Break. SP splits',
+  ch: 'Chamfer',
+  dd: 'Divide',
+  x: 'Explode',
+  sc: 'Scale. Everything here is drawn full size',
+  cm: 'Comment',
+  an: 'Annotate',
+  aa: 'Area. Select a shape to see its size',
+  ta: 'Table. They come with each sheet',
+  cw: 'Camera view',
+  pn: 'Sheet number. Sheets number themselves'
+};
+const codes_ = () => [
+    ...CM.filter(c => c.a).map(c => c.a),
+    ...D.types
+      .filter(t => (fitsT(t) || onDetail()) && inProj(t) && t.id !== D.base)
+      .map(codeT)
+      .filter(Boolean)
+  ],
+  spare_ = () =>
+    D.types
+      .filter(t => fitsT(t) && !inProj(t))
+      .map(codeT)
+      .filter(Boolean);
+function fire(v) {
+  clearTimeout(bufT);
+  buf = '';
+  bar.value = '';
+  firedAt = performance.now();
+  FIRED = T.k === 'select' && !dr.length && v.length < 3 ? v : '';
+  FROM = [edits, ap].join();
+  if (canMode(v)) {
+    modeKey(v);
+    return;
+  }
+  const c = CM.find(c => c.a === v),
+    t = !c && byCode(v);
+  if (c && NEEDS.includes(v) && !(v === 'ed' && one() && one().type !== undefined)) {
+    bar.value = v + ' ';
+    bar.focus();
+    listSug();
+    return;
+  }
+  if (dr.length) {
+    finish(false);
+    dr = [];
+  }
+  runSug({ go: c ? () => c.run(v === 'ed' ? ty(one().type).name : '') : () => drawT(t) });
+}
+let FIRED = '',
+  FROM = ''; // a word typed slowly: the first two letters ran a command, so take it back and keep the word
+const slow_ = k => {
+  if (
+    !FIRED ||
+    performance.now() - firedAt > 700 ||
+    !/[a-z]/.test(k) ||
+    [edits, ap].join() !== FROM ||
+    dr.length ||
+    (canMode(k) && performance.now() - firedAt > 450)
+  )
+    return false;
+  const v = FIRED;
+  FIRED = '';
+  esc_();
+  clearTimeout(bufT);
+  buf = '';
+  bar.value = v + k;
+  bar.focus();
+  listSug();
+  return true;
+};
+function keyIn(ch) {
+  clearTimeout(bufT);
+  buf += ch;
+  const l = codes_(),
+    hit = l.includes(buf) || canMode(buf),
+    more = [...l, ...D.types.filter(t => fitsT(t) && !inProj(t) && t.regular === 'yes').map(codeT)].some(
+      x => x.length > buf.length && x.startsWith(buf)
+    );
+  bar.value = buf;
+  if (hit && (dr.length || (canMode(buf) && buf.length === 1)) && !more) return fire(buf);
+  if (hit) {
+    const v = buf;
+    bufT = setTimeout(() => fire(v), more ? (v.length === 1 ? 600 : 340) : 260);
+    return;
+  }
+  if (more) {
+    bufT = setTimeout(() => {
+      const v = buf;
+      buf = '';
+      if (!/^\d+$/.test(v)) {
+        bar.value = v;
+        bar.focus();
+        listSug();
+      } else buf = v;
+    }, 900);
+    return;
+  }
+  if (spare_().includes(buf)) return fire(buf);
+  if (buf.length < 3 && /[a-z]/.test(buf) && spare_().some(x => x.startsWith(buf))) {
+    bufT = setTimeout(() => {
+      const v = buf;
+      buf = '';
+      bar.value = v;
+      bar.focus();
+      listSug();
+    }, 900);
+    return;
+  }
+  if (NOT_HERE[buf]) {
+    bufT = setTimeout(() => {
+      const v = buf;
+      buf = '';
+      bar.value = '';
+      say('Not available: ' + NOT_HERE[v] + '.');
+    }, 800);
+    return;
+  }
+  if (/^\d+$/.test(buf)) return;
+  if (Object.keys(NOT_HERE).some(x => x.startsWith(buf))) {
+    bufT = setTimeout(() => {
+      const v = buf;
+      buf = '';
+      bar.value = v;
+      bar.focus();
+      listSug();
+    }, 900);
+    return;
+  }
+  const v = buf;
+  buf = '';
+  bar.value = v;
+  bar.focus();
+  listSug();
+}
+function setKeys(m) {
+  keyMode = m;
+  try {
+    localStorage.setItem('trace-keys', m);
+  } catch (e) {}
+}
+// while a tool is going: A switches its mode, S the side of a wall, L once or keep going
+const canMode = k => {
+  if (T.k === 'select' || (T.k === 'draw' && !T.par && ty(opt.type).kind === 'point')) return false;
+  const t = ty(opt.type);
+  return k === 'l'
+    ? ['draw', 'dim', 'radius'].includes(T.k)
+    : k === 'a'
+      ? ['text', 'dim', 'radius', 'draw'].includes(T.k)
+      : k === 's'
+        ? T.k === 'draw' && t.kind === 'line' && t.width_ft > 0
+        : false;
+};
+function modeKey(k) {
+  if (T.k === 'select' || (T.k === 'draw' && ty(opt.type).kind === 'point' && !T.par)) return false;
+  if (k === 'l' && ['draw', 'dim', 'radius'].includes(T.k)) {
+    opt.once = !opt.once;
+    say(opt.once ? 'Repeat off.' : 'Repeat on.');
+    return true;
+  }
+  if (k === 'a' && T.k === 'text') {
+    const m = opt.cloud ? 0 : opt.arrow ? 2 : 1;
+    opt.arrow = m === 1;
+    opt.cloud = m === 2;
+    dr = [];
+    opts();
+    over();
+    say(['Note: text.', 'Note: arrow.', 'Note: cloud.'][m]);
+    return true;
+  }
+  if (k === 'a' && (T.k === 'dim' || T.k === 'radius')) {
+    setTool(T.k === 'dim' ? 'radius' : 'dim');
+    return true;
+  }
+  if (T.k !== 'draw') return false;
+  if (k === 'a' && (dr.length || kindNow() === 'line')) {
+    arcOn = !arcOn;
+    opts();
+    over();
+    say(arcOn ? 'Arc.' : 'Straight.');
+    return true;
+  }
+  if (k === 'a' && kindNow() === 'area') {
+    opt.shape = T.par
+      ? { path: 'box', box: 'circle', circle: 'path' }[opt.shape] || 'path'
+      : {
+          path: 'box',
+          box: 'circle',
+          circle: 'curve',
+          curve: 'free',
+          free: 'tilt',
+          tilt: (D.guides || []).length ? 'cell' : 'path',
+          cell: 'path'
+        }[opt.shape];
+    SH.set(opt.type, opt.shape);
+    opts();
+    over();
+    say(
+      {
+        path: 'Outline.',
+        box: 'Box.',
+        circle: 'Circle.',
+        curve: 'Curve through points.',
+        free: 'Freehand.',
+        tilt: 'Angled box.',
+        cell: 'Between guides.'
+      }[opt.shape]
+    );
+    return true;
+  }
+  if (k === 's' && ty(opt.type).width_ft && ty(opt.type).kind === 'line') {
+    opt.al = opt.al === -1 ? 0 : opt.al === 1 ? -1 : 1;
+    opts();
+    over();
+    say('Wall ' + { '-1': 'left of', 0: 'centered on', 1: 'right of' }[opt.al] + ' line.');
+    return true;
+  }
+  return false;
+}
+function doneMain() {
+  if (T.k === 'trim' && !T.cut) {
+    T.cut = 'all';
+    opts();
+    over();
+    return say('Pick parts to trim.');
+  }
+  if (dr.length) return ['rotate', 'move', 'copy', 'mirror'].includes(T.k) ? undefined : finish(false);
+  if (T.k !== 'select') return setTool('select');
+  if (!ds && one() && isD(one()) && (one().on === ap || one().t === 'view')) return goIn(one());
+  if (last) last.go();
+}
+function esc_() {
+  if (D.edit && T.k === 'select' && !sel.size && !dr.length) return doneEdit();
+  if (dr.length && !T.chain) {
+    dr = [];
+    opts();
+    return over();
+  }
+  if (T.k === 'select' && !sel.size && !lk && !bend) {
+    if (lvOn()) return setLive(null);
+    if (ds) return goOut();
+    if (LENS_K) {
+      setLens([]);
+      redo_();
+      return say('');
+    }
+  }
+  sel.clear();
+  bend = false;
+  setTool('select');
+}
+addEventListener('keydown', e => {
+  if (!$('#home').hidden) {
+    if (e.key === 'Escape') home(false);
+    return;
+  }
+  if (e.key === 'Shift') {
+    shift = true;
+    return;
+  }
+  if (e.key === 'Alt') return;
+  if (e.key === 'Control' || e.key === 'Meta') free_ = true;
+  if (
+    e.key === 'Tab' &&
+    !e.shiftKey &&
+    !e.ctrlKey &&
+    !e.altKey &&
+    !e.metaKey &&
+    !$('#keys') &&
+    !e.target.matches?.('input,select,textarea,button:focus-visible')
+  ) {
+    e.preventDefault();
+    if (!e.repeat) lastSheet();
+    return;
+  }
+  if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (e.ctrlKey || e.metaKey) {
+    if (k === 'z') {
+      e.preventDefault();
+      e.shiftKey ? hist(redo, undo) : hist(undo, redo);
+    }
+    if (k === 'y') {
+      e.preventDefault();
+      hist(redo, undo);
+    }
+    if (k === 'b') {
+      e.preventDefault();
+      return e.shiftKey ? breakApart() : makeBlock();
+    }
+    if (k === 'u') {
+      e.preventDefault();
+      return makeUnique();
+    }
+    if (k === 'e' && D.edit) {
+      e.preventDefault();
+      return doneEdit();
+    }
+    if (k === 'e' && isBlock(one())) {
+      e.preventDefault();
+      return editBlock(one());
+    }
+    if (k === 'e' && one() && one().type !== undefined) {
+      e.preventDefault();
+      return CM.find(c => c.n === 'Edit').run(ty(one().type).name);
+    }
+    if (k === 'k') {
+      e.preventDefault();
+      bar.focus();
+    }
+    if (k === 'p') {
+      e.preventDefault();
+      openPrint(true);
+    }
+    if (k === 'a') {
+      e.preventDefault();
+      if (e.shiftKey) {
+        const h = new Set(here().map(o => o.id));
+        sel = new Set([...h].filter(i => !sel.has(i)));
+        over();
+        panel();
+        return;
+      }
+      CM.find(c => c.n === 'Select all').run('');
+    }
+    const l = picked().filter(o => !isF(o) && o.k !== 'site');
+    if (k === 'c' && l.length) {
+      clipb = JSON.stringify(l);
+      say(l.length + ' copied.');
+    }
+    if (k === 'v') PASTE_ = setTimeout(paste, 30);
+    if (k === 'd') {
+      e.preventDefault();
+      if (l.length) commit(() => (sel = new Set(l.map(o => shiftItem(dupe(o), AS.I(ds ? [2, 2] : [24, 24])).id))));
+    }
+    return;
+  }
+  const ar_ = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
+  if (ar_ && dr.length && !['select', 'slide'].includes(T.k)) {
+    e.preventDefault();
+    const same = T.dir && T.dir.join() === ar_.join();
+    T.dir = same ? null : ar_;
+    if (T.dir) cur = V.add(xy(dr[dr.length - 1]), AS.I(ar_), Math.max(60 / Z, dist(dr[dr.length - 1], cur)));
+    snapAt = T.dir ? 'locked' : null;
+    say(T.dir ? 'Locked ' + k.slice(5) + '.' : 'Unlocked.');
+    return over();
+  }
+  if (ar_ && T.k === 'select') {
+    if (nudge(...ar_, e.shiftKey)) e.preventDefault();
+    return;
+  }
+  if (k === 'pageup' || k === 'pagedown') {
+    e.preventDefault();
+    const l = sheets(),
+      n = l[l.findIndex(x => x.id === ap) + (k === 'pageup' ? -1 : 1)];
+    return n && goPage(n);
+  }
+  if (k === 'escape') {
+    if (buf) {
+      clearTimeout(bufT);
+      buf = '';
+      bar.value = '';
+      return;
+    }
+    return esc_();
+  }
+  if ((k === 'enter' || k === ' ') && e.target.tagName !== 'BUTTON') {
+    e.preventDefault();
+    if (buf) {
+      const v = buf,
+        g = /^\d+$/.test(v) && sheets()[+v - 1];
+      clearTimeout(bufT);
+      buf = '';
+      bar.value = '';
+      if (codes_().includes(v) || canMode(v) || spare_().includes(v) || byKey(v)) return fire(v);
+      if (g) return goPage(g);
+      bar.value = v + (k === ' ' ? ' ' : '');
+      bar.focus();
+      return listSug();
+    }
+    if (k === ' ' && performance.now() - firedAt < 450) return;
+    if (
+      k === 'enter' &&
+      T.k === 'select' &&
+      !phone() &&
+      (sel.size || lk || lvOn()) &&
+      !(!ds && one() && isD(one()) && (one().on === ap || one().t === 'view'))
+    ) {
+      const l = barFields();
+      if (l.length) return toField(l[0]);
+    }
+    return done_();
+  }
+  if (k === 'delete' || k === 'backspace') {
+    e.preventDefault();
+    return del();
+  }
+  if (T.k === 'draw' && dr.length > 1 && k === 'c') return finish(true);
+  if (e.key === '?') {
+    e.preventDefault();
+    return toggleShortcuts();
+  }
+  if (k === '/') {
+    e.preventDefault();
+    return bar.focus();
+  }
+  if (e.key.length !== 1 || e.altKey) return;
+  if (e.shiftKey && 'ozrfp'.includes(k)) {
+    e.preventDefault();
+    if (k === 'o') {
+      ortho = !ortho;
+      return say(ortho ? 'Ortho on.' : 'Ortho off.');
+    }
+    if (k === 'p') {
+      noSnap = !noSnap;
+      return say(noSnap ? 'Snapping off.' : 'Snapping on.');
+    }
+    if (k === 'z') {
+      const l = picked();
+      if (!l.length) return jump('all');
+      const b = bbox(l.flatMap(o => corners(bounds(o)).map(isF(o) ? xy : AS.out))),
+        m = 0.5 * D.scale;
+      return fitTo([b[0] - m, b[1] - m, b[2] + m, b[3] + m]);
+    }
+    if (k === 'r') return CM.find(c => c.n === 'Rotate').run('90');
+    const l = need();
+    if (!l.length) return;
+    const b = bbox(l.flatMap(o => corners(bounds(o)).map(AS.R))),
+      x = (b[0] + b[2]) / 2;
+    return commit(() =>
+      l.forEach(o =>
+        mapItem(
+          o,
+          p => {
+            const q = AS.R(p);
+            return AS.I([2 * x - q[0], q[1]]);
+          },
+          true
+        )
+      )
+    );
+  }
+  if (!buf && slow_(k)) {
+    e.preventDefault();
+    return;
+  }
+  if (!buf && dr.length && modeKey(k)) {
+    e.preventDefault();
+    return;
+  }
+  if (
+    keyMode !== 'now' ||
+    (T.k !== 'select' && !/[a-z]/.test(k) && !buf) ||
+    (k === 'r' && dr.length && T.k === 'draw') ||
+    !/[a-z0-9]/.test(k)
+  ) {
+    clearTimeout(bufT);
+    buf = '';
+    return bar.focus();
+  }
+  if (buf && /\d/.test(k) && codes_().includes(buf) && !codes_().some(x => x.startsWith(buf + k))) {
+    fire(buf);
+    if (T.k !== 'select') return bar.focus();
+  }
+  e.preventDefault();
+  keyIn(k);
+});
+addEventListener('blur', () => {
+  shift = free_ = false;
+});
+addEventListener('keyup', e => {
+  if (e.key === 'Shift') shift = false;
+  if (e.key === 'Control' || e.key === 'Meta') free_ = false;
+});
+addEventListener('resize', () => {
+  strip();
+  panel();
+  render();
+});
+
+// typing follows the hand
+const seatBar = () => {
+  if (COARSE || !PTR) return;
+  const r = stE.getBoundingClientRect(),
+    up = PTR[1] + 288 > r.height;
+  findE.classList.toggle('up', up);
+  findE.style.left = Math.max(8, Math.min(r.width - 262, PTR[0] + 16)) + 'px';
+  findE.style.top = Math.min(r.height - 40, up ? PTR[1] - 40 : PTR[1] + 18) + 'px';
+};
+stE.addEventListener(
+  'pointermove',
+  e => {
+    const r = stE.getBoundingClientRect();
+    PTR = [e.clientX - r.left, e.clientY - r.top];
+    if (document.activeElement !== bar || $('#sug').hidden) seatBar();
+  },
+  true
+);
+bar.addEventListener('focus', () => {
+  if (!PTR) {
+    const r = stE.getBoundingClientRect();
+    PTR = [r.width / 2, r.height / 2];
+  }
+  seatBar();
+});
+seatBar();
+cv.addEventListener(
+  'pointerdown',
+  () => {
+    if (printing) openPrint(false);
+  },
+  true
+);
+addEventListener(
+  'keydown',
+  e => {
+    if (e.key === 'Escape') FIRED = '';
+    if (e.key === 'Escape' && printing) openPrint(false);
+  },
+  true
+);

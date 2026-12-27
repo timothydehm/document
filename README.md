@@ -44,18 +44,42 @@ Choosing a folder needs Chrome or Edge on a computer. In other browsers, use **E
 - **Label:** click a thing, then where its label goes. For plants, click several to put them on one tag.
 - **Section:** draw the cut on the plan, then draw boxes. Each box takes its space from what is under it.
 - **Details:** a new detail starts with the ground across its full width. Edges two pieces share are one edge: push it and one grows as the other shrinks. Move a curb and the layers beside it follow, and dimensions keep up. Hold `Ctrl` to move a piece alone. Drag a piece of a detail that comes from the list and it turns into shapes you can edit.
-- **Standard details:** paving, gravel, mulch bed, low wall, curb, fence, steel edging, tree and shrub planting draw themselves from the list. Change a depth or height in the panel and every place that uses it follows. Drag a piece to change only that drawing. They are plain construction for ordinary conditions, a starting point to take to a landscape architect or engineer, not a design. Each is marked typical, and a wall outside standard low wall sizes says it needs an engineer instead of giving a footing.
+- **Standard details:** paving, gravel, mulch bed, low wall, curb, fence, steel edging, tree and shrub planting draw themselves from the list. Change a depth or height and every place that uses it follows. Drag a piece to change only that drawing. They are plain construction for ordinary conditions, a starting point to take to a landscape architect or engineer, not a design. Each is marked typical, and a wall outside standard low wall sizes says it needs an engineer instead of giving a footing.
 - **Sheets:** the list is on the left. A box beside a sheet shows it lightly under the one you are on.
 - **Shortcuts:** press `?`.
 
 ## Changing the code
 
-Everything is in `index.html`: styles first, then the included libraries, then the app, which starts at `const $ =`. Each part of the app opens with a line like `/* ---------- quantities ---------- */`, so searching for `----------` lists them all.
+The code is in `src/`. `npm run build` puts it together into `index.html`, which is the one file the app runs from. Change `src/`, not `index.html`.
+
+| Folder | What is in it |
+| --- | --- |
+| `src/app/core` | The project, undo, geometry, units, and what a new project starts with |
+| `src/app/model` | What things are: materials, plants, ground, grading, drainage, quantities, checks |
+| `src/app/draw` | How things look on a plan: hatches, joints, line weights, dimensions, labels |
+| `src/app/sheets` | Sheets, layouts, sections, details, insets, schedules, title block |
+| `src/app/view` | Drawing to the screen, zooming, wireframe |
+| `src/app/ui` | Page list, table, bars, Print card |
+| `src/app/edit` | Tools, pointer, snapping, edges, guides, typing on the sheet |
+| `src/app/photo` | Aerials and surveys, and fitting them to measurements |
+| `src/app/commands` | Typed commands and keys |
+| `src/app/files` | Saving, folders, zip, spreadsheet, PDF, DXF |
+| `src/styles.css`, `src/index.html` | Styles and the page |
+| `src/vendor`, `src/fonts` | Libraries and fonts, unchanged |
+
+Each file opens with a line that says what it is for. The files share one scope and load in the order of `src/app/files.json`; add a new file there.
 
 - The whole project is one object, `D`. Every change goes through `commit(() => ...)`, which handles undo, redrawing and saving.
-- `render()` draws the page, `over()` draws what sits on top of it, `strip()` the page list and `panel()` the panel.
-- `node dev/check.js` tries undo, saving and two open tabs. Give it an older `index.html` and it also compares every sample sheet pixel for pixel.
-- `node dev/format.js` lays the code out.
+- `render()` draws the page, `over()` draws what sits on top of it, `strip()` the page list and `panel()` the bar for what is selected.
+
+You need [Node](https://nodejs.org). Run `npm install` once, and `npx playwright install chromium` for the check.
+
+| Command | What it does |
+| --- | --- |
+| `npm run build` | Makes `index.html` |
+| `npm run check` | Tries undo, saving, two open tabs, PDF, DXF and zip in a real browser |
+| `npm run check -- older.html` | Also compares every sample sheet, the PDF, the DXF and the project files with an older version |
+| `npm run format` | Lays the code out and builds |
 
 ## Included software
 

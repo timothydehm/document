@@ -1,11 +1,13 @@
-// node dev/check.js [other.html] : opens the app in a browser and tries the things that must not break.
-// With a second file, such as an older index.html, it also compares every sheet of the sample pixel for pixel:
+// node dev/check.js [other.html] : checks that index.html is what src/ makes, then opens it in a browser
+// and tries the things that must not break. With a second file, such as an older index.html, it also
+// compares the drawing on every sheet of the sample pixel for pixel:
 //   git show main:index.html > /tmp/before.html && node dev/check.js /tmp/before.html
 // Needs: playwright with Chromium
 const { chromium } = require('playwright'),
   fs = require('fs'),
   http = require('http'),
-  path = require('path');
+  path = require('path'),
+  { build } = require('./build.js');
 const here = path.join(__dirname, '..', 'index.html'),
   other = process.argv[2];
 let bad = 0;
@@ -43,6 +45,8 @@ async function sheetsOf(browser, file) {
     p = await open(await browser.newContext({ viewport: { width: 1400, height: 900 } }), url),
     shots = [];
   await sampleLot(p);
+  // the drawing alone: buttons and bars may change
+  await p.addStyleTag({ content: '#stage > :not(#cv) { visibility: hidden !important }' });
   for (const i of await p.evaluate(() => sheets().map((_, i) => i))) {
     await p.evaluate(i => flip(sheets()[i]), i);
     await p.waitForTimeout(900);
@@ -50,6 +54,24 @@ async function sheetsOf(browser, file) {
   }
   s.close();
   return shots;
+}
+// every file the app can make from the sample
+async function exportsOf(browser, file) {
+  const [s, url] = await serve(file),
+    p = await open(await browser.newContext(), url);
+  await sampleLot(p);
+  const made = await p.evaluate(async () => {
+    PID = D.id = 'lot';
+    const r = { dxf: dxf(), files: JSON.stringify([...files()]) },
+      n = D.items.length;
+    // the time it was made and a random id are the only things that differ from one PDF to the next
+    r.pdf = (await (await pdf(sheets())).text()).replace(/\/(CreationDate|ID)[^\n]*/g, '');
+    await openZips(await zip());
+    r.back = D.items.length === n;
+    return r;
+  });
+  s.close();
+  return made;
 }
 async function edits(browser, url) {
   const p = await open(await browser.newContext(), url);
@@ -111,11 +133,18 @@ async function tabs(browser, url) {
 (async () => {
   const browser = await chromium.launch(),
     [s, url] = await serve(here);
+  ok('index.html is what src/ makes', fs.readFileSync(here, 'utf8') === build(), 'Run: npm run build');
   await edits(browser, url);
   await tabs(browser, url);
+  const made = await exportsOf(browser, here);
+  ok('PDF', made.pdf.startsWith('%PDF') && made.pdf.length > 1e5, made.pdf.length);
+  ok('DXF', made.dxf.includes('ENTITIES') && made.dxf.trim().endsWith('EOF'));
+  ok('a project comes back out of its zip', made.back);
   if (other) {
-    const [now, was] = [await sheetsOf(browser, here), await sheetsOf(browser, path.resolve(other))];
+    const [now, was] = await Promise.all([here, path.resolve(other)].map(f => sheetsOf(browser, f)));
     ok('same number of sheets', now.length === was.length, now.length + ' and ' + was.length);
+    const old = await exportsOf(browser, path.resolve(other));
+    ['pdf', 'dxf', 'files'].forEach(k => ok('same ' + k, made[k] === old[k]));
     now.forEach(([t, x], i) => ok('same picture: ' + t, !!was[i] && x.equals(was[i][1])));
   }
   s.close();
