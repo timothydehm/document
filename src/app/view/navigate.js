@@ -1,5 +1,7 @@
 // Going from sheet to sheet without the ground moving, and zooming to things
 let LASTP = 0;
+// a copy, or something being moved on site, comes along to any plan
+const inHand = k => ['copy', 'relocate'].includes(k);
 function flipKeep(s) {
   if (!s || s.id === ap) return;
   if (
@@ -8,8 +10,7 @@ function flipKeep(s) {
     !(
       s.kind === 'plan' &&
       !onDetail() &&
-      s.when === page().when &&
-      ['draw', 'text', 'dim', 'radius', 'measure'].includes(T.k)
+      (inHand(T.k) || (s.when === page().when && ['draw', 'text', 'dim', 'radius', 'measure'].includes(T.k)))
     )
   )
     return say('Finish or press Esc.');
@@ -20,7 +21,20 @@ function flipKeep(s) {
     se = [...sel],
     bk = BACK;
   goPage(s);
-  if (both && s.when === o.when && !bk && ['draw', 'text', 'dim', 'radius', 'measure'].includes(k.k) && !k.par) {
+  if (both && !bk && inHand(k.k)) {
+    T = k;
+    dr = d;
+    sel = new Set(se);
+    opts();
+    render();
+    say(k.k === 'copy' && !d.length ? 'Pick base point, then destination.' : 'Click where it goes. Esc to cancel.');
+  } else if (
+    both &&
+    s.when === o.when &&
+    !bk &&
+    ['draw', 'text', 'dim', 'radius', 'measure'].includes(k.k) &&
+    !k.par
+  ) {
     T = k;
     dr = d;
     if (k.k === 'draw') borrow(ty(opt.type));

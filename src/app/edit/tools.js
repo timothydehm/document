@@ -117,7 +117,7 @@ const HINT = {
   radius: 'Pick a curve, then text location.',
   view: 'Drag a box on the plan.',
   section: 'Pick start and end of cut.',
-  relocate: 'Pick new location.',
+  relocate: 'Click where it goes.',
   offset: 'Pick side.',
   trim: 'Pick cutting edge, or Enter for all.',
   extend: 'Pick end to extend.',

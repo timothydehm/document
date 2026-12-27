@@ -11483,8 +11483,11 @@ const changes = p =>
         const ps = op('ctIntersection', x.ps, y.ps),
           q = sf(ps);
         if (q < 0.05) continue;
-        const k = y.type + '>' + x.type;
-        (m[k] = m[k] || { from: y.type, to: x.type, q: 0, ps: [] }).q += q;
+        // placed: something moved here from elsewhere on site. lifted: something that was here and goes elsewhere
+        const placed = !x.ring && !!x.o && !!x.o.from,
+          lifted = !y.ring && moved(y.o),
+          k = y.type + '>' + x.type + placed + lifted;
+        (m[k] = m[k] || { from: y.type, to: x.type, placed, lifted, q: 0, ps: [] }).q += q;
         m[k].ps.push(...ps);
       }
     return Object.values(m).sort((a, b) => b.q - a.q);
@@ -12064,7 +12067,7 @@ const finTally = () =>
         };
       resolve(1).forEach(r => {
         const o = r.o;
-        if (!o || r.ring || r.band || !r.ps.length || !o.in || !canF(ty(o.type))) return;
+        if (!o || r.ring || r.band || !r.ps.length || !o.in || o.from || !canF(ty(o.type))) return;
         const x = pathOf(o);
         let left = sf(r.ps);
         bandsOf(o).forEach(b => {
@@ -13837,7 +13840,7 @@ function tally(p, just) {
       if (id != null) r.ids.push(id);
       if (ps) r.ps.push(...ps);
     };
-  if (just) changes(p).forEach(c => ty(c.to).kind !== 'line' && put(ty(c.to), c.q, 'SF', null, c.ps));
+  if (just) changes(p).forEach(c => !c.placed && ty(c.to).kind !== 'line' && put(ty(c.to), c.q, 'SF', null, c.ps));
   else
     resolve(p).forEach(r => {
       if (r.band) return;
@@ -13902,6 +13905,7 @@ const bid = () =>
         out.push({ set, key, name, desc, q, unit, ids, ...o }),
       g = {};
     changes(1).forEach(c => {
+      if (c.lifted) return;
       const r = g[c.from] || (g[c.from] = { q: 0, cy: 0 });
       r.q += c.q;
     });
@@ -13918,14 +13922,14 @@ const bid = () =>
           x.q,
           'SF',
           items()
-            .filter(o => o.out && o.type === id)
+            .filter(o => o.out && o.type === id && !moved(o))
             .map(o => o.id),
           { cy: (x.q * d) / 324 }
         );
     });
     const pl = {};
     items()
-      .filter(o => o.out === 1 && o.type !== undefined && o.k !== 'area')
+      .filter(o => o.out === 1 && o.type !== undefined && (o.k !== 'area' || moved(o)))
       .forEach(o => {
         const m = moveOf(o),
           k = (m ? 'mv:' : 'rm:') + o.type,
@@ -13935,7 +13939,9 @@ const bid = () =>
         r.q += q;
         r.ids.push(o.id);
       });
-    Object.entries(pl).forEach(([k, r]) => add('demo', k, r.n, '', r.q, r.u, r.ids));
+    Object.entries(pl).forEach(([k, r]) =>
+      add('demo', k, r.n, r.u === 'SF' && r.ids.length > 1 ? r.ids.length + ' pieces' : '', r.q, r.u, r.ids)
+    );
     const dig = changes(1).reduce((s, c) => {
       const f = layersOf(ty(c.from).layers).reduce((a, x) => a + x.d, 0),
         t = layersOf(ty(c.to).layers).reduce((a, x) => a + x.d, 0);
@@ -16487,7 +16493,7 @@ function labels_(set, A) {
             o.id,
             o.k === 'area' ? reg(o) : lineSpot(o),
             [(moveOf(o) ? 'Relocate ' : 'Remove ') + low(o), layText(ty(o.type))],
-            o.k === 'area' ? 'x:' + o.type : (moveOf(o) ? 'mv:' : 'rm:') + o.type
+            (moveOf(o) ? 'mv:' : o.k === 'area' ? 'x:' : 'rm:') + o.type
           )
         );
       const m = vis.filter(o => o.out === 1 && o.k === 'point');
@@ -16530,7 +16536,7 @@ function labels_(set, A) {
       const many = {};
       vis.forEach(o => {
         if (o.in && o.k === 'area' && !isFoot(o) && o.note !== '-')
-          (many[o.type + ownF(o) + parOf(o)] = many[o.type + ownF(o) + parOf(o)] || []).push(o);
+          (many[[o.type, ownF(o), parOf(o), !!o.from]] ??= []).push(o);
       });
       const top_ = new Map(),
         ar = o => sf([toC(flat(o.pts, true))]);
@@ -16555,7 +16561,7 @@ function labels_(set, A) {
             o.id,
             o.k === 'area' ? reg(o) : lineSpot(o),
             [
-              ty(o.type).name +
+              (o.from ? 'Relocated ' + low(o) : ty(o.type).name) +
                 (ownF(o) ? ', ' + fName(ownF(o)).toLowerCase() : '') +
                 (top_.get(o) ? ', typical' : ''),
               ty(o.type)
@@ -16567,7 +16573,7 @@ function labels_(set, A) {
               o.edging ? 'steel edging' : '',
               refTo(o.type)
             ],
-            fKey(o)
+            o.from ? 'mv:' + o.type : fKey(o)
           )
         );
       if (fo('ground'))
@@ -17740,7 +17746,7 @@ function plan_(A, v) {
     changes(1).forEach(x => {
       const R_ = x.ps.map(frC);
       out.push({ k: 'poly', R: R_, fill: x.from === D.base ? '#f1f1f1' : '#ffffff' });
-      if (x.from !== D.base) hatch(out, R_, 'diagonal', A);
+      if (x.from !== D.base && !x.lifted) hatch(out, R_, 'diagonal', A);
     });
   all
     .filter(r => r.o && !r.band && !hid(r) && !(D_ && r.o.out))
@@ -17793,6 +17799,7 @@ function plan_(A, v) {
       )
     );
   out.splice(under, 0, ...flat_);
+  const gone = [];
   if (D_ || (P_.rem && W_ === 'after' && (!v.src || v.ins)))
     items()
       .filter(o => o.out === 1 && !hidden(o, v.hide))
@@ -17804,18 +17811,21 @@ function plan_(A, v) {
             : circ([o.x, o.y], wide(o) * 6, 'medium', A, { dash: [0.05 * A, 0.03 * A] })
         );
         if (m) {
-          const [q, w] = [o, m].map(z => (z.pts ? mean(z) : [z.x, z.y])),
-            u = V.unit(V.sub(w, q)),
-            r = 0.09 * A;
-          out.push(
-            path([q, w], 'light', A, { dash: [0.12 * A, 0.06 * A] }),
-            ...[0.45, -0.45].map(t => path([w, V.add(w, V.rot(u, t), -r)], 'light', A))
-          );
+          gone.push(o);
           out.push(
             m.pts ? path(m.pts, 'light', A, { closed: closed(m) }) : circ([m.x, m.y], wide(m) * 6, 'light', A)
           );
         }
       });
+  moveArrows(gone).forEach(([q, w]) => {
+    const u = V.unit(V.sub(w, q)),
+      r = 0.09 * A;
+    if (dist(q, w) < r) return;
+    out.push(
+      path([q, w], 'light', A, { dash: [0.12 * A, 0.06 * A] }),
+      ...[0.45, -0.45].map(t => path([w, V.add(w, V.rot(u, t), -r)], 'light', A))
+    );
+  });
   if (!v.src)
     D.items
       .filter(o => o.type === undefined && !o.only && !hidden(o) && (o.set === c || o.set === 'all') && !insetOf(o))
@@ -22106,6 +22116,8 @@ function bounds(o, A = D.scale, t = AS.t) {
 
 // Going from sheet to sheet without the ground moving, and zooming to things
 let LASTP = 0;
+// a copy, or something being moved on site, comes along to any plan
+const inHand = k => ['copy', 'relocate'].includes(k);
 function flipKeep(s) {
   if (!s || s.id === ap) return;
   if (
@@ -22114,8 +22126,7 @@ function flipKeep(s) {
     !(
       s.kind === 'plan' &&
       !onDetail() &&
-      s.when === page().when &&
-      ['draw', 'text', 'dim', 'radius', 'measure'].includes(T.k)
+      (inHand(T.k) || (s.when === page().when && ['draw', 'text', 'dim', 'radius', 'measure'].includes(T.k)))
     )
   )
     return say('Finish or press Esc.');
@@ -22126,7 +22137,20 @@ function flipKeep(s) {
     se = [...sel],
     bk = BACK;
   goPage(s);
-  if (both && s.when === o.when && !bk && ['draw', 'text', 'dim', 'radius', 'measure'].includes(k.k) && !k.par) {
+  if (both && !bk && inHand(k.k)) {
+    T = k;
+    dr = d;
+    sel = new Set(se);
+    opts();
+    render();
+    say(k.k === 'copy' && !d.length ? 'Pick base point, then destination.' : 'Click where it goes. Esc to cancel.');
+  } else if (
+    both &&
+    s.when === o.when &&
+    !bk &&
+    ['draw', 'text', 'dim', 'radius', 'measure'].includes(k.k) &&
+    !k.par
+  ) {
     T = k;
     dr = d;
     if (k.k === 'draw') borrow(ty(opt.type));
@@ -22912,7 +22936,7 @@ const rowsOut = () =>
   });
 const rowFor = o => (o && o.type !== undefined && !isF(o) ? rowsOut().find(q => q.ids.includes(o.id)) || null : null);
 /* to stay, to go, or new: said beside the row, and the sheets follow */
-const SAY_ = { stay: 'To remain', remove: 'Remove', relocate: 'Relocate', new: 'New', moved: 'Relocated here' },
+const SAY_ = { stay: 'To remain', remove: 'Remove', relocate: 'Move on site', new: 'New', moved: 'Moved here' },
   sayS = l => {
     const n = {};
     l.forEach(o => {
@@ -22924,10 +22948,8 @@ const SAY_ = { stay: 'To remain', remove: 'Remove', relocate: 'Relocate', new: '
   };
 function setState(l, v) {
   if (v === 'relocate') {
-    sel = new Set([l[0].id]);
+    sel = new Set(l.map(o => o.id));
     lk = null;
-    over();
-    panel();
     return status('relocate');
   }
   commit(() =>
@@ -22953,11 +22975,7 @@ function stateE(l) {
       ariaLabel: 'What happens to it'
     });
   if (!one_) s.append(new Option(sayS(l), ''));
-  ['stay', 'remove', ...(l.length === 1 && l[0].k !== 'area' ? ['relocate'] : []), 'new'].forEach(x =>
-    s.append(new Option(SAY_[x], x))
-  );
-  if (one_ === 'relocate' && ![...s.options].some(o => o.value === 'relocate'))
-    s.append(new Option(SAY_.relocate, 'relocate'));
+  ['stay', 'relocate', 'remove', 'new'].forEach(x => s.append(new Option(SAY_[x], x)));
   s.value = one_;
   s.onclick = e => e.stopPropagation();
   s.onchange = () => {
@@ -25311,6 +25329,9 @@ function changeActs(k, l, it, demo) {
     k.act(t, () => runCmd(t, a), { title: phone() ? '' : CM.find(c => c.n === t).a.toUpperCase() });
   if (!demo && l.length > 1 && it.length === l.length && !l.every(o => o.type !== undefined && o.type === l[0].type))
     k.act('Make a block', makeBlock);
+  // Move corrects where it was drawn; this one says it goes somewhere else in the new job
+  if (!ds && it.length && it.length === l.length && l.every(o => !o.in && !isG(o) && !o.only))
+    k.act(SAY_.relocate, () => startRelocate(l), { title: phone() ? '' : 'RL' });
   go('Move');
   go('Copy');
   if (!demo) {
@@ -27190,7 +27211,7 @@ const CM = [
   ['Rotate view', '', 'level to street', () => needRef_('level')],
   ['Survey', '', 'PDF or picture', () => needRef_('')],
   ['Remove', 'rm', 'demolition', () => status('remove')],
-  ['Relocate', 'rl', '', () => status('relocate')],
+  ['Relocate', 'rl', 'move existing things on site', () => status('relocate')],
   ['Labels', '', 'on or off', () => needPlan('select') && commit(() => (page().labels = !page().labels))],
   [
     'Ortho',
@@ -27412,18 +27433,7 @@ function status(k) {
   const l = picked().filter(o => o.type !== undefined);
   if (!l.length) return say('Nothing selected.');
   if (k === 'relocate') {
-    if (l.length > 1 || l[0].k === 'area') return say('Select one object.');
-    const o = l[0];
-    if (moveOf(o) || o.in)
-      commit(() => {
-        D.items = D.items.filter(x => x.from !== o.id);
-        o.in = 0;
-        delete o.out;
-      });
-    T = { k: 'relocate', id: o.id };
-    dr = [];
-    opts();
-    return say(HINT.relocate);
+    return startRelocate(l);
   }
   commit(() =>
     l.forEach(o => {
@@ -28428,7 +28438,7 @@ const HINT = {
   radius: 'Pick a curve, then text location.',
   view: 'Drag a box on the plan.',
   section: 'Pick start and end of cut.',
-  relocate: 'Pick new location.',
+  relocate: 'Click where it goes.',
   offset: 'Pick side.',
   trim: 'Pick cutting edge, or Enter for all.',
   extend: 'Pick end to extend.',
@@ -29871,24 +29881,7 @@ function click_(p) {
     }
     return writeNote(p, dr[0]);
   }
-  if (k === 'relocate') {
-    const o = byId(T.id);
-    if (!o) return setTool('select');
-    commit(() => {
-      const c = o.x !== undefined ? [o.x, o.y] : mean(o),
-        n = shiftItem({ ...clone(o), id: D.next++ }, V.sub(p, c));
-      delete n.out;
-      n.in = 1;
-      n.from = o.id;
-      o.out = 1;
-      D.items.push(n);
-    });
-    setTool('select');
-    sel = new Set([o.id]);
-    over();
-    panel();
-    return say('Marked to relocate.');
-  }
+  if (k === 'relocate') return relocate(xy(p));
   if (k === 'align') {
     dr.push(xy(p));
     over();
@@ -31454,12 +31447,6 @@ function ghosts() {
     return onDetail() && !ds
       ? []
       : [{ id: -9, k: 'point', type: opt.type, x: c[0], y: c[1], in: 1, ...SZ(), ...(ds ? { only: ds } : {}) }];
-  if (k === 'relocate') {
-    const o = byId(T.id);
-    if (!o) return [];
-    const m = o.x !== undefined ? [o.x, o.y] : mean(o);
-    return [shiftItem(clone(o), V.sub(c, m))];
-  }
   if (k === 'offset') {
     const s = one(),
       n = s && s.pts ? { o: s, n: near(s.pts, c, closed(s)) } : nearestPath(c);
@@ -31565,6 +31552,13 @@ function ghostTool() {
       key = [...sel, T.id, Z, off, ap, ds, edits].join();
     if (GH.key !== key) GH = { key, s: ghost_(l) };
     const a = S(xy(dr[0])),
+      b = S(cur);
+    return `<g opacity=".75" transform="translate(${r1(b[0] - a[0])} ${r1(b[1] - a[1])})">${GH.s}</g>`;
+  }
+  if (T.k === 'relocate') {
+    const key = ['rl', ...T.ids, Z, off, ap, edits].join();
+    if (GH.key !== key) GH = { key, s: ghost_(movingNow()) };
+    const a = S(midOf(movingNow())),
       b = S(cur);
     return `<g opacity=".75" transform="translate(${r1(b[0] - a[0])} ${r1(b[1] - a[1])})">${GH.s}</g>`;
   }
@@ -31736,6 +31730,89 @@ function doOffset(p) {
   });
   say('Offset ' + fmt(T.d) + '.');
 }
+
+// Moving existing things on site: each one stays where it was found, and a copy tied to it shows where it goes
+const moved = o => !!o && !!o.out && lifted().has(o.id),
+  lifted = () => cached('lifted', () => new Set(D.items.filter(o => o.from).map(o => o.from))),
+  midOf = l => {
+    const b = bbox(l.flatMap(o => (o.pts ? flat(o.pts, closed(o)) : [[o.x, o.y]])));
+    return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+  },
+  // what is on the pointer: the things as they lie now, or as last arranged
+  movingNow = () =>
+    T.ids
+      .map(byId)
+      .filter(Boolean)
+      .map(o => moveOf(o) || o);
+// it is found on an existing sheet and placed on a proposed one, so the tool goes there by itself
+function startRelocate(l) {
+  l = l.filter(o => !isG(o) && !o.only);
+  const ids = [...new Set(l.map(o => (o.from && byId(o.from) ? o.from : o.id)))];
+  if (!ids.length) return say('Nothing here can be moved on site.');
+  const plan_ = ty(l[0].type).plan,
+    fits = s => s.when === 'after' && (plan_ === 'base' || s.focus.includes(plan_)),
+    to = fits(page()) ? null : plans().find(s => fits(s) && s.lay === page().lay) || plans().find(fits);
+  if (to) flip(to);
+  hov = 0;
+  T = { k: 'relocate', ids };
+  dr = [];
+  sel = new Set();
+  opts();
+  over();
+  panel();
+  say('Click where ' + (ids.length > 1 ? 'they go.' : 'it goes.') + ' Esc to cancel.');
+}
+function relocate(p) {
+  const l = movingNow(),
+    d = V.sub(p, midOf(l)),
+    out = [];
+  if (!l.length) return setTool('select');
+  commit(() => {
+    l.sort((a, b) => rank(a) - rank(b)).forEach(o => {
+      if (o.from) return out.push(shiftItem(o, d));
+      const n = shiftItem({ ...clone(o), id: D.next++, in: 1, from: o.id }, d);
+      delete n.out;
+      o.in = 0;
+      o.out = 1;
+      D.items.push(n);
+      out.push(n);
+    });
+    memo = new Map();
+    // set down on top of the ground that is there
+    const laid = out.filter(o => o.k === 'area'),
+      under = pieces(1)
+        .filter(r => !r.ring && !r.band && !laid.includes(r.o))
+        .filter(r => laid.some(o => op('ctIntersection', [toC(flat(o.pts, true))], [toC(flat(r.pts, true))]).length)),
+      top = Math.max(...under.map(r => r.r));
+    laid.forEach(o => {
+      if (rank(o) <= top) o.key = top + 0.01;
+    });
+  });
+  setTool('select');
+  const seen = page().when === 'after';
+  sel = new Set(out.map(o => (seen ? o.id : o.from)));
+  over();
+  panel();
+  say(out.length > 1 ? 'Moved. Now drag or rotate each one.' : 'Moved.');
+}
+// Pieces that lay together and go together share one arrow: [[from, to], ...]
+const moveArrows = l =>
+  cached('arrows' + l.map(o => o.id), () => {
+    const box = o => bbox(corners(bounds(o))),
+      m = l.map(o => ({ a: box(o), b: box(moveOf(o)), o, g: null })),
+      near_ = (p, q) => p[0] < q[2] + 72 && q[0] < p[2] + 72 && p[1] < q[3] + 72 && q[1] < p[3] + 72,
+      out = [];
+    m.forEach(x => {
+      if (x.g) return;
+      const g = (x.g = [x]);
+      out.push(g);
+      for (let i = 0; i < g.length; i++)
+        m.forEach(y => {
+          if (!y.g && near_(g[i].a, y.a) && near_(g[i].b, y.b)) g.push(((y.g = g), y));
+        });
+    });
+    return out.map(g => [midOf(g.map(x => x.o)), midOf(g.map(x => moveOf(x.o)))]);
+  });
 
 // The points of a shape: add, remove, round and bend
 const isRect = o =>

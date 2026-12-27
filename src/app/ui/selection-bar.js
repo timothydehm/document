@@ -402,6 +402,9 @@ function changeActs(k, l, it, demo) {
     k.act(t, () => runCmd(t, a), { title: phone() ? '' : CM.find(c => c.n === t).a.toUpperCase() });
   if (!demo && l.length > 1 && it.length === l.length && !l.every(o => o.type !== undefined && o.type === l[0].type))
     k.act('Make a block', makeBlock);
+  // Move corrects where it was drawn; this one says it goes somewhere else in the new job
+  if (!ds && it.length && it.length === l.length && l.every(o => !o.in && !isG(o) && !o.only))
+    k.act(SAY_.relocate, () => startRelocate(l), { title: phone() ? '' : 'RL' });
   go('Move');
   go('Copy');
   if (!demo) {

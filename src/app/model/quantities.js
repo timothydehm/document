@@ -95,7 +95,7 @@ function tally(p, just) {
       if (id != null) r.ids.push(id);
       if (ps) r.ps.push(...ps);
     };
-  if (just) changes(p).forEach(c => ty(c.to).kind !== 'line' && put(ty(c.to), c.q, 'SF', null, c.ps));
+  if (just) changes(p).forEach(c => !c.placed && ty(c.to).kind !== 'line' && put(ty(c.to), c.q, 'SF', null, c.ps));
   else
     resolve(p).forEach(r => {
       if (r.band) return;
@@ -160,6 +160,7 @@ const bid = () =>
         out.push({ set, key, name, desc, q, unit, ids, ...o }),
       g = {};
     changes(1).forEach(c => {
+      if (c.lifted) return;
       const r = g[c.from] || (g[c.from] = { q: 0, cy: 0 });
       r.q += c.q;
     });
@@ -176,14 +177,14 @@ const bid = () =>
           x.q,
           'SF',
           items()
-            .filter(o => o.out && o.type === id)
+            .filter(o => o.out && o.type === id && !moved(o))
             .map(o => o.id),
           { cy: (x.q * d) / 324 }
         );
     });
     const pl = {};
     items()
-      .filter(o => o.out === 1 && o.type !== undefined && o.k !== 'area')
+      .filter(o => o.out === 1 && o.type !== undefined && (o.k !== 'area' || moved(o)))
       .forEach(o => {
         const m = moveOf(o),
           k = (m ? 'mv:' : 'rm:') + o.type,
@@ -193,7 +194,9 @@ const bid = () =>
         r.q += q;
         r.ids.push(o.id);
       });
-    Object.entries(pl).forEach(([k, r]) => add('demo', k, r.n, '', r.q, r.u, r.ids));
+    Object.entries(pl).forEach(([k, r]) =>
+      add('demo', k, r.n, r.u === 'SF' && r.ids.length > 1 ? r.ids.length + ' pieces' : '', r.q, r.u, r.ids)
+    );
     const dig = changes(1).reduce((s, c) => {
       const f = layersOf(ty(c.from).layers).reduce((a, x) => a + x.d, 0),
         t = layersOf(ty(c.to).layers).reduce((a, x) => a + x.d, 0);

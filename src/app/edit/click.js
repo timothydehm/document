@@ -117,24 +117,7 @@ function click_(p) {
     }
     return writeNote(p, dr[0]);
   }
-  if (k === 'relocate') {
-    const o = byId(T.id);
-    if (!o) return setTool('select');
-    commit(() => {
-      const c = o.x !== undefined ? [o.x, o.y] : mean(o),
-        n = shiftItem({ ...clone(o), id: D.next++ }, V.sub(p, c));
-      delete n.out;
-      n.in = 1;
-      n.from = o.id;
-      o.out = 1;
-      D.items.push(n);
-    });
-    setTool('select');
-    sel = new Set([o.id]);
-    over();
-    panel();
-    return say('Marked to relocate.');
-  }
+  if (k === 'relocate') return relocate(xy(p));
   if (k === 'align') {
     dr.push(xy(p));
     over();

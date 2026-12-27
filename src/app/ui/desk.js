@@ -124,7 +124,7 @@ const rowsOut = () =>
   });
 const rowFor = o => (o && o.type !== undefined && !isF(o) ? rowsOut().find(q => q.ids.includes(o.id)) || null : null);
 /* to stay, to go, or new: said beside the row, and the sheets follow */
-const SAY_ = { stay: 'To remain', remove: 'Remove', relocate: 'Relocate', new: 'New', moved: 'Relocated here' },
+const SAY_ = { stay: 'To remain', remove: 'Remove', relocate: 'Move on site', new: 'New', moved: 'Moved here' },
   sayS = l => {
     const n = {};
     l.forEach(o => {
@@ -136,10 +136,8 @@ const SAY_ = { stay: 'To remain', remove: 'Remove', relocate: 'Relocate', new: '
   };
 function setState(l, v) {
   if (v === 'relocate') {
-    sel = new Set([l[0].id]);
+    sel = new Set(l.map(o => o.id));
     lk = null;
-    over();
-    panel();
     return status('relocate');
   }
   commit(() =>
@@ -165,11 +163,7 @@ function stateE(l) {
       ariaLabel: 'What happens to it'
     });
   if (!one_) s.append(new Option(sayS(l), ''));
-  ['stay', 'remove', ...(l.length === 1 && l[0].k !== 'area' ? ['relocate'] : []), 'new'].forEach(x =>
-    s.append(new Option(SAY_[x], x))
-  );
-  if (one_ === 'relocate' && ![...s.options].some(o => o.value === 'relocate'))
-    s.append(new Option(SAY_.relocate, 'relocate'));
+  ['stay', 'relocate', 'remove', 'new'].forEach(x => s.append(new Option(SAY_[x], x)));
   s.value = one_;
   s.onclick = e => e.stopPropagation();
   s.onchange = () => {

@@ -175,7 +175,7 @@ function labels_(set, A) {
             o.id,
             o.k === 'area' ? reg(o) : lineSpot(o),
             [(moveOf(o) ? 'Relocate ' : 'Remove ') + low(o), layText(ty(o.type))],
-            o.k === 'area' ? 'x:' + o.type : (moveOf(o) ? 'mv:' : 'rm:') + o.type
+            (moveOf(o) ? 'mv:' : o.k === 'area' ? 'x:' : 'rm:') + o.type
           )
         );
       const m = vis.filter(o => o.out === 1 && o.k === 'point');
@@ -218,7 +218,7 @@ function labels_(set, A) {
       const many = {};
       vis.forEach(o => {
         if (o.in && o.k === 'area' && !isFoot(o) && o.note !== '-')
-          (many[o.type + ownF(o) + parOf(o)] = many[o.type + ownF(o) + parOf(o)] || []).push(o);
+          (many[[o.type, ownF(o), parOf(o), !!o.from]] ??= []).push(o);
       });
       const top_ = new Map(),
         ar = o => sf([toC(flat(o.pts, true))]);
@@ -243,7 +243,7 @@ function labels_(set, A) {
             o.id,
             o.k === 'area' ? reg(o) : lineSpot(o),
             [
-              ty(o.type).name +
+              (o.from ? 'Relocated ' + low(o) : ty(o.type).name) +
                 (ownF(o) ? ', ' + fName(ownF(o)).toLowerCase() : '') +
                 (top_.get(o) ? ', typical' : ''),
               ty(o.type)
@@ -255,7 +255,7 @@ function labels_(set, A) {
               o.edging ? 'steel edging' : '',
               refTo(o.type)
             ],
-            fKey(o)
+            o.from ? 'mv:' + o.type : fKey(o)
           )
         );
       if (fo('ground'))

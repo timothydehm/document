@@ -493,7 +493,7 @@ const finTally = () =>
         };
       resolve(1).forEach(r => {
         const o = r.o;
-        if (!o || r.ring || r.band || !r.ps.length || !o.in || !canF(ty(o.type))) return;
+        if (!o || r.ring || r.band || !r.ps.length || !o.in || o.from || !canF(ty(o.type))) return;
         const x = pathOf(o);
         let left = sf(r.ps);
         bandsOf(o).forEach(b => {

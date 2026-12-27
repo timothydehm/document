@@ -66,6 +66,7 @@
   "edit/section-boxes",
   "edit/ghosts",
   "edit/move",
+  "edit/relocate",
   "edit/points",
   "edit/edges",
   "edit/trim",
