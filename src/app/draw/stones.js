@@ -1,5 +1,5 @@
 // Loose stone: gravel, fine gravel, pea gravel and river stone, each with its own look at every scale
-// Every stone is whole. Next to the edge a stone takes the room there is, so the ground is filled right up to its line and nothing crosses it
+// Every stone is whole. On a plan the ones along the edge lie across the line. Where they may not, each takes the room there is, so the ground is filled right up to the line
 const STONES = {
     /* s: the stone, in inches. min: the smallest it is drawn, on paper. loose: how uneven the rows are. gap: the room between two */
     river: { s: 2.2, min: 0.043, loose: 0.75, gap: 0.05, k: 7 },
@@ -9,7 +9,8 @@ const STONES = {
   },
   STONE_MAX = 5000,
   cross2 = (a, b) => a[0] * b[1] - a[1] * b[0];
-function stones(kind, R, A) {
+// R: where stones sit. W: how far they may reach
+function stones(kind, R, A, W = R) {
   const H = NAT_.chance,
     m = STONES[kind],
     b = bbox(R.flat()),
@@ -20,11 +21,11 @@ function stones(kind, R, A) {
     rise = s * 0.87,
     pen = 0.006 * A,
     edge = Math.max(pen * 0.9, m.gap * s);
-  if (!(area > 0)) return [];
+  if (!(area > 0)) return { l: [], veil: [] };
   // the sides of the shape, by where they are
   const c = s * 2,
     G = new Map();
-  R.forEach(r =>
+  W.forEach(r =>
     r.forEach((p, i) => {
       const q = r[(i + 1) % r.length],
         n = Math.max(1, Math.ceil(dist(p, q) / c)),
@@ -65,12 +66,15 @@ function stones(kind, R, A) {
         (j + 0.5 + (H(i, j, m.k + 9) - 0.5) * m.loose) * rise
       ];
       v = null;
-      const in_ = NAT_.within(p, R),
+      const spill = W !== R,
+        in_ =
+          NAT_.within(p, R) ||
+          (spill && NAT_.within(p, W) && NAT_.dE(p, R, s * 0.2) < s * 0.2 && H(i, j, m.k + 31) < 0.3),
         [e] = sides(p),
         far = s * 0.42;
-      if (in_ ? e && e.d < far : e && e.d < s * 0.16) {
+      if (in_ ? e && e.d < far : !spill && e && e.d < s * 0.16) {
         p = e.d > 1e-6 ? V.add(e.q, V.sub(p, e.q), ((in_ ? 1 : -1) * far) / e.d) : null;
-        if (p && !NAT_.within(p, R)) p = null;
+        if (p && !NAT_.within(p, W)) p = null;
       } else if (!in_) p = null;
       if (p) v = { p, w: 0.75 + 0.5 * H(i, j, m.k + 5) };
       SEAT.set(k, v);
@@ -139,6 +143,12 @@ function stones(kind, R, A) {
     };
   const S = [],
     S2 = [],
+    veil = [],
+    put = P => {
+      S.push([...P, P[0]]);
+      dark(P);
+      if (W !== R && P.some(q => !NAT_.within(q, R))) veil.push(P);
+    },
     dot = (l, p) => l.push([p, [p[0] + 0.0008 * A, p[1]]]);
   // the side of a stone away from the sun is drawn heavier, so it looks round
   const sun = V.unit(shadeV()),
@@ -186,15 +196,12 @@ function stones(kind, R, A) {
           q.p[0] + (a[0] - q.p[0]) * f,
           q.p[1] + (a[1] - q.p[1]) * f
         ]);
-        S.push([...P, P[0]]);
-        dark(P);
+        put(P);
         continue;
       }
-      P = worn(P, kind === 'river' ? 2 : 1);
-      S.push([...P, P[0]]);
-      dark(P);
+      put(worn(P, kind === 'river' ? 2 : 1));
     }
-  return {
+  const l = {
     fines: [
       { S, w: 0.005, col: '#adadad' },
       { S: S2, w: 0.0085, col: '#a9a9a9' }
@@ -212,4 +219,5 @@ function stones(kind, R, A) {
       { S: S2, w: 0.0075, col: '#ababab' }
     ]
   }[kind];
+  return { l, veil };
 }

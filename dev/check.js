@@ -221,6 +221,15 @@ async function edits(browser, url) {
         return l.map(s => s.length).join();
       });
     r.unlike = new Set(seen).size === seen.length;
+    // with room around it a natural hatch crosses its line a little, and never gets into what is solid
+    const room = [sq(-60, -1, 290, 171)];
+    ['river', 'gravel', 'pea', 'mulch', 'meadow', 'long', 'fern'].forEach(k => {
+      const o = [];
+      NAT_.grain(o, R, k, 48, room);
+      const q = o.flatMap(x => x.S || []).flat(),
+        out = q.filter(p => !inR(p, R));
+      r[k + ' spills'] = out.length > 0 && out.length < q.length * 0.45 && q.every(p => p[1] > -1.5);
+    });
     // a step around the corner of a deck: every board as long as its side, none across
     const step = [
         [0, 100],
@@ -236,7 +245,7 @@ async function edits(browser, url) {
     return r;
   });
   ok(
-    'stones stay whole inside the line, and boards turn a corner',
+    'a natural hatch crosses its line only where there is room, and boards turn a corner',
     Object.values(h).every(Boolean),
     JSON.stringify(h)
   );

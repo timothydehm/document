@@ -78,7 +78,7 @@ function pageOf(d, s, W, H) {
       }
       if (p.k === 'hatch') {
         if (!p.S.length) continue;
-        d.setLineCap(p.w ? 1 : 0);
+        d.setLineCap(p.w && !p.cut ? 1 : 0);
         d.setLineWidth(p.w || PEN.fine[0]);
         d.setDrawColor(...hex(p.col));
         d.setLineDashPattern([], 0);

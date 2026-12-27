@@ -94,7 +94,9 @@ function makeT(name, want) {
             : want === 'area'
               ? ['area', 'lawn', 'meadow', 'foot'].includes(s0[0])
                 ? s0[1]
-                : 'paving'
+                : s0[0] === 'perennial'
+                  ? 'mulch'
+                  : 'paving'
               : s0[1],
     d = has && (!want || want === 'tree') ? has : defOf(like),
     t = {
@@ -124,6 +126,7 @@ function makeT(name, want) {
       ));
   if (m && !PLANTS.includes(t.look) && like !== 'building') builtOf(t, m[2]);
   if (t.kind === 'area' && t.fill === 'none' && looseOf(name)) t.fill = looseOf(name);
+  if (t.look === 'mulch' && plantedOf(name)) t.fill = plantedOf(name);
   return t;
 }
 const LOOKF = [
@@ -136,6 +139,12 @@ const LOOKF = [
     [/wood|deck|timber|cedar|board/i, 'boards'],
     [/stone/i, 'pavers']
   ],
+  // a bed is drawn as the plants its name says
+  PLANTED = [
+    [/\bferns?\b/i, 'fern'],
+    [/grass(es)?\b|\bsedges?\b|bluestem|dropseed/i, 'long']
+  ],
+  plantedOf = n => (PLANTED.find(([r]) => r.test(n)) || ['', ''])[1],
   // loose stone is drawn as the kind its name says
   LOOSE = [
     [/\bpea\b/i, 'pea'],
@@ -210,7 +219,7 @@ function builtOf(t, v) {
       stone = q && (q[1] === 'gravel' || /^stones?$/i.test(v)),
       set = stone && q[1] === 'gravel' && /slab|wall|step|tread|block|curb/i.test(t.name),
       f = set ? ['', 'none'] : stone && looseOf(words) ? ['', looseOf(words)] : q;
-    if (f && f[1] !== t.fill) {
+    if (f && f[1] !== t.fill && !(t.look === 'mulch' && ['fern', 'long'].includes(t.fill))) {
       t.fill = f[1];
       delete t.piece;
     }

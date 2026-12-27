@@ -339,7 +339,9 @@ function colRows(s) {
               (r.set === 'demo' || r.set === 'grade' || sees(s, r.key, r.ids) > 0)
           ),
           pl = L.filter(
-            r => r.key.startsWith('g:') && (isPl(r) || ['meadow', 'lawn'].includes(ty(r.key.slice(2)).look))
+            r =>
+              r.key.startsWith('g:') &&
+              (isPl(r) || r.sec === 'Plants' || ['meadow', 'lawn'].includes(ty(r.key.slice(2)).look))
           ),
           mt = L.filter(r => !pl.includes(r));
         const G_ = new Map();

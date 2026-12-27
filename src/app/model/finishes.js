@@ -78,7 +78,7 @@ const OTHER = 'Other materials',
   guessM = t =>
     !hasM(t)
       ? ''
-      : ['lawn', 'meadow'].includes(t.look)
+      : ['lawn', 'meadow'].includes(t.look) || (t.look === 'mulch' && plantedOf(t.name))
         ? 'Plants'
         : (MADE.find(([, r]) => r.test(t.name) || r.test((layersOf(t.layers)[0] || { name: '' }).name)) || [''])[0],
   madeOf = t => (hasM(t) ? t.made || guessM(t) : ''),

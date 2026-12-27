@@ -175,17 +175,22 @@ const NAT_ = (() => {
   ];
   const HC = '#9a9a9a';
   /* the marks of one material: [{S lines, w width on paper, col}] */
-  function marks_(kind, R, A, up) {
+  function marks_(kind, R, A, up, W) {
     const m = M[kind],
       mp = m.s / A,
       b = bb(R),
       band = Math.max(0.3 * A, m.s * 1.5),
       full = ss(0.045, 0.12, mp) * (kind === 'lawn' ? 0.45 : kind === 'meadow' ? 0.3 : 1);
     if (b[0] >= b[2] || b[1] >= b[3]) return [];
-    const ok = p => inP(p, R),
+    // ok: may a mark reach here. rooted: may a piece sit here, which near the line can be just past it
+    const ok = p => inP(p, W),
+      past = 0.022 * A,
+      rooted = (x, y) =>
+        inP([x, y], R) ||
+        (W !== R && ok([x, y]) && dE([x, y], R, past) < past * H(Math.round(x * 4), Math.round(y * 4), 5)),
       on = (x, y, u) => {
         const p = [x, y];
-        if (!inP(p, R)) return false;
+        if (!rooted(x, y)) return false;
         if (full >= 1) return true;
         const e = (1 - ss(0, 1, dE(p, R, band) / band)) ** 2,
           n = vn(x, y, 110, m.k + 40) * 0.65 + vn(x, y, 34, m.k + 41) * 0.35;
@@ -197,6 +202,7 @@ const NAT_ = (() => {
         });
     const S = [];
     if (kind === 'mulch') {
+      const heavy = [];
       if (mp > 0.07) {
         g((x, y, i, j) => {
           const p = chip(m, i, j);
@@ -214,9 +220,15 @@ const NAT_ = (() => {
             [p.l * 0.1, p.e],
             [-p.l * 0.9, p.e * 0.8]
           ].map(([a, d]) => [p.x + a * p.c - d * p.s, p.y + a * p.s + d * p.c]);
-          if (V_.every(ok)) S.push([...V_, V_[0]]);
+          if (!V_.every(ok)) return;
+          S.push([...V_, V_[0]]);
+          // the long side away from the sun
+          heavy.push(V_[0][1] + V_[2][1] > V_[3][1] + V_[5][1] === shadeV()[1] > 0 ? V_.slice(0, 3) : V_.slice(3));
         });
-        return [{ S, w: 0.0055, col: HC }];
+        return [
+          { S, w: 0.0038, col: '#ababab' },
+          { S: heavy, w: 0.0075, col: '#a5a5a5' }
+        ];
       }
       const L = Math.max(m.s * 1.5, 0.022 * A);
       g((x, y, i, j) => {
@@ -224,12 +236,15 @@ const NAT_ = (() => {
           l = L * (0.35 + 0.35 * H(i, j, 62)),
           c = Math.cos(t) * l,
           s = Math.sin(t) * l;
-        S.push([
+        (H(i, j, 65) < 0.4 ? heavy : S).push([
           [x - c, y - s],
           [x + c, y + s]
         ]);
       });
-      return [{ S, w: 0.0055, col: '#868686' }];
+      return [
+        { S, w: 0.0045, col: '#a8a8a8' },
+        { S: heavy, w: 0.0085, col: '#a4a4a4' }
+      ];
     }
     const blade = (x, y, t, e, k) => {
       const c = [x + Math.cos(t) * e, y + Math.sin(t) * e];
@@ -365,7 +380,7 @@ const NAT_ = (() => {
       each({ s: z[0], min: z[1], k: z[2] }, b, A, (x, y, u, i, j) => {
         const q = q_(x, y),
           f = f_(q, x, y);
-        if (u < f && ok([x, y])) fn(x, y, i, j, q);
+        if (u < f && rooted(x, y)) fn(x, y, i, j, q);
       });
     sow(
       [10.5, 0.098, 41],
@@ -383,7 +398,9 @@ const NAT_ = (() => {
       (x, y, i, j) => low(x, y, lg * (0.8 + 0.4 * H(i, j, 62)), i, j)
     );
     return [
-      { S, w: 0.0045, col: '#a2a2a2' },
+      { S, w: 0.0036, col: '#a6a6a6' },
+      // heavy at the root, where the plant shades itself
+      { S: S.map(l => l.slice(0, l.length > 4 ? 4 : 2)), w: 0.0058, col: '#a6a6a6' },
       { S: S3, w: mix(0.0068, 0.0053, fine), col: '#a6a6a6' },
       { S: F, w: mix(0.0125, 0.0105, fine), col: '#a2a2a2' },
       { S: K, w: 0.0042, col: '#aeaeae' }
@@ -444,19 +461,25 @@ const NAT_ = (() => {
     sum,
     flags,
     // up: which way is up on the page, so that plants stand
-    grain(out, R, kind, A) {
-      if (STONES[kind]) {
-        const v = shadeV();
-        return keep('g' + kind + Math.round(Math.atan2(v[1], v[0]) * 20) + sum(R) + '|' + A, () =>
-          stones(kind, R, A)
-        ).forEach(q => {
-          if (q.S.length) out.push({ k: 'hatch', S: q.S, g: 0.06 * A, A, col: q.col, pen: 'fine', w: q.w });
-        });
+    // room: how far marks may go past the line. Without it nothing crosses
+    grain(out, R, kind, A, room) {
+      const W = room || R,
+        up = kind === 'meadow' || LEAVES[kind] ? UPR : 0,
+        v = shadeV(),
+        id = kind + Math.round(Math.atan2(v[1], v[0]) * 20) + up.toFixed(3) + sum(R) + (room ? sum(W) : '') + '|' + A,
+        put = l =>
+          l.forEach(q => {
+            if (q.S.length) out.push({ k: 'hatch', S: q.S, g: 0.06 * A, A, col: q.col, pen: 'fine', w: q.w });
+          });
+      if (STONES[kind] || LEAVES[kind]) {
+        const q = keep('g' + id, () => (STONES[kind] ? stones(kind, R, A, W) : leaves(kind, R, W, A, up)));
+        // a piece that crosses the line hides what it lies on
+        if (q.veil.length) q.veil.forEach(P => out.push({ k: 'poly', R: [P], fill: '#ffffff' }));
+        return put(STONES[kind] ? q.l : q.S.map((S, i) => ({ S, w: LEAF_W[i], col: LEAF_C[i] })));
       }
-      const up = kind === 'meadow' ? UPR : 0;
-      keep('g' + kind + up.toFixed(3) + sum(R) + '|' + A, () =>
+      const l = keep('g' + id, () =>
         // only whole marks, none across the edge
-        marks_(kind, R, A, up).map(q => {
+        marks_(kind, R, A, up, W).map(q => {
           const e = q.w * A * 0.6,
             round = [
               [e, 0],
@@ -464,11 +487,10 @@ const NAT_ = (() => {
               [0, e],
               [0, -e]
             ];
-          return { ...q, S: q.S.filter(l => l.every(p => round.every(d => inP([p[0] + d[0], p[1] + d[1]], R)))) };
+          return { ...q, S: q.S.filter(l => l.every(p => round.every(d => inP([p[0] + d[0], p[1] + d[1]], W)))) };
         })
-      ).forEach(q => {
-        if (q.S.length) out.push({ k: 'hatch', S: q.S, g: 0.06 * A, A, col: q.col, pen: 'fine', w: q.w });
-      });
+      );
+      put(l);
     }
   };
 })();

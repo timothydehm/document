@@ -78,7 +78,9 @@ const NATF = {
     river: 'river',
     chips: 'mulch',
     grass: 'lawn',
-    drifts: 'meadow'
+    drifts: 'meadow',
+    long: 'long',
+    fern: 'fern'
   },
   natOf = t =>
     NATF[t.fill] || (t.plan === 'detail' && { dgravel: 'gravel', dstone: 'gravel', dmulch: 'mulch' }[t.id]) || '';
@@ -286,7 +288,8 @@ const alongOf = p => {
     const u = tan(e, 0);
     return (Math.atan2(u[1], u[0]) * 180) / Math.PI;
   },
-  paint = (out, R_, t, A, pts, o) => {
+  // over: where a natural hatch may cross its line, and the list its marks go in to be drawn on the ground around it
+  paint = (out, R_, t, A, pts, o, over) => {
     const f = toneOf(t);
     if (f && f !== TONES[0]) out.push({ k: 'poly', R: R_, fill: f });
     if (JN[t.fill]) {
@@ -294,7 +297,7 @@ const alongOf = p => {
       jointPrims(out, R_, t, A, pts, o);
       return finEdges(out, R_, t, A, o);
     }
-    if (natOf(t) && !(o && o.mini)) NAT_.grain(out, R_, natOf(t), A);
+    if (natOf(t) && !(o && o.mini)) NAT_.grain(over ? over.out : out, R_, natOf(t), A, over && over.room);
     else {
       const along = o && o.pts && t.fill === 'across' ? jDir(o) + (o.jt ? 90 : 0) : pts ? alongOf(pts) : 0;
       hatch(out, R_, t.fill, A, along, HATCH, toned(t) && t.fill in QUIET ? QUIET[t.fill] : PAT[t.fill]);
