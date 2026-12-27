@@ -66,16 +66,20 @@ function seatHint() {
   if (!ONTOP() || !h.classList.contains('on')) return;
   const b = [idleE, selE, $('#dock')].find(e => e.offsetParent),
     r = stE.getBoundingClientRect(),
-    last_ = b && [...(b.id === 'dock' ? $('#opts') : b).children].filter(e => e.offsetWidth).pop(),
+    kids = b ? [...(b.id === 'dock' ? $('#opts') : b).children].filter(e => e.offsetWidth) : [],
+    last_ = kids[kids.length - 1],
+    rows_ = last_ && last_.getBoundingClientRect().top >= kids[0].getBoundingClientRect().bottom, // the bar took two lines
     x = last_ ? last_.getBoundingClientRect().right - r.left + 22 : 0,
     end = r.width - parseFloat(stE.style.getPropertyValue('--tr') || 0) - 12;
   h.classList.remove('under');
+  h.style.top = '';
   h.style.left = x + 'px';
   h.style.right = r.width - end + 'px';
-  if (h.scrollWidth > h.clientWidth || x > end - 60) {
+  if (rows_ || h.scrollWidth > h.clientWidth || x > end - 60) {
     h.classList.add('under');
     h.style.left = LW_() + 'px'; // clear of the list of sheets
     h.style.right = '';
+    h.style.top = b.offsetHeight + 'px';
   }
 }
 

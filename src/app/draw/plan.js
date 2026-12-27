@@ -90,6 +90,16 @@ function plan_(A, v) {
           !(W_ === 'after' && o.in && !P_.focus.includes('furnish') && !lensHas(P_, 'furnish'))
       )
       .forEach(o => out.push({ k: 'poly', R: [flat(o.pts, true)], fill: '#ececec' }));
+  // on the screen only, faint
+  if (SCRN && !v.src && !WIRE)
+    beyond(p).forEach(r => {
+      if (hid(r) || (D_ && r.o.out)) return;
+      const l = [],
+        R_ = r.ps.map(frC);
+      if (!D_ && !Pl && v.hatch) paint(l, R_, ty(r.type), A, r.pts, r.o);
+      R_.forEach(q => l.push(path(q, penOf(ty(r.type), A, r.o), A, { closed: true, col: tone(r.o) })));
+      out.push(...l.map(q => ({ ...q, faint: 1 })));
+    });
   // loose stone and plants cross their own line a little, over the ground next to them. The line stays on top
   const spilt = [],
     lines = real(p).filter(o => o.type !== undefined && holds(o) && !unseen(o, v.hide)),

@@ -165,8 +165,8 @@ const canMode = k => {
 function modeKey(k) {
   if (T.k === 'select' || (T.k === 'draw' && ty(opt.type).kind === 'point' && !T.par)) return false;
   if (k === 'l' && ['draw', 'dim', 'radius'].includes(T.k)) {
-    opt.once = !opt.once;
-    say(opt.once ? 'Repeat off.' : 'Repeat on.');
+    setLoop(!LOOPS[loopOf()]);
+    say(LOOPS[loopOf()] ? 'Repeat.' : 'Once.');
     return true;
   }
   if (k === 'a' && T.k === 'text') {

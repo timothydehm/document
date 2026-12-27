@@ -121,8 +121,10 @@ function matching(q) {
     .slice(0, 5)
     .forEach(t =>
       out.push({
-        s:
-          t.name.toLowerCase() === l
+        // what only a detail can hold never comes before what this sheet can
+        s: !fitsT(t)
+          ? 45
+          : t.name.toLowerCase() === l
             ? 97
             : t.name.toLowerCase().startsWith(l)
               ? 90

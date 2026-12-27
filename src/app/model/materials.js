@@ -128,6 +128,7 @@ function makeT(name, want) {
   if (t.kind === 'area' && t.fill === 'none' && looseOf(name)) t.fill = looseOf(name);
   if (t.look === 'mulch' && plantedOf(name)) t.fill = plantedOf(name);
   if (t.kind === 'area' && t.fill === 'none') t.fill = solidOf(name) || (WATER.test(name) ? 'ripple' : 'none');
+  if (t.kind === 'area' && t.fill === 'none' && hardT(t)) t.fill = TEXTURE[guessM(t)] || 'none';
   if (t.look === 'wall' && solidOf(name)) t.fill = solidOf(name);
   return t;
 }
@@ -139,8 +140,17 @@ const LOOKF = [
     [/granite|bluestone|sandstone|flagstone|slate/i, 'rock'],
     [/mulch|chip|compost|soil/i, 'mulch'],
     [/wood|deck|timber|cedar|board/i, 'boards'],
-    [/stone/i, 'pavers']
+    [/stone/i, 'ashlar']
   ],
+  // the texture of each material. What is more particular, a kind of stone or gravel, is read from the words above and below
+  TEXTURE = {
+    Wood: 'boards',
+    Brick: 'pavers',
+    Concrete: 'joints',
+    Asphalt: 'gray',
+    Stone: 'ashlar',
+    'Soil and mulch': 'mulch'
+  },
   // a bed is drawn as the plants its name says
   PLANTED = [
     [/\bferns?\b/i, 'fern'],
@@ -248,6 +258,9 @@ function builtOf(t, v) {
 let NEWT = '';
 function newThing(n, want) {
   if (NEWT) unname();
+  // asked for again, it is the same material
+  const had = !want && D.types.find(t => t.plan !== 'detail' && sameF(t.name, (trunkIn(n) || { n }).n.trim()));
+  if (had) return drawT(had);
   const t = makeT(n, want),
     q = trunkIn(n);
   D.types.push(t);

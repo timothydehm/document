@@ -21,13 +21,15 @@ function writeNote(p, to) {
             ...(to ? { to: xy(to) } : {}),
             ...(opt.cloud ? { cloud: 1 } : {})
           });
-          sel = new Set([o.id]);
+          if (!LOOPS.note) sel = new Set([o.id]);
         });
+      if (str && LOOPS.note) queueMicrotask(() => setTool('text'));
     },
     { name: 'Note', ph: 'note', size: TXT[opt.size], area: 1 }
   );
   T = { k: 'select' };
   dr = [];
+  say('');
   opts();
   over();
 }

@@ -11319,6 +11319,7 @@ function makeT(name, want) {
   if (t.kind === 'area' && t.fill === 'none' && looseOf(name)) t.fill = looseOf(name);
   if (t.look === 'mulch' && plantedOf(name)) t.fill = plantedOf(name);
   if (t.kind === 'area' && t.fill === 'none') t.fill = solidOf(name) || (WATER.test(name) ? 'ripple' : 'none');
+  if (t.kind === 'area' && t.fill === 'none' && hardT(t)) t.fill = TEXTURE[guessM(t)] || 'none';
   if (t.look === 'wall' && solidOf(name)) t.fill = solidOf(name);
   return t;
 }
@@ -11330,8 +11331,17 @@ const LOOKF = [
     [/granite|bluestone|sandstone|flagstone|slate/i, 'rock'],
     [/mulch|chip|compost|soil/i, 'mulch'],
     [/wood|deck|timber|cedar|board/i, 'boards'],
-    [/stone/i, 'pavers']
+    [/stone/i, 'ashlar']
   ],
+  // the texture of each material. What is more particular, a kind of stone or gravel, is read from the words above and below
+  TEXTURE = {
+    Wood: 'boards',
+    Brick: 'pavers',
+    Concrete: 'joints',
+    Asphalt: 'gray',
+    Stone: 'ashlar',
+    'Soil and mulch': 'mulch'
+  },
   // a bed is drawn as the plants its name says
   PLANTED = [
     [/\bferns?\b/i, 'fern'],
@@ -11439,6 +11449,9 @@ function builtOf(t, v) {
 let NEWT = '';
 function newThing(n, want) {
   if (NEWT) unname();
+  // asked for again, it is the same material
+  const had = !want && D.types.find(t => t.plan !== 'detail' && sameF(t.name, (trunkIn(n) || { n }).n.trim()));
+  if (had) return drawT(had);
   const t = makeT(n, want),
     q = trunkIn(n);
   D.types.push(t);
@@ -11667,6 +11680,15 @@ const resolve = (p = ph, seen = false) =>
     });
     return out.reverse();
   });
+// what is drawn past the property line. It is not built and not counted, but it is there
+const beyond = p =>
+  cached('by' + p, () => {
+    const lots = inPar(null, siteP);
+    return real(p)
+      .filter(o => o.k === 'area' && o.type !== undefined && !isG(o) && !isFoot(o))
+      .map(o => ({ o, type: o.type, pts: o.pts, ps: op('ctDifference', [toC(flat(o.pts, true))], lots) }))
+      .filter(r => sf(r.ps) > 0.5);
+  });
 const changes = p =>
   cached('c' + p, () => {
     if (p < 1) return [];
@@ -11816,15 +11838,7 @@ const FSUG = [
         FSUG.flatMap(x => x[1])
       ])[1]
     ])
-  ],
-  drawF = n =>
-    /tin|rake|groov|comb/i.test(n)
-      ? 'across'
-      : /aggreg|sandblast|seed|pebble/i.test(n)
-        ? 'stipple'
-        : /trowel|broom|smooth/i.test(n)
-          ? 'none'
-          : 'gray';
+  ];
 // one order for every list: what a thing is made of, from the slab up. The sheet, the bid form, the table and the library all read it
 const OTHER = 'Other materials',
   MADEO = ['Concrete', 'Asphalt', 'Brick', 'Stone', 'Wood', 'Metal', 'Fixtures', 'Soil and mulch'],
@@ -11835,7 +11849,7 @@ const OTHER = 'Other materials',
     ['Soil and mulch', /mulch|wood ?chip|compost|\bsoil|topsoil|\bsand\b/i],
     ['Brick', /brick|paver/i],
     ['Stone', /stone|limestone|granite|slate|boulder|gravel|rip ?-?rap/i],
-    ['Wood', /wood|timber|cedar|lumber|\bdeck|^(bench|fence)$/i],
+    ['Wood', /wood|timber|cedar|lumber|\bdeck|boardwalk|^(bench|fence)$/i],
     ['Metal', /steel|chain.?link|metal|alumin|\biron|^bollard$/i]
   ],
   counts = t => !!t && t.look === 'footprint' && t.count === 'yes',
@@ -11889,7 +11903,7 @@ const OTHER = 'Other materials',
 const learnF = (t, n) => {
   const l = finsOf(t);
   if (!n || l.some(x => sameF(x.n, n))) return;
-  l.push({ n, f: hardT(t) ? drawF(n) : 'none' });
+  l.push({ n, f: 'none' });
   putFins(t, l);
 };
 // how far along a path something is. A run of finish is tied to the edge beside it, measured from the end nearer the start, so it keeps its place when a corner moves
@@ -12173,7 +12187,7 @@ const panNow = () => {
     if (!PAN.m.length) PAN = null;
     return true;
   };
-// the pattern of a finish turns with each panel
+// where one finish stops and the next begins. The texture is the material's, whatever its finish
 function finEdges(out, R_, t, A, o) {
   if (!o || !t.finish || o.id == null || !o.fins) return;
   const x = pathOf(o),
@@ -12189,60 +12203,6 @@ function finEdges(out, R_, t, A, o) {
   );
   B_.forEach(b => [b.ln, ...b.cap].forEach(l => l.slice(1).forEach((p, i) => S.push(...clipSeg(l[i], p, R_)))));
   if (S.length) out.push({ k: 'hatch', S, g: 60, A, col: INK, pen: 'fine' });
-}
-function finPrims(out, R_, t, A, o) {
-  if (!o || !t.finish || o.id == null) return;
-  {
-    const B_ = bandsOf(o);
-    if (B_.length) {
-      B_.forEach(b => {
-        const f = getF(t, b.n).f,
-          q = f !== 'none' && cutTo(R_, b.ring);
-        if (!q || !q.length) return;
-        const c = flatFill({ fill: f }),
-          u = V.sub(...[b.ln[b.ln.length - 1], b.ln[0]]);
-        if (c) out.push({ k: 'poly', R: q, fill: c });
-        else hatch(out, q, f, A, (Math.atan2(u[1], u[0]) * 180) / Math.PI);
-      });
-      R_ = lessBands(o, R_.map(toC)).map(frC);
-      if (!R_.length) return;
-    }
-  }
-  const x = pathOf(o),
-    sp = spansOf(o),
-    bf = getF(t, ownF(o) || usualF(t)).f,
-    put = (r, f, d) => {
-      const c = flatFill({ fill: f });
-      if (c) out.push({ k: 'poly', R: r, fill: c });
-      else hatch(out, r, f, A, d + turnO(o));
-    };
-  if (bf !== 'none') {
-    let r = R_;
-    if (sp.length)
-      r = op(
-        'ctDifference',
-        R_.map(toC),
-        sp.map(s => toC(ringAt(o, x, s.a, s.b)))
-      ).map(frC);
-    if (r.length) put(r, bf, jDir(o));
-  }
-  if (!sp.length) return;
-  const l = cached('fp' + o.id + '|' + R_.map(r => r.length + ':' + Math.round(r[0][0])).join(), () =>
-    sp.map(s => ({
-      s,
-      q: panelsOf(o)
-        .filter(p => p.a > s.a - 1 && p.b < s.b + 1)
-        .map(p => {
-          const c = crossAt(x, (p.a + p.b) / 2),
-            u = V.sub(c.b, c.a);
-          return { r: cutTo(R_, ringAt(o, x, p.a, p.b)), d: (Math.atan2(u[1], u[0]) * 180) / Math.PI + 90 };
-        })
-    }))
-  );
-  l.forEach(({ s, q }) => {
-    const f = getF(t, s.n).f;
-    if (f !== 'none') q.forEach(k => k.r.length && put(k.r, f, k.d));
-  });
 }
 // how much of each other finish there is, and where the biggest piece of it lies
 const finTally = () =>
@@ -12365,7 +12325,7 @@ const hostOf = o => {
       b = Math.max(...v),
       l = finsOf(t);
     if (!l.some(k => sameF(k.n, n))) {
-      l.push({ n, f: JN[q.fill] || q.fill === 'none' ? drawF(n) : q.fill });
+      l.push({ n, f: 'none' });
       putFins(t, l);
     }
     h.fins = [...(h.fins || []), { n, ...tiePair(h, x, a, b) }];
@@ -12477,22 +12437,6 @@ const addBand = (o, t) => {
   });
   say('Edge band added: 1\'-0" wide.');
 };
-// what one of the finishes looks like
-const finLook = (k, t, n) =>
-  hardT(t) &&
-  k.pick(
-    'Drawn as',
-    patternList(f => !JN[f]),
-    getF(t, n).f,
-    v =>
-      commit(() => {
-        const q = finsOf(t),
-          x = q.find(x => sameF(x.n, n));
-        if (!x) return;
-        x.f = v;
-        putFins(t, q);
-      })
-  );
 const finUI = (k, l) => {
   const t = ty(l[0].type);
   if (!canF(t)) return;
@@ -12536,7 +12480,6 @@ const bandUI = (k, P, t) => {
     },
     sugF(t)
   );
-  finLook(k, t, b.n);
   k.text('Width', fmt(b.w), v => {
     const n = inches(v);
     if (n >= 1) set({ w: Math.min(n, pathOf(o).w * 0.8) });
@@ -14778,7 +14721,6 @@ const alongOf = p => {
     const f = toneOf(t);
     if (f && f !== TONES[0]) out.push({ k: 'poly', R: R_, fill: f });
     if (JN[t.fill]) {
-      finPrims(out, R_, t, A, o);
       jointPrims(out, R_, t, A, pts, o);
       return finEdges(out, R_, t, A, o);
     }
@@ -14787,7 +14729,6 @@ const alongOf = p => {
       const along = o && o.pts && t.fill === 'across' ? jDir(o) + turnO(o) : pts ? alongOf(pts) : 0;
       hatch(out, R_, t.fill, A, along, HATCH, toned(t) && t.fill in QUIET ? QUIET[t.fill] : PAT[t.fill]);
     }
-    finPrims(out, R_, t, A, o);
     finEdges(out, R_, t, A, o);
   };
 
@@ -18814,6 +18755,16 @@ function plan_(A, v) {
           !(W_ === 'after' && o.in && !P_.focus.includes('furnish') && !lensHas(P_, 'furnish'))
       )
       .forEach(o => out.push({ k: 'poly', R: [flat(o.pts, true)], fill: '#ececec' }));
+  // on the screen only, faint
+  if (SCRN && !v.src && !WIRE)
+    beyond(p).forEach(r => {
+      if (hid(r) || (D_ && r.o.out)) return;
+      const l = [],
+        R_ = r.ps.map(frC);
+      if (!D_ && !Pl && v.hatch) paint(l, R_, ty(r.type), A, r.pts, r.o);
+      R_.forEach(q => l.push(path(q, penOf(ty(r.type), A, r.o), A, { closed: true, col: tone(r.o) })));
+      out.push(...l.map(q => ({ ...q, faint: 1 })));
+    });
   // loose stone and plants cross their own line a little, over the ground next to them. The line stays on top
   const spilt = [],
     lines = real(p).filter(o => o.type !== undefined && holds(o) && !unseen(o, v.hide)),
@@ -22656,8 +22607,10 @@ function place_(p, Tf, z) {
 let LW = 1;
 function svg(l, Tf, z, raw, force, bump = 0) {
   const f = raw ? r2 : r1;
-  let h = '';
+  let h = '',
+    dim = false;
   for (let p of l) {
+    if (!!p.faint !== dim) h += (dim = !dim) ? '<g opacity=".3">' : '</g>';
     const col = force || p.col || INK;
     if (p.k === 'hatch') {
       // the same marks at every zoom, only bigger. Too thin for the screen, a line pales instead of thickening. Up close it stays as thin as any other line
@@ -22708,7 +22661,7 @@ function svg(l, Tf, z, raw, force, bump = 0) {
       h += `<circle cx="${f(c[0])}" cy="${f(c[1])}" r="${f(p.r * z)}" ${st}/>`;
     } else h += `<path d="${dOf(p.pts, p.closed, Tf, z, f)}" ${st}/>`;
   }
-  return h;
+  return dim ? h + '</g>' : h;
 }
 const rect = (b, x) => {
   const a = Sw(b);
@@ -25796,7 +25749,8 @@ function opts() {
 function optsTool() {
   const b = $('#opts');
   b.replaceChildren();
-  const re = () => {
+  const again = () => (loopOf() ? [loopBtn()] : []),
+    re = () => {
       dr = [];
       setTool('draw', T.par ? { par: 1 } : {});
     },
@@ -25908,7 +25862,7 @@ function optsTool() {
         ...(k === 'line' || rowNow() ? [B('Close', () => finish(true))] : []),
         B('Finish', () => finish(k === 'area'), true)
       );
-    else b.append(done);
+    else b.append(...again(), done);
     if (LENS.size)
       b.append(
         B(
@@ -25947,6 +25901,7 @@ function optsTool() {
         v => (opt.size = v),
         'Text size'
       ),
+      ...again(),
       done
     );
   else if (T.k === 'dim' || T.k === 'radius')
@@ -25960,6 +25915,7 @@ function optsTool() {
         v => setTool(v),
         'Kind'
       ),
+      ...again(),
       done
     );
   else if (D.edit && T.k === 'select')
@@ -26043,6 +25999,7 @@ function optsTool() {
               : [])
           ]
         : []),
+      ...again(),
       done
     );
   if (ptOn()) b.append(B('Delete this point', cutPt));
@@ -27296,16 +27253,20 @@ function seatHint() {
   if (!ONTOP() || !h.classList.contains('on')) return;
   const b = [idleE, selE, $('#dock')].find(e => e.offsetParent),
     r = stE.getBoundingClientRect(),
-    last_ = b && [...(b.id === 'dock' ? $('#opts') : b).children].filter(e => e.offsetWidth).pop(),
+    kids = b ? [...(b.id === 'dock' ? $('#opts') : b).children].filter(e => e.offsetWidth) : [],
+    last_ = kids[kids.length - 1],
+    rows_ = last_ && last_.getBoundingClientRect().top >= kids[0].getBoundingClientRect().bottom, // the bar took two lines
     x = last_ ? last_.getBoundingClientRect().right - r.left + 22 : 0,
     end = r.width - parseFloat(stE.style.getPropertyValue('--tr') || 0) - 12;
   h.classList.remove('under');
+  h.style.top = '';
   h.style.left = x + 'px';
   h.style.right = r.width - end + 'px';
-  if (h.scrollWidth > h.clientWidth || x > end - 60) {
+  if (rows_ || h.scrollWidth > h.clientWidth || x > end - 60) {
     h.classList.add('under');
     h.style.left = LW_() + 'px'; // clear of the list of sheets
     h.style.right = '';
+    h.style.top = b.offsetHeight + 'px';
   }
 }
 
@@ -28931,8 +28892,10 @@ function matching(q) {
     .slice(0, 5)
     .forEach(t =>
       out.push({
-        s:
-          t.name.toLowerCase() === l
+        // what only a detail can hold never comes before what this sheet can
+        s: !fitsT(t)
+          ? 45
+          : t.name.toLowerCase() === l
             ? 97
             : t.name.toLowerCase().startsWith(l)
               ? 90
@@ -29349,8 +29312,8 @@ const canMode = k => {
 function modeKey(k) {
   if (T.k === 'select' || (T.k === 'draw' && ty(opt.type).kind === 'point' && !T.par)) return false;
   if (k === 'l' && ['draw', 'dim', 'radius'].includes(T.k)) {
-    opt.once = !opt.once;
-    say(opt.once ? 'Repeat off.' : 'Repeat on.');
+    setLoop(!LOOPS[loopOf()]);
+    say(LOOPS[loopOf()] ? 'Repeat.' : 'Once.');
     return true;
   }
   if (k === 'a' && T.k === 'text') {
@@ -30185,6 +30148,11 @@ function pick_(p) {
     const f_ = l.filter(isFoot).reverse(),
       fe = f_.find(o => near(o.pts, p, true).d < tol) || (!x && f_.find(o => inside(p, flat(o.pts, true))));
     if (!fe && x && locked(x.o)) return null;
+    const out_ =
+      !fe &&
+      !x &&
+      [...beyond(ph)].reverse().find(r => !unseen(r.o) && !locked(r.o) && l.includes(r.o) && inRings(p, r.ps));
+    if (out_) return out_.o;
     return fe || (x ? x.o : null) || sites().find(s => inside(p, flat(s.pts, true))) || null;
   });
 }
@@ -31359,32 +31327,58 @@ const dimNow = c => {
     [, n] = dimAxis(ax, a, b);
   return { k: 'dim', a, b, ...(ax != null ? { ax } : {}), off: V.dot(V.sub(c, a), n) };
 };
+// a tool does its job once and hands back what it made, or keeps going. Each kind of tool remembers which
+const LOOPS = { shape: false, plant: true, dim: true, label: true, note: false, copy: true };
+try {
+  Object.assign(LOOPS, JSON.parse(localStorage.getItem('repeat') || '{}'));
+} catch (e) {}
+const loopOf = () =>
+    T.par
+      ? ''
+      : T.k === 'draw'
+        ? ty(opt.type).kind === 'point'
+          ? 'plant'
+          : 'shape'
+        : { dim: 'dim', radius: 'dim', label: 'label', text: 'note', copy: 'copy' }[T.k] || '',
+  setLoop = on => {
+    LOOPS[loopOf()] = on;
+    try {
+      localStorage.setItem('repeat', JSON.stringify(LOOPS));
+    } catch (e) {}
+    opts();
+  },
+  loopBtn = () => {
+    const on = LOOPS[loopOf()],
+      b = B(
+        'Repeat',
+        () => setLoop(!on),
+        on,
+        on
+          ? 'On: keeps going until Esc. Key: L, once you have started'
+          : 'Off: does it once. Key: L, once you have started'
+      );
+    b.ariaPressed = on;
+    return b;
+  };
 const over1 = n => {
-  if (NEWT && edits > n && T.k === 'draw' && !dr.length && opt.type === NEWT) {
-    const o = D.items[D.items.length - 1];
-    if (o && o.k === 'point' && !isET(o)) {
-      NEWT = '';
-      return say('Pick next location. Enter to finish.');
-    }
-    NEWT = '';
-    if (o && !o.only) {
-      dr = [];
-      setTool('select');
-      if (!byId(o.id)) return;
-      sel = new Set([o.id]);
-      opts();
-      over();
-      panel();
-      const t = ty(o.type);
-      say(isET(o) ? '' : t.name + ' added.');
-      return;
-    }
+  const k = loopOf(),
+    drew = T.k === 'draw';
+  if (!k || edits <= n || (dr.length && !T.chain) || (drew && !D.items.some(o => o.type === opt.type))) return;
+  const first = drew && opt.type === NEWT;
+  if (first) NEWT = '';
+  if (LOOPS[k]) {
+    if (first) opts();
+    return first && k === 'plant' ? say('Pick next location. Enter to finish.') : undefined;
   }
-  if (opt.once && edits > n && ['draw', 'dim', 'radius'].includes(T.k) && (!dr.length || T.chain)) {
-    T.chain = null;
-    dr = [];
-    setTool('select');
-  }
+  const o = drew && D.items[D.items.length - 1];
+  T.chain = null;
+  dr = [];
+  setTool('select');
+  if (!o || isG(o) || !byId(o.id)) return;
+  sel = new Set([o.id]);
+  opts();
+  over();
+  panel();
 };
 function click(p) {
   const n = edits,
@@ -31659,7 +31653,10 @@ function click_(p) {
         setTool('select');
         return alignPhoto([xy(a), V.add(a, e)], [xy(c), V.add(c, e)]);
       }
-      return shiftBy(d, s === 'copy');
+      shiftBy(d, s === 'copy');
+      // the same base point again, so each click sets down another
+      if (T.k === 'copy') dr = [a];
+      return over();
     }
     if (s === 'mirror') {
       dr = [];
@@ -31718,9 +31715,12 @@ function setLay(fn) {
 function shiftBy(d, copy) {
   const l = copy ? need() : picked().filter(o => o.k !== 'site');
   if (!l.length) return setTool('select');
+  const again = copy && T.k === 'copy' && LOOPS.copy;
   commit(() => {
-    if (copy) sel = new Set(l.map(o => shiftItem(dupe(o), d).id));
-    else
+    if (copy) {
+      const c = l.map(o => shiftItem(dupe(o), d).id);
+      if (!again) sel = new Set(c);
+    } else
       link5(
         'move',
         l.map(o => o.id),
@@ -31732,8 +31732,8 @@ function shiftBy(d, copy) {
         }
       );
   });
-  if (!copy) setTool('select');
-  else say('Copied. Pick next base point, or Esc.');
+  if (again) say('Copied. Click for another, or Esc.');
+  else setTool('select');
 }
 function finish(close) {
   const n = edits;
@@ -31841,13 +31841,15 @@ function writeNote(p, to) {
             ...(to ? { to: xy(to) } : {}),
             ...(opt.cloud ? { cloud: 1 } : {})
           });
-          sel = new Set([o.id]);
+          if (!LOOPS.note) sel = new Set([o.id]);
         });
+      if (str && LOOPS.note) queueMicrotask(() => setTool('text'));
     },
     { name: 'Note', ph: 'note', size: TXT[opt.size], area: 1 }
   );
   T = { k: 'select' };
   dr = [];
+  say('');
   opts();
   over();
 }

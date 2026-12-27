@@ -468,6 +468,65 @@ async function edits(browser, url) {
     Object.values(ux).every(x => x === true),
     JSON.stringify(ux)
   );
+  const lo = await p.evaluate(() => {
+    const r = {},
+      g = D.sites[0].pts.map(xy),
+      [x, y] = [Math.max(...g.map(q => q[0])), Math.min(...g.map(q => q[1]))],
+      n0 = undo.length,
+      was = { ...LOOPS },
+      two = (a, b) => (click(a), click(b)),
+      box = () => {
+        newThing('Test deck');
+        opt.shape = 'box';
+      };
+    goPage(sheets().find(s => s.when === 'after' && s.focus.includes('ground')));
+    LOOPS.shape = false;
+    box();
+    two([x - 60, y + 60], [x + 90, y + 200]);
+    const o = D.items[D.items.length - 1],
+      t = ty(o.type);
+    r['once puts the tool away and keeps what it drew'] = T.k === 'select' && sel.has(o.id);
+    r['a new deck has boards'] = t.fill === 'boards';
+    LOOPS.shape = true;
+    box();
+    two([x + 200, y + 60], [x + 300, y + 200]);
+    r['repeat keeps the tool'] = T.k === 'draw';
+    r['the same name is the same material'] =
+      opt.type === o.type && D.types.filter(q => q.name === t.name).length === 1;
+    setTool('select');
+    sel.clear();
+    SCRN = true;
+    const A = layOf(page()).scale,
+      on = plan(A, { ...page(), set: ap }).filter(q => q.faint).length;
+    SCRN = false;
+    r['past the line it shows, faint'] = on > 0;
+    r['and does not print'] = !plan(A, { ...page(), set: ap }).some(q => q.faint);
+    r['and can be picked'] = (pick([x + 250, y + 130]) || {}).id === D.items[D.items.length - 1].id;
+    const marks_ = () =>
+        plan(A, { ...page(), set: ap }).reduce(
+          (n, q) => n + (q.k === 'hatch' ? q.S.length : q.k === 'poly' ? 1 : 0),
+          0
+        ),
+      m0 = marks_();
+    t.finish = '|Oiled:stipple';
+    o.fin = 'Oiled';
+    memo = new Map();
+    r['a finish does not change the texture'] = m0 > 0 && marks_() === m0;
+    r['on a plan, a new material comes before a detail one'] = suggest('asphalt')[0].t === 'New: Asphalt';
+    Object.assign(LOOPS, was);
+    while (undo.length > n0) hist(undo, redo);
+    D.types = D.types.filter(q => q !== t && q.name !== 'Test deck');
+    opt.type = 'paving';
+    opt.shape = 'path';
+    memo = new Map();
+    render();
+    return r;
+  });
+  ok(
+    'draw once or repeat, boards on a deck, and nothing lost past the property line',
+    Object.values(lo).every(x => x === true),
+    JSON.stringify(lo)
+  );
   await p.evaluate(() => stow());
   await note(p, 'meadow', 'last');
   await p.reload();

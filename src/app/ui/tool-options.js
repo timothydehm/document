@@ -9,7 +9,8 @@ function opts() {
 function optsTool() {
   const b = $('#opts');
   b.replaceChildren();
-  const re = () => {
+  const again = () => (loopOf() ? [loopBtn()] : []),
+    re = () => {
       dr = [];
       setTool('draw', T.par ? { par: 1 } : {});
     },
@@ -121,7 +122,7 @@ function optsTool() {
         ...(k === 'line' || rowNow() ? [B('Close', () => finish(true))] : []),
         B('Finish', () => finish(k === 'area'), true)
       );
-    else b.append(done);
+    else b.append(...again(), done);
     if (LENS.size)
       b.append(
         B(
@@ -160,6 +161,7 @@ function optsTool() {
         v => (opt.size = v),
         'Text size'
       ),
+      ...again(),
       done
     );
   else if (T.k === 'dim' || T.k === 'radius')
@@ -173,6 +175,7 @@ function optsTool() {
         v => setTool(v),
         'Kind'
       ),
+      ...again(),
       done
     );
   else if (D.edit && T.k === 'select')
@@ -256,6 +259,7 @@ function optsTool() {
               : [])
           ]
         : []),
+      ...again(),
       done
     );
   if (ptOn()) b.append(B('Delete this point', cutPt));
