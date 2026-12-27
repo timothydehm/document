@@ -121,7 +121,7 @@ function cutPt() {
 const cornerAt = p => {
   let b = null;
   base()
-    .filter(o => o.pts && (!sel.size || sel.has(o.id)))
+    .filter(o => o.pts && !held_(o) && (!sel.size || sel.has(o.id)))
     .forEach(o =>
       o.pts.forEach((q, i) => {
         const d = dist(q, p);
@@ -134,7 +134,7 @@ const cornerAt = p => {
 /* a point anywhere along an edge, in the middle of it, or a typed distance from its nearer end */
 const ptAim = () => {
   const l = [...here(), ...sites()]
-      .filter(o => o.pts && !hidden(o) && (!sel.size || sel.has(o.id)))
+      .filter(o => o.pts && !unseen(o) && !locked(o) && (!sel.size || sel.has(o.id)))
       .map(o => ({ o, n: near(o.pts, RAW, closed(o)) }))
       .sort((a, b) => a.n.d - b.n.d),
     x = l[0];

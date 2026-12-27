@@ -45,10 +45,30 @@ const codes_ = () => [
       .filter(t => fitsT(t) && !inProj(t))
       .map(codeT)
       .filter(Boolean);
-function fire(v) {
+// what has been typed so far shows at the pointer from the first letter, whether or not it turns out to be a shortcut
+function showBuf() {
+  bar.value = buf;
+  seatBar();
+  findE.classList.add('typing');
+  listSug();
+}
+function dropBuf() {
   clearTimeout(bufT);
   buf = '';
   bar.value = '';
+  if (!findE.classList.contains('typing')) return;
+  findE.classList.remove('typing');
+  if (document.activeElement !== bar) listSug(false);
+}
+// from here on it is a word, not a shortcut
+function toBar(v = buf) {
+  dropBuf();
+  bar.value = v;
+  bar.focus();
+  listSug();
+}
+function fire(v) {
+  dropBuf();
   firedAt = performance.now();
   FIRED = T.k === 'select' && !dr.length && v.length < 3 ? v : '';
   FROM = [edits, ap].join();
@@ -59,10 +79,7 @@ function fire(v) {
   const c = CM.find(c => c.a === v),
     t = !c && byCode(v);
   if (c && NEEDS.includes(v) && !(v === 'ed' && one() && one().type !== undefined)) {
-    bar.value = v + ' ';
-    bar.focus();
-    listSug();
-    return;
+    return toBar(v + ' ');
   }
   if (dr.length) {
     finish(false);
@@ -85,11 +102,7 @@ const slow_ = k => {
   const v = FIRED;
   FIRED = '';
   esc_();
-  clearTimeout(bufT);
-  buf = '';
-  bar.value = v + k;
-  bar.focus();
-  listSug();
+  toBar(v + k);
   return true;
 };
 function keyIn(ch) {
@@ -100,61 +113,36 @@ function keyIn(ch) {
     more = [...l, ...D.types.filter(t => fitsT(t) && !inProj(t) && t.regular === 'yes').map(codeT)].some(
       x => x.length > buf.length && x.startsWith(buf)
     );
-  bar.value = buf;
   if (hit && (dr.length || (canMode(buf) && buf.length === 1)) && !more) return fire(buf);
+  if (!hit && !more && spare_().includes(buf)) return fire(buf);
+  showBuf();
   if (hit) {
     const v = buf;
     bufT = setTimeout(() => fire(v), more ? (v.length === 1 ? 600 : 340) : 260);
     return;
   }
   if (more) {
-    bufT = setTimeout(() => {
-      const v = buf;
-      buf = '';
-      if (!/^\d+$/.test(v)) {
-        bar.value = v;
-        bar.focus();
-        listSug();
-      } else buf = v;
-    }, 900);
+    if (!/^\d+$/.test(buf)) bufT = setTimeout(toBar, 900);
     return;
   }
-  if (spare_().includes(buf)) return fire(buf);
   if (buf.length < 3 && /[a-z]/.test(buf) && spare_().some(x => x.startsWith(buf))) {
-    bufT = setTimeout(() => {
-      const v = buf;
-      buf = '';
-      bar.value = v;
-      bar.focus();
-      listSug();
-    }, 900);
+    bufT = setTimeout(toBar, 900);
     return;
   }
   if (NOT_HERE[buf]) {
     bufT = setTimeout(() => {
       const v = buf;
-      buf = '';
-      bar.value = '';
+      dropBuf();
       say('Not available: ' + NOT_HERE[v] + '.');
     }, 800);
     return;
   }
   if (/^\d+$/.test(buf)) return;
   if (Object.keys(NOT_HERE).some(x => x.startsWith(buf))) {
-    bufT = setTimeout(() => {
-      const v = buf;
-      buf = '';
-      bar.value = v;
-      bar.focus();
-      listSug();
-    }, 900);
+    bufT = setTimeout(toBar, 900);
     return;
   }
-  const v = buf;
-  buf = '';
-  bar.value = v;
-  bar.focus();
-  listSug();
+  toBar();
 }
 function setKeys(m) {
   keyMode = m;
@@ -368,6 +356,11 @@ addEventListener('keydown', e => {
     say(T.dir ? 'Locked ' + k.slice(5) + '.' : 'Unlocked.');
     return over();
   }
+  if (buf && (k === 'arrowdown' || k === 'arrowup')) {
+    e.preventDefault();
+    toBar();
+    return bar.onkeydown(e);
+  }
   if (ar_ && T.k === 'select') {
     if (nudge(...ar_, e.shiftKey)) e.preventDefault();
     return;
@@ -379,27 +372,21 @@ addEventListener('keydown', e => {
     return n && goPage(n);
   }
   if (k === 'escape') {
-    if (buf) {
-      clearTimeout(bufT);
-      buf = '';
-      bar.value = '';
-      return;
-    }
+    if (buf) return dropBuf();
     return esc_();
   }
   if ((k === 'enter' || k === ' ') && e.target.tagName !== 'BUTTON') {
     e.preventDefault();
     if (buf) {
       const v = buf,
-        g = /^\d+$/.test(v) && sheets()[+v - 1];
-      clearTimeout(bufT);
-      buf = '';
-      bar.value = '';
+        g = /^\d+$/.test(v) && sheets()[+v - 1],
+        // Enter takes the first of the list, once the arrows have been used
+        s = si && sug[si];
+      dropBuf();
+      if (s) return runSug(s);
       if (codes_().includes(v) || canMode(v) || spare_().includes(v) || byKey(v)) return fire(v);
       if (g) return goPage(g);
-      bar.value = v + (k === ' ' ? ' ' : '');
-      bar.focus();
-      return listSug();
+      return toBar(v + (k === ' ' ? ' ' : ''));
     }
     if (k === ' ' && performance.now() - firedAt < 450) return;
     if (
@@ -416,9 +403,18 @@ addEventListener('keydown', e => {
   }
   if (k === 'delete' || k === 'backspace') {
     e.preventDefault();
+    // while a command is being typed it takes back a letter, never what is selected
+    if (buf) {
+      const v = buf.slice(0, -1);
+      return v ? toBar(v) : dropBuf();
+    }
     return del();
   }
   if (T.k === 'draw' && dr.length > 1 && k === 'c') return finish(true);
+  if ((k === '[' || k === ']') && sel.size) {
+    e.preventDefault();
+    return runCmd(k === ']' ? 'Bring above' : 'Send below');
+  }
   if (e.key === '?') {
     e.preventDefault();
     return toggleShortcuts();
@@ -451,7 +447,7 @@ addEventListener('keydown', e => {
     const b = bbox(l.flatMap(o => corners(bounds(o)).map(AS.R))),
       x = (b[0] + b[2]) / 2;
     return commit(() =>
-      l.forEach(o =>
+      carry(l).forEach(o =>
         mapItem(
           o,
           p => {
@@ -477,8 +473,7 @@ addEventListener('keydown', e => {
     (k === 'r' && dr.length && T.k === 'draw') ||
     !/[a-z0-9]/.test(k)
   ) {
-    clearTimeout(bufT);
-    buf = '';
+    dropBuf();
     return bar.focus();
   }
   if (buf && /\d/.test(k) && codes_().includes(buf) && !codes_().some(x => x.startsWith(buf + k))) {

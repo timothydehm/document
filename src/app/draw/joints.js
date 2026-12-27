@@ -607,6 +607,8 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
   }
   return out;
 }
+// how far the pattern of one shape is turned from its usual way. It used to be a quarter turn or nothing, kept as 1
+const turnO = o => (!o || !o.jt ? 0 : o.jt === 1 ? 90 : o.jt);
 function jointPrims(out, R_, t, A, P, o) {
   const mini = o && o.mini,
     real = mini
@@ -628,7 +630,11 @@ function jointPrims(out, R_, t, A, P, o) {
         : Math.max(1, Math.round((({ flag: 0.12, ashlar: 0.085 }[t.fill] || 0.05) * A) / Math.min(...real))),
     l = real.map(n => n * big),
     f = flat(P || R_[0], true).map(xy);
-  const an = o && o.pts ? jDir(o) : alongOf(P || R_[0]),
+  const tn = turnO(o),
+    quarter = tn === 90,
+    // any other angle turns the whole pattern. The joints of a slab then make a plain grid
+    odd = tn && !quarter,
+    an = (o && o.pts ? jDir(o) : alongOf(P || R_[0])) + (odd ? tn - (t.fill === 'joints' ? 90 : 0) : 0),
     hd = o && o.fins ? spansOf(o).flatMap(q => [q.a, q.b]) : [],
     k =
       'jn' +
@@ -637,7 +643,7 @@ function jointPrims(out, R_, t, A, P, o) {
       an.toFixed(2) +
       t.fill +
       l +
-      (o && o.jt ? 't' : '') +
+      (quarter ? 't' : odd ? 'o' : '') +
       '|' +
       R_.map(
         r =>
@@ -650,12 +656,14 @@ function jointPrims(out, R_, t, A, P, o) {
       ).join(';'),
     make = () =>
       t.fill === 'joints'
-        ? cutsOf(R_, f, l[0], o && o.jt, an, hd)
+        ? cutsOf(R_, f, l[0], tn, an, hd)
         : t.fill === 'flag'
           ? NAT_.flags(R_, l[0])
           : t.fill === 'boards'
-            ? boardsOf(R_, f, l, o && o.jt, an, Math.max(0.9 * real[0], 0.02 * A))
-            : unitsOf(R_, f, l, o && o.jt, an, t.fill),
+            ? odd
+              ? unitsOf(R_, f, l, false, an, 'boards')
+              : boardsOf(R_, f, l, quarter, an, Math.max(0.9 * real[0], 0.02 * A))
+            : unitsOf(R_, f, l, quarter, an, t.fill),
     S = mini ? make() : cached(k, make);
   if (S && S.length) out.push({ k: 'hatch', S, g: l[0], A, col: HPEN.col, pen: 'fine', w: HPEN.w, cut: 1 });
 }
@@ -665,21 +673,23 @@ const jDir = o =>
     const f = flat(o.pts, true).map(xy),
       b = bbox(f),
       c = inR([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], [f]) ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : f[0],
-      hits = o.only
-        ? []
-        : D.items
-            .filter(
-              q =>
-                q !== o &&
-                q.k === 'area' &&
-                !q.only &&
-                q.type !== undefined &&
-                !q.out === !o.out &&
-                hardT(ty(q.type)) &&
-                inR(c, [flat(q.pts, true)])
-            )
-            .map(q => ({ x: pathOf(q), q }))
-            .filter(h => h.x && h.x.w < Math.max(b[2] - b[0], b[3] - b[1]) * 2.5);
+      // a deck is square to itself, whatever it is built over. So is anything with four square corners
+      hits =
+        o.only || ty(o.type).fill === 'boards' || isRect(o)
+          ? []
+          : D.items
+              .filter(
+                q =>
+                  q !== o &&
+                  q.k === 'area' &&
+                  !q.only &&
+                  q.type !== undefined &&
+                  !q.out === !o.out &&
+                  hardT(ty(q.type)) &&
+                  inR(c, [flat(q.pts, true)])
+              )
+              .map(q => ({ x: pathOf(q), q }))
+              .filter(h => h.x && h.x.w < Math.max(b[2] - b[0], b[3] - b[1]) * 2.5);
     if (hits.length) {
       const n = hits[hits.length - 1].x.S.reduce((m, k) => (dist(k.c, c) < dist(m.c, c) ? k : m)),
         u = V.sub(n.b, n.a);

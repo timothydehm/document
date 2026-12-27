@@ -230,20 +230,6 @@ button.bx.on:hover {
   background: var(--red);
 }
 /* a pick list that reads as plain text */
-.st {
-  -webkit-appearance: none;
-  width: auto;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  field-sizing: content;
-}
-.st:hover,
-.st.go {
-  color: var(--red);
-}
 .look,
 .look * {
   color: var(--red) !important;
@@ -341,6 +327,9 @@ button.bx.on:hover {
 }
 #desk .pj {
   border-right: 1px solid var(--ink);
+}
+#desk .cmd {
+  color: var(--mute);
 }
 #desk .pr {
   border-left: 1px solid var(--ink);
@@ -765,9 +754,6 @@ button.bx.on:hover {
 .fb select:hover {
   color: var(--red);
 }
-.fb .st {
-  line-height: 19px;
-}
 .fb input:focus,
 #opts .sz input:focus {
   outline: 0;
@@ -789,6 +775,62 @@ button.bx.on:hover {
   font-weight: 700;
 }
 
+/* on a computer all of that is in the top bar */
+#main.up {
+  --bh: 0px;
+}
+#main.up :is(#idle_, #dock, #selbar) {
+  inset: 0 var(--tr, 0) auto var(--tl, 0);
+  z-index: 8;
+  min-height: 29px;
+  border: 0;
+}
+#main.up :is(#idle_ :is(button, select), .fb, .ab, #selbar > b, #opts, #opts .btn) {
+  height: 29px;
+  min-height: 0;
+  line-height: 29px;
+}
+/* more settings than fit go on a second line, over the desk */
+#main.up :is(#dock, #selbar) {
+  border-bottom: 1px solid var(--ink);
+}
+#main.up #dock #opts {
+  height: auto;
+}
+#main.up #dock {
+  align-items: center;
+  max-height: none;
+}
+#main.up #opts > .sg {
+  height: 23px;
+}
+#main.up #opts > .sg svg {
+  display: block;
+  height: 23px;
+  width: 23px;
+}
+#main.up #opts :is(select, .seg, .seg button) {
+  height: 27px;
+  min-height: 0;
+  line-height: 25px;
+}
+#main.up #hint {
+  inset: 0 auto auto;
+  text-align: right;
+  color: var(--mute);
+}
+#main.up #hint.under {
+  top: 30px;
+  left: var(--tl, 0);
+  width: max-content;
+  max-width: calc(100% - 40px);
+  padding: 0 14px;
+  border: 1px solid var(--ink);
+  border-top: 0;
+  background: var(--desk);
+  color: var(--ink);
+}
+
 /* ---------- typing a command: a box at the pointer, open while you type ---------- */
 #find {
   position: absolute;
@@ -797,7 +839,7 @@ button.bx.on:hover {
   opacity: 0;
   pointer-events: none;
 }
-#find:focus-within {
+#find:is(:focus-within, .typing) {
   opacity: 1;
   pointer-events: auto;
 }
@@ -958,12 +1000,6 @@ button.bx.on:hover {
 #ot .bx {
   zoom: 1.7;
 }
-#ot .st {
-  max-width: 100%;
-  height: 27px;
-  font-size: 20.25px;
-  line-height: 27px;
-}
 .or {
   position: absolute;
   left: 0;
@@ -997,6 +1033,60 @@ button.bx.on:hover {
 }
 .oh .oc.n {
   justify-content: flex-end;
+}
+/* the eye and the lock, beside a row and off the sheet. Never printed */
+.eks {
+  position: absolute;
+  top: 0;
+  left: -84px;
+  display: flex;
+  pointer-events: auto;
+}
+.ek {
+  width: 36px;
+  height: 27px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: #8f8f8f;
+  cursor: pointer;
+  opacity: 0;
+}
+.ek svg {
+  display: block;
+  width: 27px;
+  height: 27px;
+}
+.ek path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.or:hover .ek,
+.ox .ek,
+.or.act .ek,
+.ek.on,
+.ek:focus-visible {
+  opacity: 1;
+}
+.ek.on {
+  color: #4a4a4a;
+}
+.ek:hover {
+  color: var(--red);
+}
+.or.dim .oc {
+  opacity: 0.45;
+}
+.ox .oc {
+  color: #8f8f8f;
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .ek {
+    opacity: 0.6;
+  }
 }
 button.oc {
   cursor: text;
@@ -10123,8 +10213,7 @@ const PRESET = [
           notes: '',
           ...(n === 'Cover Sheet' ? { cover: 1 } : n === 'Sections' ? { secs: 1 } : {})
         };
-  },
-  WHEN = { before: 'Existing', remove: 'Demolition', after: 'Proposed' };
+  };
 SCALES.unshift(['1" = 1\'', 12], ['1/2" = 1\'', 24]);
 SCALES.push(
   ['3/4" = 1\'', 16],
@@ -10826,7 +10915,7 @@ const ty = id =>
   };
 const isF = o => !!o.t,
   byId = id => D.sites.find(o => o.id === id) || D.items.find(o => o.id === id) || D.frames.find(o => o.id === id),
-  picked = () => [...sel].map(byId).filter(Boolean),
+  picked = () => [...sel].map(byId).filter(o => o && !held_(o)),
   closed = o => (o.k !== 'line' && !o.row) || !!o.closed;
 const real = (p = ph) => items().filter(o => !o.only && o.in <= p && (o.out == null || o.out > p)),
   here = () =>
@@ -11025,7 +11114,7 @@ function inStep() {
     cs = pg(byId(ap) && byId(ap).kind === 'plan' ? ap : cs).id;
     if (!byId(ap)) ap = cs;
     ph = phOf(cs);
-    sel = new Set([...sel].filter(byId));
+    sel = new Set([...sel].filter(i => byId(i) && !held_(byId(i))));
     tidy();
   });
   memo = new Map();
@@ -11517,12 +11606,14 @@ const pbbs = new WeakMap(),
       .map(pbb)
       .reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]),
   meet = (a, b, m) => a[0] <= b[2] + m && a[2] >= b[0] - m && a[1] <= b[3] + m && a[3] >= b[1] - m;
-const resolve = (p = ph) =>
-  cached('g' + p, () => {
+// seen: leaves out what is hidden on the screen, so what is under it shows
+const resolve = (p = ph, seen = false) =>
+  cached('g' + p + (seen && D.eye ? (PAPER_ ? '' : 'e') : ''), () => {
     const site = siteP(),
       up = [],
       out = [];
     for (const x of pieces(p).reverse()) {
+      if (seen && eyeOff(x.o)) continue;
       const me = op('ctIntersection', x.band ? bandC(x.o) : [toC(flat(x.pts, true))], site);
       if (!me.length) {
         out.push({ ...x, ps: [] });
@@ -12091,7 +12182,7 @@ function finPrims(out, R_, t, A, o) {
     put = (r, f, d) => {
       const c = flatFill({ fill: f });
       if (c) out.push({ k: 'poly', R: r, fill: c });
-      else hatch(out, r, f, A, d + (o.jt ? 90 : 0));
+      else hatch(out, r, f, A, d + turnO(o));
     };
   if (bf !== 'none') {
     let r = R_;
@@ -12354,6 +12445,22 @@ const addBand = (o, t) => {
   });
   say('Edge band added: 1\'-0" wide.');
 };
+// what one of the finishes looks like
+const finLook = (k, t, n) =>
+  hardT(t) &&
+  k.pick(
+    'Drawn as',
+    patternList(f => !JN[f]),
+    getF(t, n).f,
+    v =>
+      commit(() => {
+        const q = finsOf(t),
+          x = q.find(x => sameF(x.n, n));
+        if (!x) return;
+        x.f = v;
+        putFins(t, q);
+      })
+  );
 const finUI = (k, l) => {
   const t = ty(l[0].type);
   if (!canF(t)) return;
@@ -12397,6 +12504,7 @@ const bandUI = (k, P, t) => {
     },
     sugF(t)
   );
+  finLook(k, t, b.n);
   k.text('Width', fmt(b.w), v => {
     const n = inches(v);
     if (n >= 1) set({ w: Math.min(n, pathOf(o).w * 0.8) });
@@ -13557,16 +13665,20 @@ const slopeList = () => SLOPES.map(([v, n]) => [v, n]);
 function heightFields(k, o) {
   const s = ground().shapes.find(s => s.o === o),
     shape_ = isShape(o);
-  k.text(shape_ ? 'Height' : 'Raise', o.el != null ? fmtE(o.el) : riseOf(o) || shape_ ? fmtR(riseOf(o)) : '', v => {
-    const h = readH(v);
-    if (v.trim() && !h) return say('Type a height: +2\', -9" or 101.5.');
-    commit(() => {
-      delete o.el;
-      delete o.rise;
-      if (h) Object.assign(o, h);
-      else if (!shape_ && ty(o.type).rise_ft) o.rise = 0;
-    });
-  });
+  k.text(
+    shape_ ? 'Height' : 'Above ground',
+    o.el != null ? fmtE(o.el) : riseOf(o) || shape_ ? fmtR(riseOf(o)) : '',
+    v => {
+      const h = readH(v);
+      if (v.trim() && !h) return say('Type a height: +2\', -9" or 101.5.');
+      commit(() => {
+        delete o.el;
+        delete o.rise;
+        if (h) Object.assign(o, h);
+        else if (!shape_ && ty(o.type).rise_ft) o.rise = 0;
+      });
+    }
+  );
   if (!s) return;
   const l = slopeList();
   k.pick('Side slopes', l.some(([v]) => +v === s.run) ? l : [...l, [s.run, s.run + ' to 1']], s.run, v =>
@@ -13973,52 +14085,44 @@ const bid = () =>
   cached('bid', () => {
     const out = [],
       add = (set, key, name, desc, q, unit, ids = [], o = {}) =>
-        out.push({ set, key, name, desc, q, unit, ids, ...o }),
-      g = {};
-    changes(1).forEach(c => {
-      if (c.lifted) return;
-      const r = g[c.from] || (g[c.from] = { q: 0, cy: 0 });
-      r.q += c.q;
-    });
-    Object.entries(g).forEach(([id, x]) => {
-      const t = ty(id),
-        l = layersOf(t.layers),
-        d = l.reduce((s, y) => s + y.d, 0);
-      if (x.q > 0.5 && t.kind !== 'line')
-        add(
-          'demo',
-          'x:' + id,
-          (l.length ? 'Remove ' : 'Strip ') + t.name.toLowerCase(),
-          l.length ? layText(t) : '',
-          x.q,
-          'SF',
-          items()
-            .filter(o => o.out && o.type === id && !moved(o))
-            .map(o => o.id),
-          { cy: (x.q * d) / 324 }
-        );
-    });
-    const pl = {};
+        out.push({ set, key, name, desc, q, unit, ids, ...o });
+    // only what was marked, or moved. Each row is things on the plan, so each can be found there
+    const pl = {},
+      shows = new Map();
+    resolve(0).forEach(r => r.o && !r.band && !r.ring && shows.set(r.o.id, (shows.get(r.o.id) || 0) + sf(r.ps)));
     items()
-      .filter(o => o.out === 1 && o.type !== undefined && (o.k !== 'area' || moved(o)))
+      .filter(o => o.out === 1 && o.type !== undefined)
       .forEach(o => {
         const m = moveOf(o),
           k = (m ? 'mv:' : 'rm:') + o.type,
-          [q, u] = amount(o),
-          r =
-            pl[k] || (pl[k] = { n: (m ? 'Relocate ' : 'Remove ') + ty(o.type).name.toLowerCase(), q: 0, u, ids: [] });
+          [q, u] = o.k === 'area' && !m ? [shows.get(o.id) ?? amount(o)[0], 'SF'] : amount(o),
+          r = pl[k] || (pl[k] = { n: (m ? 'Move ' : 'Remove ') + ty(o.type).name.toLowerCase(), q: 0, u, ids: [] });
         r.q += q;
         r.ids.push(o.id);
       });
-    Object.entries(pl).forEach(([k, r]) =>
-      add('demo', k, r.n, r.u === 'SF' && r.ids.length > 1 ? r.ids.length + ' pieces' : '', r.q, r.u, r.ids)
-    );
+    Object.entries(pl).forEach(([k, r]) => {
+      const t = ty(r.ids.map(byId)[0].type),
+        l = layersOf(t.layers);
+      add(
+        'demo',
+        k,
+        r.n,
+        r.u === 'SF' && k.startsWith('rm:') && l.length
+          ? layText(t)
+          : r.u === 'SF' && r.ids.length > 1
+            ? r.ids.length + ' pieces'
+            : '',
+        r.q,
+        r.u,
+        r.ids,
+        r.u === 'SF' ? { cy: (r.q * l.reduce((s, y) => s + y.d, 0)) / 324 } : {}
+      );
+    });
     const dig = changes(1).reduce((s, c) => {
       const f = layersOf(ty(c.from).layers).reduce((a, x) => a + x.d, 0),
         t = layersOf(ty(c.to).layers).reduce((a, x) => a + x.d, 0);
       return s + (c.q * Math.max(0, t - f)) / 324;
     }, 0);
-    if (dig > 0.05) add('demo', 'dig', 'Dig out soil', 'for beds and paving', dig, 'CY');
     {
       const e = earth(),
         ids = ground().shapes.map(x => x.o.id),
@@ -14037,6 +14141,7 @@ const bid = () =>
               ? ', ' + n.toFixed(1) + ' CY to bring in'
               : ', ' + (-n).toFixed(1) + ' CY left over');
     }
+    if (dig > 0.05) add('grade', 'dig', 'Dig out soil', 'for beds and paving', dig, 'CY', [], { plan: 'grade' });
     tally(1, true)
       .filter(r => r.plan !== 'base' && r.plan !== 'grade')
       .forEach(r => {
@@ -14214,6 +14319,33 @@ function checks() {
       ),
       inh = pl.filter(o => o.k === 'point' && hard.some(r => inRings([o.x, o.y], r.ps)));
     if (inh.length) out.push([n(inh.length, 'plant') + ' in paving or a building', go(pp, inh)]);
+    // nothing comes out by itself any more, so say when new paving lies on old paving that stays
+    {
+      const old = resolve(0).filter(r => r.o && !r.o.out && !r.ring && !r.band && hardT(ty(r.type))),
+        over_ = resolve(1).filter(
+          r => r.o && r.o.in && !r.ring && !r.band && hardT(ty(r.type)) && ty(r.type).fill !== 'boards'
+        ),
+        l = old.filter(r =>
+          over_.some(
+            q =>
+              r.ps.length &&
+              q.ps.length &&
+              meet(boxP(r.ps), boxP(q.ps), 0) &&
+              sf(op('ctIntersection', r.ps, q.ps)) > 4
+          )
+        ),
+        dp = plans().find(p => p.when === 'remove');
+      if (l.length && dp)
+        out.push([
+          'Existing ' +
+            [...new Set(l.map(r => ty(r.type).name.toLowerCase()))].join(', ') +
+            ' under new work, not marked to remove',
+          go(
+            dp,
+            l.map(r => r.o)
+          )
+        ]);
+    }
     const loose = D.items.filter(o => o.k === 'dim' && !o.only && (!o.ra || (!o.rb && !o.rad)));
     if (loose.length)
       out.push([
@@ -14293,7 +14425,7 @@ function checks() {
         }
       ]);
     if (D.sites.length > 1 && D.sites.some(s => !s.name)) out.push(['Site has no name', pickSite]);
-    if (bid().some(r => /^(rm|x|mv):/.test(r.key)) && !plans().some(q => q.when === 'remove' || remOn(q)))
+    if (bid().some(r => /^(rm|mv):/.test(r.key)) && !plans().some(q => q.when === 'remove' || remOn(q)))
       out.push([
         'Demolition not shown on any sheet',
         () => {
@@ -14620,7 +14752,7 @@ const alongOf = p => {
     }
     if (natOf(t) && !(o && o.mini)) NAT_.grain(over ? over.out : out, R_, natOf(t), A, over && over.room);
     else {
-      const along = o && o.pts && t.fill === 'across' ? jDir(o) + (o.jt ? 90 : 0) : pts ? alongOf(pts) : 0;
+      const along = o && o.pts && t.fill === 'across' ? jDir(o) + turnO(o) : pts ? alongOf(pts) : 0;
       hatch(out, R_, t.fill, A, along, HATCH, toned(t) && t.fill in QUIET ? QUIET[t.fill] : PAT[t.fill]);
     }
     finPrims(out, R_, t, A, o);
@@ -15422,11 +15554,11 @@ function leaves(kind, R, W, A, up) {
     spill = W !== R,
     // most ferns sit back from the line, so only their tips cross it
     rooted = (p, i, j) => within(p, R) && (!spill || !fern || H(i, j, 7) < 0.4 || dE(p, R, h * 0.34) >= h * 0.33),
-    // the bed is full at its edges and in its drifts, and opens between them
+    // the bed is thick at its line and thins toward the middle, where a few drifts are left. That keeps a big one light
     each_ = fern ? 80 : 12,
     all = area / (dx * dy),
     open = Math.min(1, m.most / each_ / all),
-    band = h * 1.1,
+    band = h * (fern ? 2.6 : 2.2),
     seats = [];
   for (let j = Math.floor(b[1] / dy) - 1; j * dy < b[3] + dy; j++)
     for (let i = Math.floor(b[0] / dx) - 1; i * dx < b[2] + dx; i++) {
@@ -15436,9 +15568,12 @@ function leaves(kind, R, W, A, up) {
       ];
       if (!rooted(p, i, j)) continue;
       const n = drift(p, h * 6, 3) * 0.7 + drift(p, h * 2.2, 5) * 0.3,
-        full = fern ? 0.84 + (n - 0.36) * 2.2 : 0.76 + (n - 0.47) * 4.2,
-        edge = 1 - Math.min(1, dE(p, R, band) / band);
-      if (H(i, j, 4) > Math.max(full * open, edge * (fern ? 0.8 : 0.5) * Math.min(1, open * 3))) continue;
+        // 1 on the line, 0 past the band
+        edge = 1 - Math.min(1, dE(p, R, band) / band),
+        // the thick part is wider in some places than in others
+        ring = Math.max(0, Math.min(1, (edge - 0.42 + (n - 0.48) * 0.6) * 2.4)),
+        clump = Math.max(0, n - 0.5) * 2.2;
+      if (H(i, j, 4) > Math.max(ring * 0.88, clump, 0.12) * open) continue;
       seats.push({ p, i, j, n, z: p[0] * su + p[1] * cu + (fern ? H(i, j, 6) * h * 1.6 : 0) });
     }
   seats.sort((a, e) => e.z - a.z);
@@ -16362,6 +16497,8 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
   }
   return out;
 }
+// how far the pattern of one shape is turned from its usual way. It used to be a quarter turn or nothing, kept as 1
+const turnO = o => (!o || !o.jt ? 0 : o.jt === 1 ? 90 : o.jt);
 function jointPrims(out, R_, t, A, P, o) {
   const mini = o && o.mini,
     real = mini
@@ -16383,7 +16520,11 @@ function jointPrims(out, R_, t, A, P, o) {
         : Math.max(1, Math.round((({ flag: 0.12, ashlar: 0.085 }[t.fill] || 0.05) * A) / Math.min(...real))),
     l = real.map(n => n * big),
     f = flat(P || R_[0], true).map(xy);
-  const an = o && o.pts ? jDir(o) : alongOf(P || R_[0]),
+  const tn = turnO(o),
+    quarter = tn === 90,
+    // any other angle turns the whole pattern. The joints of a slab then make a plain grid
+    odd = tn && !quarter,
+    an = (o && o.pts ? jDir(o) : alongOf(P || R_[0])) + (odd ? tn - (t.fill === 'joints' ? 90 : 0) : 0),
     hd = o && o.fins ? spansOf(o).flatMap(q => [q.a, q.b]) : [],
     k =
       'jn' +
@@ -16392,7 +16533,7 @@ function jointPrims(out, R_, t, A, P, o) {
       an.toFixed(2) +
       t.fill +
       l +
-      (o && o.jt ? 't' : '') +
+      (quarter ? 't' : odd ? 'o' : '') +
       '|' +
       R_.map(
         r =>
@@ -16405,12 +16546,14 @@ function jointPrims(out, R_, t, A, P, o) {
       ).join(';'),
     make = () =>
       t.fill === 'joints'
-        ? cutsOf(R_, f, l[0], o && o.jt, an, hd)
+        ? cutsOf(R_, f, l[0], tn, an, hd)
         : t.fill === 'flag'
           ? NAT_.flags(R_, l[0])
           : t.fill === 'boards'
-            ? boardsOf(R_, f, l, o && o.jt, an, Math.max(0.9 * real[0], 0.02 * A))
-            : unitsOf(R_, f, l, o && o.jt, an, t.fill),
+            ? odd
+              ? unitsOf(R_, f, l, false, an, 'boards')
+              : boardsOf(R_, f, l, quarter, an, Math.max(0.9 * real[0], 0.02 * A))
+            : unitsOf(R_, f, l, quarter, an, t.fill),
     S = mini ? make() : cached(k, make);
   if (S && S.length) out.push({ k: 'hatch', S, g: l[0], A, col: HPEN.col, pen: 'fine', w: HPEN.w, cut: 1 });
 }
@@ -16420,21 +16563,23 @@ const jDir = o =>
     const f = flat(o.pts, true).map(xy),
       b = bbox(f),
       c = inR([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], [f]) ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : f[0],
-      hits = o.only
-        ? []
-        : D.items
-            .filter(
-              q =>
-                q !== o &&
-                q.k === 'area' &&
-                !q.only &&
-                q.type !== undefined &&
-                !q.out === !o.out &&
-                hardT(ty(q.type)) &&
-                inR(c, [flat(q.pts, true)])
-            )
-            .map(q => ({ x: pathOf(q), q }))
-            .filter(h => h.x && h.x.w < Math.max(b[2] - b[0], b[3] - b[1]) * 2.5);
+      // a deck is square to itself, whatever it is built over. So is anything with four square corners
+      hits =
+        o.only || ty(o.type).fill === 'boards' || isRect(o)
+          ? []
+          : D.items
+              .filter(
+                q =>
+                  q !== o &&
+                  q.k === 'area' &&
+                  !q.only &&
+                  q.type !== undefined &&
+                  !q.out === !o.out &&
+                  hardT(ty(q.type)) &&
+                  inR(c, [flat(q.pts, true)])
+              )
+              .map(q => ({ x: pathOf(q), q }))
+              .filter(h => h.x && h.x.w < Math.max(b[2] - b[0], b[3] - b[1]) * 2.5);
     if (hits.length) {
       const n = hits[hits.length - 1].x.S.reduce((m, k) => (dist(k.c, c) < dist(m.c, c) ? k : m)),
         u = V.sub(n.b, n.a);
@@ -17354,14 +17499,14 @@ function labels_(set, A) {
           add(
             o.id,
             o.k === 'area' ? reg(o) : lineSpot(o),
-            [(moveOf(o) ? 'Relocate ' : 'Remove ') + low(o), layText(ty(o.type))],
-            (moveOf(o) ? 'mv:' : o.k === 'area' ? 'x:' : 'rm:') + o.type
+            [(moveOf(o) ? 'Move ' : 'Remove ') + low(o), layText(ty(o.type))],
+            (moveOf(o) ? 'mv:' : 'rm:') + o.type
           )
         );
       const m = vis.filter(o => o.out === 1 && o.k === 'point');
       pts(
         m.filter(moveOf),
-        (o, n) => ['Relocate ' + low(o) + num(n)],
+        (o, n) => ['Move ' + low(o) + num(n)],
         o => 'mv:' + o.type
       );
       pts(
@@ -17373,20 +17518,12 @@ function labels_(set, A) {
         vis.filter(o => !o.in && !o.out && isPlant(o) && o.k === 'point'),
         (o, n) => ['Protect ' + low(o) + num(n)]
       );
-      const c = changes(1).filter(c => c.from === D.base);
-      if (c.length)
-        add('strip', sp(c[0].ps), ['Strip ' + ty(D.base).name.toLowerCase(), 'shaded areas'], 'x:' + D.base);
     }
     if (remOn(p_)) {
       vis
         .filter(o => o.out === 1 && o.pts && !moveOf(o))
         .forEach(o =>
-          add(
-            o.id,
-            o.k === 'area' ? reg(o) || mean(o) : lineSpot(o),
-            ['Remove ' + low(o)],
-            o.k === 'area' ? 'x:' + o.type : 'rm:' + o.type
-          )
+          add(o.id, o.k === 'area' ? reg(o) || mean(o) : lineSpot(o), ['Remove ' + low(o)], 'rm:' + o.type)
         );
       pts(
         vis.filter(o => o.out === 1 && o.k === 'point' && !moveOf(o)),
@@ -17968,7 +18105,13 @@ const boxOf = (l, A) => {
     };
   },
   curLabels = () =>
-    ds ? dLabels(byId(ds)) : onDetail() ? [] : pg(cs).labels && !inSite() ? labels(cs, D.scale) : [];
+    ds
+      ? dLabels(byId(ds))
+      : onDetail()
+        ? []
+        : pg(cs).labels && !inSite()
+          ? labels(cs, D.scale).filter(l => !labUnseen(l))
+          : [];
 const mean = o => {
   const b = bbox(flat(o.pts, true));
   return [(b[0] + b[2]) / 2, b[1] + (b[3] - b[1]) * 0.3];
@@ -18622,26 +18765,26 @@ function plan_(A, v) {
     P_ = pg(c),
     W_ = P_.when,
     p = phOf(c),
-    all = resolve(p),
+    all = resolve(p, true),
     D_ = W_ === 'remove',
     Pl = !P_.focus.includes('ground') && !lensHas(P_, 'ground'),
     tone = o =>
       D_ || (W_ === 'after' && (!o.in || (!P_.focus.includes(ty(o.type).plan) && ty(o.type).plan !== 'base')))
         ? GRAY
         : INK,
-    hid = r => (r.o ? hidden(r.o, v.hide) : false);
+    hid = r => (r.o ? unseen(r.o, v.hide) : false);
   if (!D_)
     real(p)
       .filter(
         o =>
           isFoot(o) &&
-          !hidden(o, v.hide) &&
+          !unseen(o, v.hide) &&
           !(W_ === 'after' && o.in && !P_.focus.includes('furnish') && !lensHas(P_, 'furnish'))
       )
       .forEach(o => out.push({ k: 'poly', R: [flat(o.pts, true)], fill: '#ececec' }));
   // loose stone and plants cross their own line a little, over the ground next to them. The line stays on top
   const spilt = [],
-    lines = real(p).filter(o => o.type !== undefined && holds(o) && !hidden(o, v.hide)),
+    lines = real(p).filter(o => o.type !== undefined && holds(o) && !unseen(o, v.hide)),
     solid = all.flatMap(r => {
       if (!r.ps.length || !r.o || hid(r)) return [];
       const t = ty(r.type),
@@ -18665,12 +18808,11 @@ function plan_(A, v) {
   out.push(...spilt);
   const MS_ = [],
     under = out.length;
+  // what was marked to come out, lightly hatched
   if (D_)
-    changes(1).forEach(x => {
-      const R_ = x.ps.map(frC);
-      out.push({ k: 'poly', R: R_, fill: x.from === D.base ? '#f1f1f1' : '#ffffff' });
-      if (x.from !== D.base && !x.lifted) hatch(out, R_, 'diagonal', A);
-    });
+    all
+      .filter(r => r.o && r.o.out === 1 && !r.band && !r.ring && r.ps.length && !hid(r) && !moveOf(r.o))
+      .forEach(r => hatch(out, r.ps.map(frC), 'diagonal', A));
   all
     .filter(r => r.o && !r.band && !hid(r) && !(D_ && r.o.out))
     .forEach(r =>
@@ -18680,7 +18822,7 @@ function plan_(A, v) {
       })
     );
   sites().forEach(x => out.push(path(x.pts, 'light', A, { closed: true, dash: LOOK.property.dash.map(d => d * A) })));
-  const st = real(p).filter(o => !hidden(o, v.hide));
+  const st = real(p).filter(o => !unseen(o, v.hide));
   if (!D_)
     st.filter(isFoot).forEach(o => {
       if (P_.when === 'after' && o.in && !P_.focus.includes('furnish') && !lensHas(P_, 'furnish')) return;
@@ -18725,13 +18867,15 @@ function plan_(A, v) {
   const gone = [];
   if (D_ || (P_.rem && W_ === 'after' && (!v.src || v.ins)))
     items()
-      .filter(o => o.out === 1 && !hidden(o, v.hide))
+      .filter(o => o.out === 1 && !unseen(o, v.hide))
       .forEach(o => {
         const m = moveOf(o);
+        // a heavy dashed line comes out, a thinner one goes somewhere else on site
+        const w = m ? 'medium' : 'heavy';
         out.push(
           o.pts
-            ? path(o.pts, 'medium', A, { closed: closed(o), dash: [0.09 * A, 0.05 * A] })
-            : circ([o.x, o.y], wide(o) * 6, 'medium', A, { dash: [0.05 * A, 0.03 * A] })
+            ? path(o.pts, w, A, { closed: closed(o), dash: [0.11 * A, 0.055 * A] })
+            : circ([o.x, o.y], wide(o) * 6, w, A, { dash: [0.07 * A, 0.04 * A] })
         );
         if (m) {
           gone.push(o);
@@ -18751,7 +18895,7 @@ function plan_(A, v) {
   });
   if (!v.src)
     D.items
-      .filter(o => o.type === undefined && !o.only && !hidden(o) && (o.set === c || o.set === 'all') && !insetOf(o))
+      .filter(o => o.type === undefined && !o.only && !unseen(o) && (o.set === c || o.set === 'all') && !insetOf(o))
       .forEach(o => itemPrims({ ...o, tr: rad(layOf(P_).turn) }, A, INK, out));
   return out;
 }
@@ -21121,8 +21265,8 @@ const tg = id =>
     if (k.startsWith('gr:')) return k.slice(3).toUpperCase();
     const [a, id] = [k.slice(0, k.indexOf(':')), k.slice(k.indexOf(':') + 1)];
     if (a === 'g') return tg(id);
-    const n = PLANTS.includes(ty(id).look) ? tagWords(ty(id).name).head.toUpperCase() : tg(id);
-    return (a === 'mv' ? 'MOVE ' : a === 'x' && !layersOf(ty(id).layers).length ? 'STRIP ' : 'REMOVE ') + n;
+    // what comes out is called what it is called on the plan
+    return (a === 'mv' ? 'MOVE ' : 'REMOVE ') + ty(id).name.toUpperCase();
   },
   sayTag = (o, k) => (k ? rowTag(k) : tg(o.type)) + ' ' + (o.ks || '').toUpperCase();
 function setTag(t, v) {
@@ -21393,10 +21537,7 @@ function colRows(s) {
               : [desc, nt && !low(r.name).includes(low(nt)) ? nt : ''].filter(Boolean).map(x => [x, '']);
           const res = [
             {
-              tag:
-                s.when !== 'remove' && (r.key === 'dig' || (r.key.startsWith('x:') && !r.ids.length))
-                  ? ''
-                  : rowTag(r.key),
+              tag: r.key === 'dig' ? '' : rowTag(r.key),
               name: r.name,
               q: qt(r) + (t && sees(s, r.key, r.ids) === 1 ? ' total' : ''),
               lines: PR.map(p => p[0]),
@@ -22612,7 +22753,7 @@ function onSheet(s, put_) {
     if (s.labels && !site)
       put_(
         'labels',
-        labels(s.id, A).flatMap(l => labelPrims(l, A)),
+        labels(s.id, A).flatMap(l => (labUnseen(l) ? [] : labelPrims(l, A))),
         g.u,
         g.k,
         g.box,
@@ -22702,7 +22843,7 @@ function paintAll() {
   $('#stat').innerHTML = WIRE ? h + wireKey() : h;
   over();
 }
-const one = () => (sel.size === 1 ? picked()[0] : null);
+const one = () => (sel.size === 1 ? picked()[0] || null : null);
 function handles(o) {
   if (!o || isF(o) || !o.pts || o.id < 0) return [];
   const h = o.pts.map((p, i) => ({ k: 'v', i, p: xy(p) }));
@@ -22968,7 +23109,7 @@ const pbox = (a, b) => corners(bbox([AS.R(a), AS.R(b)])).map(AS.I),
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches,
   room = () => {
     const r = cv.getBoundingClientRect();
-    return { width: r.width, height: Math.max(120, r.height - 76) };
+    return { width: r.width, height: Math.max(120, r.height - (ONTOP() ? 44 : 76)) };
   };
 
 const fly = (z, o) => {
@@ -23267,7 +23408,7 @@ function fitTo(b) {
     h0 = b[3] - b[1],
     ph_ = phone(),
     t = BAR + 12,
-    H = r.height - t - (COARSE ? 100 : 48),
+    H = r.height - t - (COARSE ? 100 : ONTOP() ? 14 : 48),
     E0 = ph_ ? 8 : REFV ? NW + 16 : 12,
     LI = LPIN() ? 0 : LIN() * D.scale;
   let k = Math.min((r.width - E0 - (ph_ ? 8 : REFV ? 16 : 236)) / (w0 + LI), H / h0) || 0.3;
@@ -23375,7 +23516,7 @@ const WCOL = [
     '#2f8f55',
     '#9a4a6a'
   ],
-  wireObs = s => inPar(scope(s), () => real()).filter(o => !hidden(o) && onPage(o) && o.type !== undefined);
+  wireObs = s => inPar(scope(s), () => real()).filter(o => !unseen(o) && onPage(o) && o.type !== undefined);
 const wireCol = id => {
   const m = cached('wcol', () => {
       const m = new Map();
@@ -23802,7 +23943,7 @@ const rowsOut = () =>
           r.k === 'row' &&
           !r.sub &&
           r.hit &&
-          (r.hit.k === 'type' || r.hit.tid || (r.hit.k === 'row' && /^(rm|x|mv):/.test(r.hit.id)))
+          (r.hit.k === 'type' || r.hit.tid || (r.hit.k === 'row' && /^(rm|mv):/.test(r.hit.id)))
       ),
       seen = new Set(),
       N = Math.max(...G.rows.map(r => r.c), 0),
@@ -23861,56 +24002,6 @@ const rowsOut = () =>
       .filter(Boolean);
   });
 const rowFor = o => (o && o.type !== undefined && !isF(o) ? rowsOut().find(q => q.ids.includes(o.id)) || null : null);
-/* to stay, to go, or new: said beside the row, and the sheets follow */
-const SAY_ = { stay: 'To remain', remove: 'Remove', relocate: 'Move on site', new: 'New', moved: 'Moved here' },
-  sayS = l => {
-    const n = {};
-    l.forEach(o => {
-      const s = stat(o);
-      n[s] = (n[s] || 0) + 1;
-    });
-    const k = Object.keys(n);
-    return k.length === 1 ? SAY_[k[0]] : k.map(x => n[x] + ' ' + SAY_[x].toLowerCase()).join(', ');
-  };
-function setState(l, v) {
-  if (v === 'relocate') {
-    sel = new Set(l.map(o => o.id));
-    lk = null;
-    return status('relocate');
-  }
-  commit(() =>
-    l.forEach(o => {
-      D.items = D.items.filter(x => x.from !== o.id);
-      delete o.out;
-      delete o.from;
-      o.in = v === 'new' ? 1 : 0;
-      if (v === 'remove') o.out = 1;
-    })
-  );
-  sel.clear();
-  over();
-  panel();
-  const w = l.length > 1 ? 'They\u2019re' : 'It\u2019s';
-  say(v === 'remove' ? w + ' to remove.' : v === 'stay' ? w + ' to remain.' : w + ' new.');
-}
-function stateE(l) {
-  const k = [...new Set(l.map(stat))],
-    one_ = k.length === 1 && k[0] !== 'moved' ? k[0] : '',
-    s = E('select', {
-      className: 'st' + (k.some(x => x === 'remove' || x === 'relocate') ? ' go' : ''),
-      ariaLabel: 'What happens to it'
-    });
-  if (!one_) s.append(new Option(sayS(l), ''));
-  ['stay', 'relocate', 'remove', 'new'].forEach(x => s.append(new Option(SAY_[x], x)));
-  s.value = one_;
-  s.onclick = e => e.stopPropagation();
-  s.onchange = () => {
-    const v = s.value;
-    s.blur();
-    if (v) setState(l, v);
-  };
-  return s;
-}
 /* what's left to fix, said beside the thing it's about */
 /* a detail is offered, never demanded: plenty of things only need their words */
 const cks = () =>
@@ -24030,9 +24121,6 @@ function deskBar() {
       D.name,
       p.id,
       p.title,
-      p.paper,
-      D.tb.paper,
-      p.when,
       n,
       Math.round(cost),
       things,
@@ -24045,41 +24133,11 @@ function deskBar() {
     ]);
   if (sg === barSig) return;
   barSig = sg;
-  const paperPick = p => {
-      const s = E('select', { ariaLabel: 'Paper', className: 'm' }),
-        now = p.paper || D.tb.paper,
-        G = (n, k) => {
-          const g = E('optgroup', { label: n });
-          paperList().forEach(([v, t]) => {
-            const o = new Option(t, k + v);
-            g.append(o);
-          });
-          s.append(g);
-        };
-      G('This sheet', '1');
-      G('Every sheet', '*');
-      s.value = '1' + now;
-      s.onchange = () => {
-        const v = s.value;
-        s.blur();
-        if (v[0] === '1') return setPaper(p, v.slice(1));
-        const w = v.slice(1);
-        commit(() =>
-          onPaperOf(sheets(), () => {
-            D.tb.paper = w;
-            sheets().forEach(q => delete q.paper);
-          })
-        );
-        jump(ap);
-        say(PNAME[w] + ' on all sheets.');
-      };
-      return s;
-    },
-    pl = (l, v, f, n) => {
-      const s = pickList(l, v, f, n);
-      s.classList.add('m');
-      return s;
-    };
+  const pl = (l, v, f, n) => {
+    const s = pickList(l, v, f, n);
+    s.classList.add('m');
+    return s;
+  };
   barE.replaceChildren(
     top_('Projects', () => home(true), 'pj'),
     phone()
@@ -24096,27 +24154,11 @@ function deskBar() {
           'Sheet'
         )
       : '',
-    ...(phone()
-      ? []
-      : REFV
-        ? [E('span', { className: 'm refsay', textContent: 'Reference only' })]
-        : [
-            paperPick(p),
-            ...(p.kind === 'plan'
-              ? [
-                  pl(
-                    Object.entries(WHEN),
-                    p.when,
-                    v => {
-                      document.activeElement.blur();
-                      commit(() => (p.when = v));
-                    },
-                    'Phase'
-                  )
-                ]
-              : [])
-          ]),
+    ...(!phone() && REFV ? [E('span', { className: 'm refsay', textContent: 'Reference only' })] : []),
     E('i'),
+    ...(COARSE || phone()
+      ? []
+      : [top_('Type a command', () => bar.focus(), 'cmd'), top_('?', toggleShortcuts, 'cmd')]),
     ...(COARSE
       ? [
           Object.assign(
@@ -24131,7 +24173,7 @@ function deskBar() {
       () => (tabE.hidden ? showTable() : hideTable()),
       'tot' + (tabE.hidden ? '' : ' on')
     ),
-    top_(n ? n + (n > 1 ? ' issues' : ' issue') : 'No issues', nextCheck, 'ck' + (n ? ' q' : '')),
+    ...(n ? [top_(n + (n > 1 ? ' issues' : ' issue'), nextCheck, 'ck q')] : []),
     top_('Print', () => openPrint(!printing), 'pr')
   );
 }
@@ -24428,6 +24470,16 @@ const isPL = t => !!t && PLANTS.includes(t.look),
   cash = n => '$' + (n % 1 ? (+n).toFixed(2) : (+n).toLocaleString()),
   its = q => q.ids.map(byId).filter(Boolean);
 let MB = true;
+// a finish or a size every one of them was given by itself is what the row says
+const shareO = (q, k) => {
+    const l = its(q).map(o => o[k] || '');
+    return l.length && l.every(v => v === l[0]) ? l[0] : '';
+  },
+  patternBy = v => {
+    const l = Object.keys(FILLS),
+      s = v.trim().toLowerCase();
+    return l.find(k => FILLS[k].toLowerCase() === s) || l.find(k => FILLS[k].toLowerCase().startsWith(s));
+  };
 const COLS = () => [
   {
     k: 'name',
@@ -24466,9 +24518,54 @@ const COLS = () => [
     k: 'finish',
     h: 'Finish',
     on: q => canF(q.t) && !isPL(q.t) && !q.demo,
-    get: q => finsOf(q.t)[0].n || '',
-    put: (q, v) => setFin(q.t, 0, v),
+    get: q => shareO(q, 'fin') || finsOf(q.t)[0].n || '',
+    put: (q, v) => {
+      // one finish for all of them, whatever each was given before
+      its(q).forEach(o => delete o.fin);
+      const l = finsOf(q.t),
+        i = l.findIndex(x => sameF(x.n, v.trim().replace(/\s+finish$/i, '')));
+      if (i < 1) return setFin(q.t, 0, v);
+      // it was one of the others: the two change places
+      putFins(q.t, [l[i], ...l.filter((_, j) => j !== i)]);
+    },
     list: q => sugF(q.t)
+  },
+  {
+    k: 'pattern',
+    h: 'Pattern',
+    np: 1,
+    on: q =>
+      !!q.t &&
+      !q.demo &&
+      (isPL(q.t)
+        ? !isEX(q.t)
+        : q.t.plan !== 'base' && (q.t.kind === 'area' || (q.t.kind === 'line' && q.t.width_ft > 0))) &&
+      q.t.look !== 'building',
+    get: q => (isPL(q.t) ? cap1(q.t.look) : FILLS[patternOf(q.t)] || ''),
+    put: (q, v) => {
+      if (isPL(q.t)) {
+        const l = PLANTS.find(k => k.startsWith(v.toLowerCase()));
+        return l && v ? (q.t.look = l) : say('Choose one of the list: ' + PLANTS.join(', ') + '.');
+      }
+      const f = v ? patternBy(v) : 'none';
+      f ? setPattern(q.t, f) : say('No pattern called ' + v + '.');
+    },
+    list: q =>
+      isPL(q.t)
+        ? PLANTS.map(cap1)
+        : patternList().flatMap(l => (Array.isArray(l[1]) ? l.slice(1).map(x => x[1]) : [l[1]]))
+  },
+  {
+    k: 'piece',
+    h: 'Piece size',
+    np: 1,
+    on: q => !!q.t && !q.demo && isJ(q.t),
+    get: q => shareO(q, 'pc') || sayJ(jSize(q.t), q.t.fill),
+    put: (q, v) => {
+      its(q).forEach(o => delete o.pc);
+      const l = sizeJ(v, q.t.fill);
+      q.t.piece = l ? sayJ(l, q.t.fill) : '';
+    }
   },
   {
     k: 'size',
@@ -24529,10 +24626,10 @@ const COLS = () => [
     k: 'width',
     h: 'Width',
     n: 1,
-    on: q =>
-      !!q.t && !q.demo && q.t.plan !== 'base' && (q.t.kind === 'point' || (q.t.kind === 'line' && !thin_(q.t))),
-    get: q => (isEX(q.t) ? ftS(its(q)[0] && wide(its(q)[0])) : ftS(q.t.width_ft)),
+    on: q => !!q.t && !q.demo && q.t.plan !== 'base' && (q.t.kind === 'point' || q.t.kind === 'line'),
+    get: q => (thin_(q.t) ? inch(thickOf(q.t)) : isEX(q.t) ? ftS(its(q)[0] && wide(its(q)[0])) : ftS(q.t.width_ft)),
     put: (q, v) => {
+      if (thin_(q.t)) return (q.t.thick_in = Math.max(0, inches(v) || 0));
       const n = toFt(v);
       if (isEX(q.t)) return its(q).forEach(o => (o.w = Math.max(1, n)));
       tieN(q.t, () => (q.t.width_ft = n));
@@ -24542,9 +24639,17 @@ const COLS = () => [
     k: 'height',
     h: 'Height',
     n: 1,
-    on: q => !!q.t && !q.demo && q.t.kind !== 'area' && q.t.plan !== 'base',
-    get: q => ftS(q.t.height_ft),
-    put: (q, v) => tieN(q.t, () => (q.t.height_ft = toFt(v)))
+    // a deck or a bed has a height once it casts a shadow, each its own
+    on: q => !!q.t && !q.demo && q.t.plan !== 'base' && (q.t.kind !== 'area' || its(q).some(o => o.shade || o.h > 0)),
+    get: q => {
+      if (q.t.kind !== 'area') return ftS(q.t.height_ft);
+      const l = its(q).map(shadeH);
+      return l.every(h => h === l[0]) ? ftS(l[0]) : 'Mixed';
+    },
+    put: (q, v) => {
+      if (q.t.kind !== 'area') return tieN(q.t, () => (q.t.height_ft = toFt(v)));
+      if (toFt(v)) its(q).forEach(o => (o.h = toFt(v)));
+    }
   },
   {
     k: 'spacing',
@@ -24553,6 +24658,39 @@ const COLS = () => [
     on: q => !!q.t && !q.demo && ((isPL(q.t) && !isEX(q.t)) || q.t.look === 'fence'),
     get: q => ftS(q.t.spacing_ft),
     put: (q, v) => (q.t.spacing_ft = toFt(v))
+  },
+  {
+    k: 'gap',
+    h: 'Mulch gap',
+    n: 1,
+    np: 1,
+    full: 1,
+    on: q => isPL(q.t) && !isEX(q.t) && q.t.mulch_ring_ft > 0,
+    get: q => (q.t.clear_in ? inch(q.t.clear_in) : ''),
+    put: (q, v) => (q.t.clear_in = Math.max(0, inches(v) || 0))
+  },
+  {
+    k: 'tone',
+    h: 'Tone',
+    np: 1,
+    full: 1,
+    on: q => !!q.t && !q.demo && toned(q.t) && !hatched(q.t),
+    get: q => TONE_NAMES[toneN(q.t)],
+    put: (q, v) => {
+      const i = TONE_NAMES.findIndex(n => n.toLowerCase() === v.toLowerCase());
+      if (i >= 0) q.t.tone = i === usualTone(q.t) ? '' : String(i);
+    },
+    list: () => TONE_NAMES
+  },
+  {
+    k: 'count',
+    h: 'In the bid',
+    np: 1,
+    full: 1,
+    on: q => !!q.t && !q.demo && q.t.look === 'footprint',
+    get: q => (counts(q.t) ? 'Yes' : 'No'),
+    put: (q, v) => (q.t.count = /^y/i.test(v) ? 'yes' : ''),
+    list: () => ['Yes', 'No']
   },
   ...(D.cols || []).map(c => ({
     k: 'c:' + c,
@@ -24629,9 +24767,11 @@ const printsC = (c, L) => {
       x =
         c.k === 'name'
           ? null
-          : boxE(on, (on ? 'Prints on the sheet: ' : 'Does not print: ') + c.h, v =>
-              commit(() => (D.prt = { ...D.prt, [c.k]: v ? 1 : 0 }))
-            );
+          : c.np
+            ? null
+            : boxE(on, (on ? 'Prints on the sheet: ' : 'Does not print: ') + c.h, v =>
+                commit(() => (D.prt = { ...D.prt, [c.k]: v ? 1 : 0 }))
+              );
     return x ? [x, c.h] : [c.h];
   };
 /* a cell is typed in where it is. Tab goes along the row */
@@ -24793,12 +24933,6 @@ const cellE = (q, c, host, miss) => {
   b.dataset.i = q.ids[0] ?? '';
   return b;
 };
-const statC = q => {
-  const l = its(q);
-  if (!l.length) return E('div', { className: 'oc' });
-  const d = E('div', { className: 'oc sel_' }, stateE(l));
-  return d;
-};
 /* beside the sheet, and fixed to it: laid out in inches of paper, so it moves and scales with the page like the rest of the drawing */
 const UO = 200,
   otE = E('div', { id: 'ot' }),
@@ -24811,10 +24945,11 @@ let OT = { sig: '', C: [], els: [] },
   HK = '';
 const WCOL_ = {
     name: 1.4,
-    status: 1.1,
     botanical: 2.05,
     material: 2.05,
     finish: 0.95,
+    pattern: 1.15,
+    piece: 0.8,
     size: 1.15,
     root: 1,
     price: 0.76,
@@ -24834,7 +24969,6 @@ const colsOn = p => {
     pl = f.includes('plant'),
     mt = f.some(k => k !== 'plant'),
     all = COLS(),
-    st = { k: 'status', h: 'Status', st: 1, on: () => true, get: q => sayS(its(q)) },
     no =
       p.when === 'remove'
         ? null
@@ -24843,11 +24977,9 @@ const colsOn = p => {
           : !pl
             ? ['botanical', 'size', 'root']
             : !mt
-              ? ['material', 'finish']
+              ? ['material', 'finish', 'piece']
               : [];
-  const C = no ? all.filter(c => !no.includes(c.k)) : all.filter(c => /^(name|note)$/.test(c.k));
-  if (p.when !== 'after') C.splice(1, 0, st);
-  return C;
+  return no ? all.filter(c => !c.full && !no.includes(c.k)) : all.filter(c => /^(name|note)$/.test(c.k));
 };
 const rowAt = (q, b) =>
     q.find(
@@ -24889,13 +25021,18 @@ function otable(r, pb) {
   const C = colsOn(p),
     Y = R.map((q, j) => (flush ? (q.y0 - p.y) / A : top + 0.05 + j * 0.215)),
     H = R.map((q, j) => (flush ? (q.y1 - q.y0) / A : 0.215)),
+    // everything that was there before, in one go
+    old_ = p.when === 'after' && inPar(scope(p), () => real(1)).some(o => !o.in && o.type !== undefined),
     sig = JSON.stringify([
       p.id,
-      C.map(c => [c.k, c.st ? 1 : printsC(c, R), ...R.map(q => (c.on(q) ? c.get(q) : 0))]),
+      C.map(c => [c.k, printsC(c, R), ...R.map(q => (c.on(q) ? c.get(q) : 0))]),
       MS,
       Y,
       H,
       R.map(q => q.k),
+      D.eye,
+      D.lock,
+      old_,
       !!COARSE
     ]);
   if (sig !== OT.sig && !dragging_) {
@@ -24923,8 +25060,8 @@ function otable(r, pb) {
     const hd = E(
       'div',
       { className: 'or oh', style: `top:${(top - 0.17) * UO}px` },
-      ...C.map((c, i) =>
-        put(E('div', { className: 'oc hh' + (c.n ? ' n' : '') }, ...(c.st ? [c.h] : headC(c, R))), i)
+      ...(R.length ? C : []).map((c, i) =>
+        put(E('div', { className: 'oc hh' + (c.n ? ' n' : '') }, ...headC(c, R)), i)
       )
     );
     OT.els = R.map((q, j) => {
@@ -24934,18 +25071,16 @@ function otable(r, pb) {
           { className: 'or', style: `top:${(flush ? (q.by - p.y) / A - 0.104 : Y[j] + 0.04) * UO}px` },
           ...C.map((c, i) =>
             put(
-              c.st
-                ? statC(q)
-                : cellE(
-                    q,
-                    c,
-                    otE,
-                    c.need &&
-                      !c.get(q) &&
-                      MS[j].includes(
-                        { botanical: 'botanical', size: 'planting size', root: 'root type' }[c.k] || '\u0000'
-                      )
-                  ),
+              cellE(
+                q,
+                c,
+                otE,
+                c.need &&
+                  !c.get(q) &&
+                  MS[j].includes(
+                    { botanical: 'botanical', size: 'planting size', root: 'root type' }[c.k] || '\u0000'
+                  )
+              ),
               i,
               j,
               n
@@ -24965,13 +25100,30 @@ function otable(r, pb) {
         }
       };
       e.onclick = () => pickRow(q);
+      const keys = rowKeys(q);
+      if (keys.some(k => (D.eye || []).includes(k))) e.classList.add('dim');
+      e.append(eyeBtns(keys, c0(q)));
       return e;
     });
-    otB.replaceChildren(hd, ...OT.els);
+    const last = R.length ? Y[R.length - 1] + H[R.length - 1] : top;
+    otB.replaceChildren(
+      hd,
+      ...OT.els,
+      ...(old_
+        ? [
+            E(
+              'div',
+              { className: 'or ox', style: `top:${(last + 0.14) * UO}px` },
+              E('div', { className: 'oc', textContent: 'Everything existing' }),
+              eyeBtns(['*'], 'Everything existing')
+            )
+          ]
+        : [])
+    );
   }
   MB = true;
   const k = A * Z,
-    x0 = pb[2] + 0.2 * k,
+    x0 = pb[2] + 0.56 * k,
     Xr = x0 + (OT.w - GO) * k;
   otE.hidden = false;
   otB.style.transform = `translate(${x0}px,${pb[1]}px) scale(${k / UO})`;
@@ -24995,10 +25147,16 @@ function otable(r, pb) {
   });
   return s + ln(pb[1] + (top + 0.005) * k, 0.75);
 }
+const c0 = q => String(q.t.name),
+  // what the eye and the lock of a row act on
+  rowKeys = q => {
+    const l = [...new Set(its(q).map(eyeKey))];
+    return l.length ? l : [q.id];
+  };
 const pickRow = q => {
   lk = null;
   const h = new Set(here().map(o => o.id));
-  sel = new Set(q.ids.filter(i => h.has(i)));
+  sel = new Set(q.ids.filter(i => h.has(i) && !held_(byId(i))));
   RK = sel.size ? '' : q.k;
   over();
   panel();
@@ -25048,7 +25206,7 @@ cv.addEventListener(
       z0 = Z,
       o0 = [...off],
       b = sBox(page()),
-      k = Math.min((r.width - LW_() - 24) / (OT.w + 0.35), 15 / (S2 * 1.35)),
+      k = Math.min((r.width - LW_() - 24) / (OT.w + 0.71), 15 / (S2 * 1.35)),
       z = k / D.scale;
     if (Math.abs(Z / z - 1) < 0.03) return jump(ap);
     Z = z;
@@ -25264,8 +25422,32 @@ function under() {
 function sheetFacts() {
   const x = page(),
     rows = x.kind === 'plan' ? planSettings(x) : [];
+  rows.unshift(lineS('Paper', paperPick(x)));
   rows.push(...sheetActs(x));
   return { add: addMenu(x), rows };
+}
+// the size of this sheet, or of all of them
+function paperPick(p) {
+  const s = E('select'),
+    group = (label, k) => s.append(E('optgroup', { label }, ...paperList().map(([v, t]) => new Option(t, k + v))));
+  group('This sheet', '1');
+  group('Every sheet', '*');
+  s.value = '1' + (p.paper || D.tb.paper);
+  s.onchange = () => {
+    const v = s.value.slice(1),
+      one_ = s.value[0] === '1';
+    s.blur();
+    if (one_) return setPaper(p, v);
+    commit(() =>
+      onPaperOf(sheets(), () => {
+        D.tb.paper = v;
+        sheets().forEach(q => delete q.paper);
+      })
+    );
+    jump(ap);
+    say(PNAME[v] + ' on all sheets.');
+  };
+  return s;
 }
 function planSettings(x) {
   const l = layOf(x),
@@ -25498,7 +25680,7 @@ function addMenu(x) {
   return s;
 }
 
-// The bottom bar when nothing is selected
+// What can be drawn, when nothing is selected
 const idleE = E('div', { id: 'idle_' });
 stE.append(idleE);
 let idSig = '';
@@ -25523,9 +25705,7 @@ function idleBar() {
               seat();
             })
           ]
-        : []),
-      E('i'),
-      ...(COARSE ? [] : [E('span', { textContent: 'Type a command' }), w('?', toggleShortcuts)])
+        : [])
     );
   }
 }
@@ -25851,7 +26031,23 @@ function optsSize() {
   at ? at.after(l) : b.append(l);
 }
 
-// The bottom bar for what is selected: its settings, then what can be done with it
+// The bar for what is selected: the shape it has. What it is made of, costs and is called is in the table beside the sheet
+// every setting and action, whether or not the bar shows it. Commands find theirs here
+let ALLK = false;
+const slim = () => !ALLK && !phone() && !ds && !onDetail(),
+  // a finger has no keyboard, so there the actions stay in the bar
+  thumbs = () => ALLK || COARSE || phone(),
+  barAct = (name, else_) => {
+    ALLK = true;
+    const k = barKit();
+    try {
+      fillBar(k);
+    } finally {
+      ALLK = false;
+    }
+    const a = k.acts.find(e => e.textContent === name);
+    a ? a.onclick() : say(else_ || 'Nothing selected for that.');
+  };
 const runCmd = (n, a = '') => CM.find(c => c.n === n).run(a),
   // the thing a selected label belongs to
   labelOwner = () => {
@@ -25902,9 +26098,8 @@ function barKit() {
       )
   };
 }
-function selectionBar(b) {
-  const k = barKit(),
-    l = lk ? [] : picked();
+function fillBar(k) {
+  const l = lk ? [] : picked();
   if (ptOn()) pointBar(k);
   else if (edOn()) edgeBar(k);
   else if (lk) k.act(D.hl ? 'Delete label' : 'Hide label', hideLab);
@@ -25912,6 +26107,11 @@ function selectionBar(b) {
   else if (l.length === 1 && l[0].t) frameBar(k, l[0]);
   else if (l.length === 1 && l[0].k === 'site') siteBar(k, l[0]);
   else thingsBar(k, l);
+}
+function selectionBar(b) {
+  const k = barKit(),
+    l = lk ? [] : picked();
+  fillBar(k);
   b.replaceChildren(
     E('b', { textContent: barTitle(l) }),
     ...k.fields,
@@ -26185,32 +26385,36 @@ function siteBar(k, x) {
       t => t.kind === 'area' && t.plan !== 'detail'
     )
   );
-  const e = segs(x.pts, true),
-    square =
-      x.pts.length === 4 && e.every((s, i) => !s.k && Math.abs(V.dot(tan(s, 0), tan(e[(i + 1) % 4], 0))) < 0.01);
-  if (square) {
-    const size = [slen(e[0]), slen(e[1])],
-      u = AS.R(V.sub(e[0].b, e[0].a)),
-      upright = Math.abs(u[1]) > Math.abs(u[0]);
-    size.forEach((d, i) =>
-      k.text(upright === !i ? 'Length' : 'Width', fmt(d), v => {
-        const n = parseLen(v);
-        if (!(n > 12)) return;
-        commit(() => {
-          const [w, h] = i ? [size[0], n] : [n, size[1]],
-            a = tan(e[0], 0),
-            b = tan(e[1], 0),
-            p = e[0].a;
-          x.pts = [p, V.add(p, a, w), V.add(V.add(p, a, w), b, h), V.add(p, b, h)];
-        });
-      })
-    );
-  }
+  boxFields(k, x, 12);
   k.act('Bend edges', () => runCmd('Bend'), { on: bend });
   if (D.sites.length < 2) return;
   k.act('Move', () => runCmd('Move'));
   k.act('Rotate', () => runCmd('Rotate'));
   k.act('Delete site', () => commit(() => dropSite(x)));
+}
+// how wide and how long a box is, whichever way it is turned. The corner it was started from stays where it is
+function boxFields(k, x, least = 1) {
+  const e = segs(x.pts, true);
+  if (x.pts.length !== 4 || !e.every((s, i) => !s.k && Math.abs(V.dot(tan(s, 0), tan(e[(i + 1) % 4], 0))) < 0.01))
+    return false;
+  const size = [slen(e[0]), slen(e[1])],
+    u = AS.R(V.sub(e[0].b, e[0].a)),
+    upright = Math.abs(u[1]) > Math.abs(u[0]);
+  // across the sheet first
+  (upright ? [1, 0] : [0, 1]).forEach((i, n) =>
+    k.text(n ? 'Length' : 'Width', fmt(size[i]), v => {
+      const d = parseLen(v);
+      if (!(d >= least)) return say("Type a size, like 12'6.");
+      commit(() => {
+        const [w, h] = i ? [size[0], d] : [d, size[1]],
+          a = tan(e[0], 0),
+          b = tan(e[1], 0),
+          p = xy(e[0].a);
+        x.pts = [p, V.add(p, a, w), V.add(V.add(p, a, w), b, h), V.add(p, b, h)];
+      });
+    })
+  );
+  return true;
 }
 // a site goes with everything on it and every sheet that shows only it
 function dropSite(x) {
@@ -26234,7 +26438,6 @@ function thingsBar(k, l) {
     it = l.filter(o => !o.t && o.k !== 'site'),
     typed = it.filter(o => o.type !== undefined),
     demo = rowFor(x)?.demo && typed.every(o => o.type === x.type);
-  if (typed.length === l.length && !ds && !isG(x)) k.fields.push(statusField(l));
   joinActs(k, it.length === l.length ? it : []);
   if (!demo) {
     if (one_ && x.k === 'dim') dimBar(k, x);
@@ -26243,21 +26446,18 @@ function thingsBar(k, l) {
   }
   changeActs(k, l, it, demo);
 }
-const statusField = l => E('label', { className: 'fb' }, E('span', { textContent: 'Status' }), stateE(l));
 function joinActs(k, l) {
-  if (!l.length || l.some(o => !o.pts || isG(o))) return;
+  if (!thumbs() || !l.length || l.some(o => !o.pts || isG(o))) return;
   k.act('Join', () => runCmd('Join'), { key: 'J' });
   if (l.length === 1) k.act('Split', () => runCmd('Split'), { key: 'SP' });
   else if (l.every(o => o.k === 'area')) k.act('Subtract', () => runCmd('Subtract'), { key: 'SU' });
 }
 function changeActs(k, l, it, demo) {
+  if (!thumbs()) return;
   const go = (t, a) =>
     k.act(t, () => runCmd(t, a), { title: phone() ? '' : CM.find(c => c.n === t).a.toUpperCase() });
   if (!demo && l.length > 1 && it.length === l.length && !l.every(o => o.type !== undefined && o.type === l[0].type))
     k.act('Make a block', makeBlock);
-  // Move corrects where it was drawn; this one says it goes somewhere else in the new job
-  if (!ds && it.length && it.length === l.length && l.every(o => !o.in && !isG(o) && !o.only))
-    k.act(SAY_.relocate, () => startRelocate(l), { title: phone() ? '' : 'RL' });
   go('Move');
   go('Copy');
   if (!demo) {
@@ -26311,8 +26511,70 @@ function textBar(k, x) {
     v => commit(() => (x.size = v))
   );
 }
+/* the shape of what is selected, and nothing else */
+function shapeBar(k, l, typed) {
+  const [x] = typed,
+    one_ = l.length === 1,
+    same = typed.every(o => o.type === x.type),
+    all = (key, v) => commit(() => typed.forEach(o => (o[key] = v)));
+  if (one_ && isBlock(x)) blockBar(k, x, ty(x.type));
+  if (same && typed.every(isET)) k.feet('Canopy', wide(x), v => all('w', Math.max(1, v)));
+  if (one_ && x.k === 'point' && isPlant(x) && !isET(x)) {
+    k.feet('Diameter', wide(x), v => all('w', Math.max(1, v)));
+    if (!oldTree(x)) k.feet('Mulch ring', ringOf(x), v => all('ring', v));
+  }
+  if (typed.every(o => o.k === 'line' && ty(o.type).width_ft))
+    k.text('Width', fmt(wide(x) * 12), v => {
+      const n = parseLen(v);
+      if (n > 0) all('w', r2(n / 12));
+    });
+  if (!one_ || !x.pts) return;
+  if (x.k === 'area' && !boxFields(k, x) && isDisc(x))
+    k.text('Diameter', fmt(2 * arc(segs(x.pts, true)[0]).r), v => {
+      const n = parseLen(v),
+        { c, r } = arc(segs(x.pts, true)[0]);
+      if (n >= 1) commit(() => (x.pts = x.pts.map(p => [...V.add(c, V.sub(xy(p), c), n / 2 / r), p[2]])));
+    });
+  if (x.k === 'line' && !x.closed && x.pts.length === 2 && !x.pts[0][2])
+    k.text('Length', fmt(dist(...x.pts.map(xy))), v => {
+      const n = parseLen(v),
+        [a, b] = x.pts.map(xy);
+      if (n >= 1) commit(() => (x.pts = [a, V.add(a, V.sub(b, a), n / dist(a, b))]));
+    });
+  turnField(k, x);
+  if (x.edging) k.box('Edging', x.edging, v => commit(() => (x.edging = v)));
+  // one panel or one band of a finish is a part of the drawing. The finish of the whole is in the table
+  if (panNow()) finUI(k, typed);
+  if (showG(page()) && x.in && !isFoot(x)) {
+    if (x.k === 'area') heightFields(k, x);
+    drainFields(k, x);
+  }
+}
+const isDisc = o => {
+  const l = segs(o.pts, true);
+  if (!l.every(s => s.k)) return false;
+  const a = l.map(arc);
+  return a.every(q => dist(q.c, a[0].c) < 0.1 && Math.abs(q.r - a[0].r) < 0.1);
+};
+// which way boards, pavers and lines run: 0 is along the long side, 90 is across
+function turnField(k, x) {
+  const t = ty(x.type);
+  if (x.k !== 'area' || !(isJ(t) || t.fill === 'across') || ['flag', 'rock'].includes(t.fill)) return;
+  // joints that follow the shape have no angle of their own
+  if (t.fill === 'joints' && !x.jt && crossings(flat(x.pts, true).map(xy))) return;
+  k.text({ boards: 'Board angle', joints: 'Joint angle' }[t.fill] || 'Pattern angle', r1(turnO(x)) + '\u00b0', v => {
+    const n = v.trim() ? parseFloat(v) : 0;
+    if (!isFinite(n)) return say('Type an angle: 0 is along the long side, 90 is across.');
+    commit(() => {
+      const a = r2(((n % 180) + 180) % 180);
+      if (a) x.jt = a === 1 ? 1.01 : a;
+      else delete x.jt;
+    });
+  });
+}
 /* things made of a material */
 function typedBar(k, l, typed) {
+  if (slim() && !isG(typed[0])) return shapeBar(k, l, typed);
   const [x] = typed,
     t = ty(x.type),
     one_ = l.length === 1,
@@ -26373,8 +26635,8 @@ const materialField = (k, l, same) =>
     )
   );
 // a hidden label can come back from the thing it named
-function hiddenLabelAct(k, l) {
-  const h = hidOn(page()).filter(q =>
+const hiddenLabs = l =>
+  hidOn(page()).filter(q =>
     l.some(
       o =>
         o.id === q.id ||
@@ -26382,6 +26644,8 @@ function hiddenLabelAct(k, l) {
         (!q.tag && o.k === 'point' && (byId(q.id) || {}).k === 'point' && byId(q.id).type === o.type)
     )
   );
+function hiddenLabelAct(k, l) {
+  const h = hiddenLabs(l);
   if (h.length) k.act(h.length > 1 ? 'Show its labels' : 'Show its label', () => showLabs(h));
 }
 function labelFields(k, x, typed, all) {
@@ -26426,6 +26690,7 @@ function blockBar(k, x, t) {
   k.act('Break apart', breakApart);
 }
 function areaBar(k, x, t) {
+  if (!ds) boxFields(k, x);
   const o = ds
       ? matsOf(byId(ds)).filter(o => o.id > 0)
       : pieces(ph)
@@ -26435,12 +26700,7 @@ function areaBar(k, x, t) {
     touches = y => op('ctIntersection', [toC(flat(x.pts, true))], [toC(flat(y.pts, true))]).length,
     above = o.slice(i + 1).find(touches),
     below = o.slice(0, Math.max(0, i)).reverse().find(touches),
-    host = !ds && hostOf(x),
-    flag = (key, v) =>
-      commit(() => {
-        if (v) x[key] = 1;
-        else delete x[key];
-      });
+    host = !ds && hostOf(x);
   if (above)
     k.act('Bring above', () => commit(() => (x.key = rank(above) + 0.01)), {
       title: 'Bring above ' + ty(above.type).name.toLowerCase()
@@ -26464,7 +26724,7 @@ function areaBar(k, x, t) {
       { title: 'Make it a finish of the ' + tg(host.type).toLowerCase() }
     );
   if (ds) return;
-  if (isJ(t)) {
+  if (isJ(t))
     k.text(jointName(t), x.pc ? sayJ(jSize(t, x), t.fill) : '', v =>
       commit(() => {
         const l = sizeJ(v, t.fill);
@@ -26472,9 +26732,7 @@ function areaBar(k, x, t) {
         else delete x.pc;
       })
     );
-    if (t.fill !== 'joints' || x.jt || !crossings(flat(x.pts, true).map(xy)))
-      k.box('Turn pattern', x.jt, v => flag('jt', v));
-  } else if (t.fill === 'across') k.box('Turn pattern', x.jt, v => flag('jt', v));
+  turnField(k, x);
   // steel edging is a line of its own. One set this way in an older drawing can still be taken off
   if (x.edging) k.box('Edging', x.edging, v => commit(() => (x.edging = v)));
 }
@@ -26502,21 +26760,6 @@ function groupActs(k, l) {
 // how the material itself is drawn. A change here changes every one of them; what prints is edited in the table
 function materialFields(k, t) {
   if (t.look === 'footprint') k.box('Counted in the bid', counts(t), v => commit(() => (t.count = v ? 'yes' : '')));
-  if (hardT(t))
-    finsOf(t).forEach((f, i) => {
-      if (i)
-        k.pick(
-          f.n + ' drawn with',
-          patternList(f => !JN[f]),
-          f.f,
-          v =>
-            commit(() => {
-              const q = finsOf(t);
-              q[i].f = v;
-              putFins(t, q);
-            })
-        );
-    });
   if (thin_(t) || (t.look === 'building' && t.kind === 'area'))
     k.text('Thickness', inch(thickOf(t)), v =>
       commit(() => {
@@ -26614,16 +26857,15 @@ function tonedFields(k, t) {
         })
       )
     );
-  const listed = Object.values(FILLG).flat();
-  k.pick('Pattern', patternList(), listed.includes(t.fill) || !toned(t) ? t.fill : 'none', v =>
-    commit(() => {
-      if (v !== t.fill) delete t.piece;
-      // the gray stays as it was
-      if (toned(t) && !hatched(t) && !hatched({ ...t, fill: v }) && toneN({ ...t, fill: v }) !== toneN(t))
-        t.tone = String(toneN(t));
-      t.fill = v;
-    })
-  );
+  k.pick('Pattern', patternList(), patternOf(t), v => commit(() => setPattern(t, v)));
+}
+const patternOf = t => (Object.values(FILLG).flat().includes(t.fill) || !toned(t) ? t.fill : 'none');
+function setPattern(t, v) {
+  if (v !== t.fill) delete t.piece;
+  // the gray stays as it was
+  if (toned(t) && !hatched(t) && !hatched({ ...t, fill: v }) && toneN({ ...t, fill: v }) !== toneN(t))
+    t.tone = String(toneN(t));
+  t.fill = v;
 }
 /* keys in the bar */
 // Tab walks the settings in the bar and keeps your place while the drawing updates behind it
@@ -26830,6 +27072,8 @@ const SHORTCUTS = [
       ['J', 'Join'],
       ['SU', 'Subtract'],
       ['SP', 'Split'],
+      ['To gravel', 'Change what it is made of'],
+      [[']', '['], 'Bring above, send below'],
       [['Ctrl', 'Z'], 'Undo']
     ]
   ],
@@ -26907,6 +27151,15 @@ function seat() {
     tool = T.k !== 'select',
     home_ = !$('#home').hidden;
   mainE.classList.toggle('tool', tool);
+  mainE.classList.toggle('up', ONTOP());
+  if (ONTOP()) {
+    // between the project's name and what is always at the right
+    const at = barE.querySelector('i');
+    if (at) {
+      stE.style.setProperty('--tl', at.offsetLeft + 'px');
+      stE.style.setProperty('--tr', r.width - at.offsetLeft - at.offsetWidth + 'px');
+    }
+  }
   lpE.hidden = home_ || (ph_ && !lpE.classList.contains('open'));
   lpE.style.width = ph_ ? '' : NW + 'px';
   {
@@ -26929,6 +27182,7 @@ function seat() {
   }
   idleE.hidden = held || tool || home_;
   if (!idleE.hidden) idleBar();
+  seatHint();
   mainE.classList.toggle('ref', !!REFV);
   mainE.classList.toggle('lit', !!REFV || lit_());
   if (REFV && !D.field) {
@@ -26944,6 +27198,27 @@ function seat() {
     $('#lead').innerHTML +=
       `<path d="M${g[0]}L${g[1]}" stroke="#fff" stroke-width="4"/><path d="M${g[0]}L${g[1]}" stroke="${RED}" stroke-width="1.6"/>` +
       g.map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="4" fill="${RED}" stroke="#fff" stroke-width="1.5"/>`).join('');
+}
+
+// everything is in one bar across the top. A phone or a tablet keeps what is under the thumb at the bottom
+const ONTOP = () => !COARSE && !phone();
+// a word of help goes in the empty part of the bar, or just under it when the bar is full
+function seatHint() {
+  const h = $('#hint');
+  if (!ONTOP() || !h.classList.contains('on')) return;
+  const b = [idleE, selE, $('#dock')].find(e => e.offsetParent),
+    r = stE.getBoundingClientRect(),
+    last_ = b && [...(b.id === 'dock' ? $('#opts') : b).children].filter(e => e.offsetWidth).pop(),
+    x = last_ ? last_.getBoundingClientRect().right - r.left + 22 : 0,
+    end = r.width - parseFloat(stE.style.getPropertyValue('--tr') || 0) - 12;
+  h.classList.remove('under');
+  h.style.left = x + 'px';
+  h.style.right = r.width - end + 'px';
+  if (h.scrollWidth > h.clientWidth || x > end - 60) {
+    h.classList.add('under');
+    h.style.left = LW_() + 'px'; // clear of the list of sheets
+    h.style.right = '';
+  }
 }
 
 function rowMark() {
@@ -28152,7 +28427,46 @@ const CM = [
   ],
   ['Add sheet', 'pp', '', () => newPage('Layout Plan')],
   ['Title block', '', '', nameProject],
-  ['Show everything', '', '', () => commit(() => (D.hide = []))],
+  [
+    'Show everything',
+    '',
+    '',
+    () =>
+      commit(() => {
+        D.hide = [];
+        delete D.eye;
+      })
+  ],
+  ['Hide', '', 'the selection, here only', s => markSel('eye', s)],
+  ['Lock', '', 'the selection', s => markSel('lock', s)],
+  ['Unlock everything', '', '', () => commit(() => delete D.lock)],
+  ['Change to', '', 'to gravel', s => (s.trim() ? changeTo(s) : queueMicrotask(() => toBar('to ')))],
+  ['Bring above', '', 'key ]', () => barAct('Bring above', 'Nothing to bring it above.')],
+  ['Send below', '', 'key [', () => barAct('Send below', 'Nothing to send it below.')],
+  [
+    'Set as finish',
+    '',
+    'of what it is on',
+    () => barAct('Set as finish', 'Select one shape that lies on a path or a slab.')
+  ],
+  ['Edge finish', '', 'a band along a path', () => barAct('Edge finish', 'Select one path first.')],
+  ['Make unique', '', 'Ctrl+U', () => makeUnique()],
+  ['Make a block', '', 'Ctrl+B', () => makeBlock()],
+  ['Group tag', '', 'plants', () => barAct('Group tag', 'Select plants that have separate tags.')],
+  ['Separate tag', '', 'one plant', () => barAct('Separate tag', 'Select one plant of a group.')],
+  ['Auto tag', '', 'plants', () => barAct('Auto tag', 'These tags are automatic already.')],
+  ['Select group', '', 'plants', () => barAct('Select group', 'Select one plant of a group.')],
+  [
+    'Show its label',
+    '',
+    '',
+    () => {
+      const h = hiddenLabs(picked().filter(o => o.type !== undefined));
+      h.length ? showLabs(h) : say('No hidden label there.');
+    }
+  ],
+  ['Set as existing', '', 'the selection', () => status('stay')],
+  ['Set as new', '', 'the selection', () => status('new')],
   ['Select', '', '', () => setTool('select')],
   [
     'Select all',
@@ -28341,8 +28655,15 @@ const del = () => {
     return say(n + ' deleted.');
   }
   if (lk) return hideLab();
-  const l = picked().filter(o => o.k !== 'site');
+  let l = picked().filter(o => o.k !== 'site');
   if (!l.length) return say('Nothing selected.');
+  // something that is there already isn't deleted from a proposed or a demolition plan. It comes out
+  if (!ds && !onDetail() && (ph === 1 || onDemo()) && l.some(canGo)) {
+    const q = l.filter(canGo);
+    l = l.filter(o => !canGo(o));
+    markGone(q);
+    if (!l.length) return;
+  }
   commit(() => {
     const ids = new Set(l.map(o => o.id));
     l.forEach(o => {
@@ -28372,10 +28693,21 @@ function status(k) {
       if (k === 'remove') o.out = 1;
     })
   );
-  if (k === 'remove' && ph) say('Marked to remove.');
-  if (k === 'new' && !ph) say('Marked new.');
+  say({ remove: 'Marked to remove.', new: 'Marked new.', stay: 'Marked as already there.' }[k]);
 }
-const stat = o => (o.in ? (o.from ? 'moved' : 'new') : o.out ? (moveOf(o) ? 'relocate' : 'remove') : 'stay');
+// what is selected becomes another material
+function changeTo(s) {
+  const l = picked().filter(o => o.type !== undefined),
+    v = s.trim(),
+    t = v && (byCode(v.toLowerCase()) || findType(v));
+  if (!l.length) return say('Select something first.');
+  if (!v) return say('Type a material: to gravel.');
+  const no = t && l.some(o => isG(o) || (o.k === 'point') !== (t.kind === 'point'));
+  if (!t || no || t.plan === 'grade')
+    return say(no ? t.name + ' is a different kind of thing.' : 'No material called ' + v + '.');
+  commit(() => l.forEach(o => retype(o, t)));
+  say('Changed to ' + t.name.toLowerCase() + '.');
+}
 const choose = (l, m) => {
   T = { k: 'select' };
   sel = new Set(l.map(o => o.id));
@@ -28437,6 +28769,29 @@ function matching(q) {
     else if (n.split(' ').some(w => w.startsWith(l))) s = 50;
     if (s) out.push({ s, t: c.n + (a.trim() ? ' ' + a.trim() : ''), h: c.h, c: k, go: () => c.run(a) });
   });
+  // "to gravel" makes what is selected gravel
+  const to = l.match(/^(?:change )?to(?: (.*))?$/),
+    mine = to ? picked().filter(o => o.type !== undefined && !isG(o)) : [];
+  if (mine.length) {
+    const pt = mine[0].k === 'point',
+      w = (to[1] || '').trim();
+    D.types
+      .filter(t => (t.kind === 'point') === pt && fitsT(t) && t.plan !== 'grade' && t.id !== mine[0].type)
+      .filter(t =>
+        w
+          ? hits(
+              tw(t).flatMap(w => [w, sing(w)]),
+              w
+            )
+          : inProj(t)
+      )
+      .sort((a, b) => inProj(b) - inProj(a))
+      .slice(0, 8)
+      .forEach((t, i) =>
+        out.push({ s: 120 - i, t: 'Change to ' + t.name.toLowerCase(), h: '', c: '', go: () => changeTo(t.name) })
+      );
+    if (out.length) return out.sort((a, b) => b.s - a.s).slice(0, 8);
+  }
   const found = here().filter(o => o.type !== undefined && matches(o, q));
   (l => {
     const a = l.filter(fitsT);
@@ -28498,7 +28853,7 @@ function matching(q) {
         h: 'here now',
         go: () => choose(found, found.length + ' selected.')
       },
-      { s: 59, t: 'Hide “' + q + '”', h: '', go: () => commit(() => D.hide.push(q)) }
+      { s: 59, t: 'Hide “' + q + '”', h: 'on every sheet, and in print', go: () => commit(() => D.hide.push(q)) }
     );
   sheets().forEach(s => {
     const n = sheetNo(s);
@@ -28642,10 +28997,13 @@ function rowBox(s, id) {
     s.y + (Math.max(...q.map(r => r.y + r.h)) - 0.05) * A
   ];
 }
-bar.onfocus = () => listSug();
+bar.onfocus = () => {
+  findE.classList.remove('typing');
+  listSug();
+};
 bar.onblur = () =>
   setTimeout(() => {
-    if (document.activeElement !== bar) {
+    if (document.activeElement !== bar && !buf) {
       listSug(false);
       $('#find').classList.remove('open');
     }
@@ -28749,10 +29107,30 @@ const codes_ = () => [
       .filter(t => fitsT(t) && !inProj(t))
       .map(codeT)
       .filter(Boolean);
-function fire(v) {
+// what has been typed so far shows at the pointer from the first letter, whether or not it turns out to be a shortcut
+function showBuf() {
+  bar.value = buf;
+  seatBar();
+  findE.classList.add('typing');
+  listSug();
+}
+function dropBuf() {
   clearTimeout(bufT);
   buf = '';
   bar.value = '';
+  if (!findE.classList.contains('typing')) return;
+  findE.classList.remove('typing');
+  if (document.activeElement !== bar) listSug(false);
+}
+// from here on it is a word, not a shortcut
+function toBar(v = buf) {
+  dropBuf();
+  bar.value = v;
+  bar.focus();
+  listSug();
+}
+function fire(v) {
+  dropBuf();
   firedAt = performance.now();
   FIRED = T.k === 'select' && !dr.length && v.length < 3 ? v : '';
   FROM = [edits, ap].join();
@@ -28763,10 +29141,7 @@ function fire(v) {
   const c = CM.find(c => c.a === v),
     t = !c && byCode(v);
   if (c && NEEDS.includes(v) && !(v === 'ed' && one() && one().type !== undefined)) {
-    bar.value = v + ' ';
-    bar.focus();
-    listSug();
-    return;
+    return toBar(v + ' ');
   }
   if (dr.length) {
     finish(false);
@@ -28789,11 +29164,7 @@ const slow_ = k => {
   const v = FIRED;
   FIRED = '';
   esc_();
-  clearTimeout(bufT);
-  buf = '';
-  bar.value = v + k;
-  bar.focus();
-  listSug();
+  toBar(v + k);
   return true;
 };
 function keyIn(ch) {
@@ -28804,61 +29175,36 @@ function keyIn(ch) {
     more = [...l, ...D.types.filter(t => fitsT(t) && !inProj(t) && t.regular === 'yes').map(codeT)].some(
       x => x.length > buf.length && x.startsWith(buf)
     );
-  bar.value = buf;
   if (hit && (dr.length || (canMode(buf) && buf.length === 1)) && !more) return fire(buf);
+  if (!hit && !more && spare_().includes(buf)) return fire(buf);
+  showBuf();
   if (hit) {
     const v = buf;
     bufT = setTimeout(() => fire(v), more ? (v.length === 1 ? 600 : 340) : 260);
     return;
   }
   if (more) {
-    bufT = setTimeout(() => {
-      const v = buf;
-      buf = '';
-      if (!/^\d+$/.test(v)) {
-        bar.value = v;
-        bar.focus();
-        listSug();
-      } else buf = v;
-    }, 900);
+    if (!/^\d+$/.test(buf)) bufT = setTimeout(toBar, 900);
     return;
   }
-  if (spare_().includes(buf)) return fire(buf);
   if (buf.length < 3 && /[a-z]/.test(buf) && spare_().some(x => x.startsWith(buf))) {
-    bufT = setTimeout(() => {
-      const v = buf;
-      buf = '';
-      bar.value = v;
-      bar.focus();
-      listSug();
-    }, 900);
+    bufT = setTimeout(toBar, 900);
     return;
   }
   if (NOT_HERE[buf]) {
     bufT = setTimeout(() => {
       const v = buf;
-      buf = '';
-      bar.value = '';
+      dropBuf();
       say('Not available: ' + NOT_HERE[v] + '.');
     }, 800);
     return;
   }
   if (/^\d+$/.test(buf)) return;
   if (Object.keys(NOT_HERE).some(x => x.startsWith(buf))) {
-    bufT = setTimeout(() => {
-      const v = buf;
-      buf = '';
-      bar.value = v;
-      bar.focus();
-      listSug();
-    }, 900);
+    bufT = setTimeout(toBar, 900);
     return;
   }
-  const v = buf;
-  buf = '';
-  bar.value = v;
-  bar.focus();
-  listSug();
+  toBar();
 }
 function setKeys(m) {
   keyMode = m;
@@ -29072,6 +29418,11 @@ addEventListener('keydown', e => {
     say(T.dir ? 'Locked ' + k.slice(5) + '.' : 'Unlocked.');
     return over();
   }
+  if (buf && (k === 'arrowdown' || k === 'arrowup')) {
+    e.preventDefault();
+    toBar();
+    return bar.onkeydown(e);
+  }
   if (ar_ && T.k === 'select') {
     if (nudge(...ar_, e.shiftKey)) e.preventDefault();
     return;
@@ -29083,27 +29434,21 @@ addEventListener('keydown', e => {
     return n && goPage(n);
   }
   if (k === 'escape') {
-    if (buf) {
-      clearTimeout(bufT);
-      buf = '';
-      bar.value = '';
-      return;
-    }
+    if (buf) return dropBuf();
     return esc_();
   }
   if ((k === 'enter' || k === ' ') && e.target.tagName !== 'BUTTON') {
     e.preventDefault();
     if (buf) {
       const v = buf,
-        g = /^\d+$/.test(v) && sheets()[+v - 1];
-      clearTimeout(bufT);
-      buf = '';
-      bar.value = '';
+        g = /^\d+$/.test(v) && sheets()[+v - 1],
+        // Enter takes the first of the list, once the arrows have been used
+        s = si && sug[si];
+      dropBuf();
+      if (s) return runSug(s);
       if (codes_().includes(v) || canMode(v) || spare_().includes(v) || byKey(v)) return fire(v);
       if (g) return goPage(g);
-      bar.value = v + (k === ' ' ? ' ' : '');
-      bar.focus();
-      return listSug();
+      return toBar(v + (k === ' ' ? ' ' : ''));
     }
     if (k === ' ' && performance.now() - firedAt < 450) return;
     if (
@@ -29120,9 +29465,18 @@ addEventListener('keydown', e => {
   }
   if (k === 'delete' || k === 'backspace') {
     e.preventDefault();
+    // while a command is being typed it takes back a letter, never what is selected
+    if (buf) {
+      const v = buf.slice(0, -1);
+      return v ? toBar(v) : dropBuf();
+    }
     return del();
   }
   if (T.k === 'draw' && dr.length > 1 && k === 'c') return finish(true);
+  if ((k === '[' || k === ']') && sel.size) {
+    e.preventDefault();
+    return runCmd(k === ']' ? 'Bring above' : 'Send below');
+  }
   if (e.key === '?') {
     e.preventDefault();
     return toggleShortcuts();
@@ -29155,7 +29509,7 @@ addEventListener('keydown', e => {
     const b = bbox(l.flatMap(o => corners(bounds(o)).map(AS.R))),
       x = (b[0] + b[2]) / 2;
     return commit(() =>
-      l.forEach(o =>
+      carry(l).forEach(o =>
         mapItem(
           o,
           p => {
@@ -29181,8 +29535,7 @@ addEventListener('keydown', e => {
     (k === 'r' && dr.length && T.k === 'draw') ||
     !/[a-z0-9]/.test(k)
   ) {
-    clearTimeout(bufT);
-    buf = '';
+    dropBuf();
     return bar.focus();
   }
   if (buf && /\d/.test(k) && codes_().includes(buf) && !codes_().some(x => x.startsWith(buf + k))) {
@@ -29273,6 +29626,7 @@ const say = t => {
         .replace(/click/g, 'tap');
     h.textContent = t;
     h.classList.toggle('on', !!t);
+    seatHint();
     clearTimeout(sayT);
     if (T.k === 'select' && !bend) sayT = setTimeout(() => h.classList.remove('on'), t.length > 70 ? 5200 : 3200);
   },
@@ -29322,6 +29676,7 @@ const put = o => {
       return x;
     }
     o = { id: D.next++, in: ph, ...o };
+    if (o.type !== undefined) unmark(o);
     if (isG(o)) o.in = isShape(o) ? 1 : 0;
     if (ds) {
       o.only = ds;
@@ -29504,6 +29859,7 @@ function mapItem(o, f, flip, turn = 0) {
       v = V.sub(b, a);
     o.fa = r2(((Math.atan2(v[1], v[0]) * 180) / Math.PI + 360) % 360);
   }
+  if (flip && o.jt > 1) o.jt = r2(180 - o.jt);
   if (o.pts) o.pts = o.pts.map(p => [...f(p), ...(p[2] ? [flip ? -p[2] : p[2]] : [])]);
   if (o.to) o.to = f(o.to);
   if (o.a) {
@@ -29539,6 +29895,91 @@ const dupe = o => {
   }
   return put(c);
 };
+
+// The eye and the lock beside each row of the table: what is out of the way while you draw.
+// Neither changes the sheets. What is hidden here still prints, and still counts
+let PAPER_ = false; // the PDF is being made, so everything shows
+const eyeKey = o => (isET(o) ? 'o:' + o.id : (o.in ? '' : 'x:') + o.type),
+  marked = (l, o) =>
+    !!l && l.length > 0 && o.type !== undefined && (l.includes(eyeKey(o)) || (!o.in && l.includes('*'))),
+  eyeOff = o => !PAPER_ && !isG(o) && marked(D.eye, o),
+  locked = o => marked(D.lock, o),
+  // not drawn on the screen
+  unseen = (o, q) => hidden(o, q) || eyeOff(o),
+  // can't be picked or changed
+  held_ = o => locked(o) || eyeOff(o),
+  labUnseen = l => {
+    if (!D.eye || !D.eye.length) return false;
+    const q = (l.ids || [l.id]).map(byId).filter(o => o && o.type !== undefined);
+    return q.length > 0 && q.every(eyeOff);
+  };
+// everything as it prints, whatever is hidden on the screen
+function asPaper(fn) {
+  PAPER_ = true;
+  memo = new Map();
+  try {
+    return fn();
+  } finally {
+    PAPER_ = false;
+    memo = new Map();
+  }
+}
+const EYEN = { eye: ['hidden here. It still prints.', 'showing.'], lock: ['locked.', 'unlocked.'] };
+function setMark(w, keys, on, name) {
+  if (!keys.length) return;
+  commit(() => {
+    const l = (D[w] || []).filter(k => !keys.includes(k));
+    if (on) l.push(...keys);
+    if (l.length) D[w] = l;
+    else delete D[w];
+  });
+  say(name + ' ' + EYEN[w][on ? 0 : 1]);
+}
+function markSel(w, s = '') {
+  const t = s.trim() && findType(s.trim());
+  if (t) return setMark(w, [t.id, 'x:' + t.id], true, t.name);
+  const l = picked().filter(o => o.type !== undefined);
+  if (!l.length) return say('Select something first.');
+  const n = [...new Set(l.map(o => ty(o.type).name))];
+  setMark(w, [...new Set(l.map(eyeKey))], true, n.length > 1 ? n.length + ' kinds of thing' : n[0]);
+}
+// something new is always there to see and to change
+function unmark(o) {
+  const k = eyeKey(o);
+  ['eye', 'lock'].forEach(w => {
+    if (!(D[w] || []).includes(k)) return;
+    D[w] = D[w].filter(x => x !== k);
+    if (!D[w].length) delete D[w];
+  });
+}
+const EYE_ = {
+  eye: 'M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8ZM8 6a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z',
+  eyeOff: 'M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8ZM2.5 13.5 13.5 2.5',
+  lock: 'M3.5 7.5h9v6h-9ZM5.5 7.5V5a2.5 2.5 0 0 1 5 0v2.5',
+  lockOff: 'M3.5 7.5h9v6h-9ZM5.5 7.5V4.5a2.5 2.5 0 0 1 4.8-1'
+};
+// the two icons left of a row. keys: what they act on
+function eyeBtns(keys, name) {
+  const b = (w, off_) => {
+    const on = keys.length > 0 && keys.every(k => (D[w] || []).includes(k)),
+      e = E('button', {
+        type: 'button',
+        className: 'ek' + (on ? ' on' : ''),
+        ariaPressed: on,
+        ariaLabel: (w === 'eye' ? 'Hide ' : 'Lock ') + name,
+        title: w === 'eye' ? (on ? 'Show' : 'Hide here. It still prints') : on ? 'Unlock' : 'Lock'
+      });
+    e.innerHTML = `<svg viewBox="0 0 16 16"><path d="${EYE_[off_ ? w + 'Off' : w]}"/></svg>`;
+    e.onclick = v => {
+      v.stopPropagation();
+      setMark(w, keys, !on, name);
+    };
+    return e;
+  };
+  const eOn = keys.every(k => (D.eye || []).includes(k)),
+    lOn = keys.every(k => (D.lock || []).includes(k));
+  return E('div', { className: 'eks' }, b('eye', eOn), b('lock', !lOn));
+}
 
 // What is under the pointer, and what it snaps to
 function pickIn(l, p, tol) {
@@ -29592,7 +30033,7 @@ function pick_(p) {
     )
       .concat(here())
       .concat(ph ? [] : D.items.filter(o => o.type === undefined && o.in && !o.only))
-      .filter(o => !hidden(o) && onPage(o)),
+      .filter(o => !unseen(o) && !locked(o) && onPage(o)),
     q =
       ((pg(cs).focus.join() === 'grade' || lensHas(pg(cs), 'grade')) &&
         (pickIn(l.filter(isG), p, tol) ||
@@ -29615,9 +30056,10 @@ function pick_(p) {
     .find(o => inside(p, flat(o.pts, true)));
   if (fl) return fl;
   return inPar(scope(page()), () => {
-    const x = resolve().find(r => r.o && !r.ring && !hidden(r.o) && inRings(p, r.ps));
+    const x = resolve(ph, true).find(r => r.o && !r.ring && !unseen(r.o) && inRings(p, r.ps));
     const f_ = l.filter(isFoot).reverse(),
       fe = f_.find(o => near(o.pts, p, true).d < tol) || (!x && f_.find(o => inside(p, flat(o.pts, true))));
+    if (!fe && x && locked(x.o)) return null;
     return fe || (x ? x.o : null) || sites().find(s => inside(p, flat(s.pts, true))) || null;
   });
 }
@@ -29695,7 +30137,7 @@ function findSnap(p, skip) {
       }
     },
     close = [];
-  [...base().filter(o => !o.id || !hidden(o)), ...(ds ? gen(byId(ds)) : []), ...gdSegs()].forEach(o => {
+  [...base().filter(o => !o.id || !unseen(o)), ...(ds ? gen(byId(ds)) : []), ...gdSegs()].forEach(o => {
     if (o === skip) return;
     if (o.k === 'point') {
       t([o.x, o.y], 'center', { id: o.id, k: 'c' });
@@ -29868,7 +30310,7 @@ const lineP = () =>
   cached('lp' + cs + '|' + (ds || 0) + '|' + AS.t, () => {
     const out = [];
     base()
-      .filter(o => !o.id || !hidden(o))
+      .filter(o => !o.id || !unseen(o))
       .forEach(o => {
         if (isG(o)) return;
         if (o.k === 'point') out.push({ q: [o.x, o.y], r: AS.R([o.x, o.y]), id: o.id });
@@ -29923,7 +30365,7 @@ function lineUp(d, free) {
     ).map((n, i) => n - AS.R(drag.done)[i % 2]);
     drag.nb = [
       ...real().filter(
-        o => !sel.has(o.id) && !hidden(o) && !isG(o) && o.k !== 'dim' && (ds ? o.only === ds : !o.only)
+        o => !sel.has(o.id) && !unseen(o) && !isG(o) && o.k !== 'dim' && (ds ? o.only === ds : !o.only)
       ),
       ...(ds ? [] : sites())
     ]
@@ -29971,7 +30413,11 @@ function nudge(x, y, far) {
       'move',
       l.map(o => o.id),
       0,
-      () => l.forEach(o => shiftItem(o, AS.I([x * k, y * k])))
+      () => {
+        const q = carry(l);
+        q.forEach(o => shiftItem(o, AS.I([x * k, y * k])));
+        unmove(q);
+      }
     )
   );
   return true;
@@ -30006,7 +30452,7 @@ cv.onpointerdown = e => {
   BOW = null;
   BOWS = '';
   touch = e.pointerType === 'touch';
-  if (buf && codes_().includes(buf)) fire(buf);
+  if (buf) codes_().includes(buf) ? fire(buf) : dropBuf();
   document.activeElement?.blur?.();
   cv.setPointerCapture(e.pointerId);
   const s = loc(e);
@@ -30017,6 +30463,7 @@ cv.onpointerdown = e => {
     if (drag?.before && drag.moved) {
       D = JSON.parse(drag.before);
       memo = new Map();
+      sel = new Set([...sel].filter(byId));
     }
     drag = { k: 'pinch' };
     T.box = null;
@@ -30036,7 +30483,9 @@ cv.onpointerdown = e => {
     if (!touch) cur = aim(s);
     return;
   }
-  const o1 = one(),
+  // on the demolition plan things are marked, never reshaped
+  const demo = onDemo(),
+    o1 = demo && !(one() && one().t) ? null : one(),
     base = { s, before: JSON.stringify(D) };
   p = M(s);
   base.p = p;
@@ -30156,7 +30605,7 @@ cv.onpointerdown = e => {
       return;
     }
   }
-  const o0 = (!e.shiftKey && grabEdge(p)) || pick(p),
+  const o0 = (!e.shiftKey && !demo && grabEdge(p)) || pick(p),
     cu = (!o0 || o0.k === 'area' || o0.k === 'site' || (showG(pg(cs)) && !isG(o0))) && cutAt(p, (touch ? 12 : 6) / Z);
   if (cu && !e.shiftKey) {
     sel = new Set([cu.id]);
@@ -30176,6 +30625,12 @@ cv.onpointerdown = e => {
     }
   }
   const o = o0;
+  if (demo && canGo(o)) {
+    drag = touch ? { k: 'pan', s, gone: o } : { k: 'box', s, p, gone: o };
+    return;
+  }
+  if (demo && !o && (D.lock || []).some(k => k === '*' || k.startsWith('x:')))
+    say('Some existing things are locked. The lock is beside the table.');
   if (!o || (o.k === 'site' && !e.shiftKey)) {
     const t = o || (ds ? byId(ds) : null);
     drag = touch ? { k: 'pan', s, tap: t } : { k: 'box', s, p, tap: t, add: e.shiftKey };
@@ -30286,6 +30741,7 @@ cv.onpointermove = e => {
   }
   if (!drag.moved && dist(s, drag.s) < 5) return;
   if (!drag.moved) takeGen(drag);
+  if (!drag.moved && drag.k === 'move' && !drag.dup) carry(picked());
   drag.moved = true;
   const p = M(s);
   if (drag.k === 'box') {
@@ -30486,6 +30942,13 @@ cv.onpointerup = cv.onpointercancel = e => {
   if (!ptr.size) drag = null;
   if (!d || d.k === 'pinch') return;
   if (d.col && !d.moved && e.type === 'pointerup') return editRow(d.col);
+  if (d.gone && !d.moved) {
+    if (e.type === 'pointerup') {
+      sel.clear();
+      markGone([d.gone]);
+    }
+    return;
+  }
   // Shift-click beside a handle is for the shape under it, not the handle
   if (d.k === 'h' && !d.moved && e.shiftKey && e.type === 'pointerup' && !d.ins) {
     const o = pick(d.p);
@@ -30572,20 +31035,30 @@ cv.onpointerup = cv.onpointercancel = e => {
           D.items.splice(i, 0, o);
           mv.id = k;
           delete mv.from;
+          // a copy of something that is there is new
+          if (mv.type !== undefined && !ds) {
+            mv.in = ph;
+            delete mv.out;
+          }
           sel.delete(o.id);
           sel.add(k);
         });
     }
+    if (d.k === 'move') unmove(picked());
     changed();
   } else if (d.k === 'box' && d.moved) {
     const b = bbox([AS.R(d.p), AS.R(M(loc(e)))]);
     T.box = null;
     const l = here()
-      .filter(o => !hidden(o))
+      .filter(o => !unseen(o) && !locked(o))
       .filter(o => {
         const q = bbox(corners(bounds(o)).map(AS.R));
         return q[0] >= b[0] && q[1] >= b[1] && q[2] <= b[2] && q[3] <= b[3];
       });
+    if (onDemo()) {
+      over();
+      return markGone(l.filter(o => lensed(() => onPage(o))));
+    }
     sel = new Set([...(d.add ? sel : []), ...l.filter(o => ds || lensed(() => onPage(o))).map(o => o.id)]);
     if (sel.size) over();
     panel();
@@ -31127,7 +31600,11 @@ function shiftBy(d, copy) {
         'move',
         l.map(o => o.id),
         0,
-        () => l.forEach(o => shiftItem(o, d))
+        () => {
+          const q = carry(l);
+          q.forEach(o => shiftItem(o, d));
+          unmove(q);
+        }
       );
   });
   if (!copy) setTool('select');
@@ -31846,7 +32323,7 @@ const lined = q => {
 const plantAt = p => {
   const l = here()
     .filter(
-      o => o.in && !hidden(o) && isPlant(o) && o.k === 'point' && dist([o.x, o.y], p) < Math.max(wide(o) * 6, 8 / Z)
+      o => o.in && !unseen(o) && isPlant(o) && o.k === 'point' && dist([o.x, o.y], p) < Math.max(wide(o) * 6, 8 / Z)
     )
     .sort((a, b) => dist([a.x, a.y], p) - dist([b.x, b.y], p));
   return l[0];
@@ -32593,7 +33070,12 @@ function spinAll(a, c) {
   const l = picked(),
     q = c || spinC(l);
   if (w === 'site') parMap(l[0], spinP(q, a), a);
-  else commit(() => l.filter(o => o.k !== 'site').forEach(o => mapItem(o, spinP(q, a), false, a)));
+  else
+    commit(() => {
+      const m = carry(l.filter(o => o.k !== 'site'));
+      m.forEach(o => mapItem(o, spinP(q, a), false, a));
+      unmove(m);
+    });
   setTool('select');
 }
 function extendAt(o, p) {
@@ -32626,7 +33108,7 @@ const revPath = p =>
     return k ? [p[j][0], p[j][1], -k] : xy(p[j]);
   });
 const nearestPath = (p, f = () => true) =>
-  [...here().filter(o => o.pts && f(o))]
+  [...here().filter(o => o.pts && !held_(o) && f(o))]
     .map(o => ({ o, n: near(o.pts, p, closed(o)) }))
     .sort((a, b) => a.n.d - b.n.d)[0];
 function doOffset(p) {
@@ -32672,6 +33154,81 @@ const moved = o => !!o && !!o.out && lifted().has(o.id),
       .map(byId)
       .filter(Boolean)
       .map(o => moveOf(o) || o);
+// set down on top of the ground that is there
+function layOnTop(laid) {
+  laid = laid.filter(o => o.k === 'area');
+  if (!laid.length) return;
+  memo = new Map();
+  const under = pieces(1)
+      .filter(r => !r.ring && !r.band && !laid.includes(r.o))
+      .filter(r => laid.some(o => op('ctIntersection', [toC(flat(o.pts, true))], [toC(flat(r.pts, true))]).length)),
+    top = Math.max(...under.map(r => r.r));
+  laid.forEach(o => {
+    if (rank(o) <= top) o.key = top + 0.01;
+  });
+}
+// Moving something that is there already, on a proposed plan, is moving it on site: it stays where it was found and a copy goes. Buildings and lot lines are only being corrected
+const carries = o =>
+  ph === 1 &&
+  !ds &&
+  o.type !== undefined &&
+  !o.in &&
+  !o.only &&
+  !o.out &&
+  !isG(o) &&
+  ty(o.type).plan !== 'base' &&
+  ty(o.type).look !== 'building';
+function carry(l) {
+  if (!l.some(carries)) return l;
+  const gone = [],
+    out = l.map(o => {
+      if (!carries(o)) return o;
+      const n = { ...clone(o), id: D.next++, in: 1, from: o.id };
+      o.out = 1;
+      D.items.push(n);
+      gone.push(n);
+      if (sel.delete(o.id)) sel.add(n.id);
+      return n;
+    });
+  layOnTop(gone);
+  memo = new Map();
+  if (plans().some(p => p.when === 'remove')) say('Moved on site. The demolition plan shows where it was.');
+  return out;
+}
+// put back where it was found, it was never moved
+function unmove(l) {
+  l.forEach(o => {
+    const q = o.from && byId(o.from),
+      at = x => (x.pts || [[x.x, x.y]]).map(xy);
+    if (!q || (o.rot || 0) !== (q.rot || 0) || at(o).length !== at(q).length) return;
+    if (at(o).some((p, i) => dist(p, at(q)[i]) > 0.4)) return;
+    delete q.out;
+    D.items = D.items.filter(x => x !== o);
+    if (sel.delete(o.id)) sel.add(q.id);
+  });
+  memo = new Map();
+}
+// clicking a thing on the demolition plan marks it to come out. Clicking it again keeps it
+const canGo = o => o && o.type !== undefined && !o.in && !o.only && !isG(o) && ty(o.type).plan !== 'base',
+  onDemo = () => !ds && !onDetail() && !REFV && page().when === 'remove';
+function markGone(l) {
+  l = l.filter(canGo);
+  const mv = l.filter(moveOf),
+    q = l.filter(o => !moveOf(o));
+  if (!q.length) {
+    if (mv.length) say('That one is moved on a proposed plan. Move it back there, or delete it there.');
+    return;
+  }
+  const keep = q.every(o => o.out === 1);
+  commit(() =>
+    q.forEach(o => {
+      if (keep) delete o.out;
+      else o.out = 1;
+    })
+  );
+  const n = q.length > 1 ? q.length + ' things' : ty(q[0].type).name;
+  say(n + (keep ? (q.length > 1 ? ' stay.' : ' stays.') : q.length > 1 ? ' come out.' : ' comes out.'));
+}
 // it is found on an existing sheet and placed on a proposed one, so the tool goes there by itself
 function startRelocate(l) {
   l = l.filter(o => !isG(o) && !o.only);
@@ -32705,16 +33262,7 @@ function relocate(p) {
       D.items.push(n);
       out.push(n);
     });
-    memo = new Map();
-    // set down on top of the ground that is there
-    const laid = out.filter(o => o.k === 'area'),
-      under = pieces(1)
-        .filter(r => !r.ring && !r.band && !laid.includes(r.o))
-        .filter(r => laid.some(o => op('ctIntersection', [toC(flat(o.pts, true))], [toC(flat(r.pts, true))]).length)),
-      top = Math.max(...under.map(r => r.r));
-    laid.forEach(o => {
-      if (rank(o) <= top) o.key = top + 0.01;
-    });
+    layOnTop(out);
   });
   setTool('select');
   const seen = page().when === 'after';
@@ -32865,7 +33413,7 @@ function cutPt() {
 const cornerAt = p => {
   let b = null;
   base()
-    .filter(o => o.pts && (!sel.size || sel.has(o.id)))
+    .filter(o => o.pts && !held_(o) && (!sel.size || sel.has(o.id)))
     .forEach(o =>
       o.pts.forEach((q, i) => {
         const d = dist(q, p);
@@ -32878,7 +33426,7 @@ const cornerAt = p => {
 /* a point anywhere along an edge, in the middle of it, or a typed distance from its nearer end */
 const ptAim = () => {
   const l = [...here(), ...sites()]
-      .filter(o => o.pts && !hidden(o) && (!sel.size || sel.has(o.id)))
+      .filter(o => o.pts && !unseen(o) && !locked(o) && (!sel.size || sel.has(o.id)))
       .map(o => ({ o, n: near(o.pts, RAW, closed(o)) }))
       .sort((a, b) => a.n.d - b.n.d),
     x = l[0];
@@ -33325,7 +33873,9 @@ const cutters = o => {
 function trimAim(p) {
   if (!T.cut) return null;
   const near_ = here()
-    .filter(o => o.pts && o.k === 'line' && !isG(o) && !hidden(o) && !(T.cut !== 'all' && T.cut.has(o.id)))
+    .filter(
+      o => o.pts && o.k === 'line' && !isG(o) && !unseen(o) && !locked(o) && !(T.cut !== 'all' && T.cut.has(o.id))
+    )
     .map(o => ({ o, n: near(o.pts, p, closed(o)) }))
     .filter(x => x.n.d < Math.max(14 / Z, isBand(x.o) ? wide(x.o) * 6 : 0))
     .sort((a, b) => a.n.d - b.n.d);
@@ -33338,7 +33888,8 @@ function trimAim(p) {
       o =>
         o.k === 'area' &&
         !isG(o) &&
-        !hidden(o) &&
+        !unseen(o) &&
+        !locked(o) &&
         !(T.cut !== 'all' && T.cut.has(o.id)) &&
         inside(p, flat(o.pts, true))
     )
@@ -33371,7 +33922,7 @@ function trimAim(p) {
 function trimClick(p) {
   if (!T.cut) {
     const c = [...here(), ...sites()]
-        .filter(o => o.pts && !isG(o) && !hidden(o))
+        .filter(o => o.pts && !isG(o) && !unseen(o))
         .map(o => ({ o, n: near(o.pts, p, closed(o)) }))
         .sort((a, b) => a.n.d - b.n.d)[0],
       w = c && c.n.d < 14 / Z ? c.o : pick(p);
@@ -33819,7 +34370,7 @@ const splitGo = (a, b) => {
     u = V.unit(V.sub(b, a)),
     A = V.add(a, u, -m),
     B_ = V.add(b, u, m),
-    l = S_.length ? S_ : here().filter(o => okShape(o) && !hidden(o) && onPage(o)),
+    l = S_.length ? S_ : here().filter(o => okShape(o) && !unseen(o) && !locked(o) && onPage(o)),
     out = [];
   l.forEach(o => {
     if (closed(o) && o.k !== 'line') {
@@ -34038,7 +34589,7 @@ const alongIt = g =>
         o.id &&
         o.k !== 'site' &&
         o.pts &&
-        !hidden(o) &&
+        !unseen(o) &&
         edgesOf(o).some(
           s => !s.k && slen(s) > (ds ? 0.5 : 6) && Math.abs(off_(g, s.a)) < 0.06 && Math.abs(off_(g, s.b)) < 0.06
         )
@@ -34135,7 +34686,7 @@ function guideAim() {
     if (gg && !(snapAt = null)) return { k: 'edge', g: gg, id: gg.id, p: V.add(RAW, V.n(gg.u), -off_(gg, RAW)) };
     let b = null;
     base().forEach(o => {
-      if (!o.pts || (o.id && hidden(o))) return;
+      if (!o.pts || (o.id && unseen(o))) return;
       edgesOf(o).forEach(s => {
         if (s.k) return;
         const t = param(s, RAW);
@@ -35650,6 +36201,8 @@ function files() {
           ? { underneath: D.more.map(F_ => ({ ...F_, pts: F_.pts.map(p => ({ id: p.id, at: [p[0], p[1]] })) })) }
           : {}),
         hidden: D.hide,
+        ...(D.eye ? { eye_off: D.eye } : {}),
+        ...(D.lock ? { locked: D.lock } : {}),
         ...(D.prt ? { prints: D.prt } : {}),
         ...(D.hl ? { hand: 1 } : {}),
         notes: D.kn,
@@ -35886,9 +36439,15 @@ function load(f) {
     ...(J.contours_every_ft ? { iv: J.contours_every_ft } : {}),
     ...(J.grid ? { grid: 1 } : {}),
     hide: (J.hidden || []).filter(x => typeof x === 'string'),
+    ...keysIn('eye', J.eye_off),
+    ...keysIn('lock', J.locked),
     extra,
     next: n
   };
+}
+function keysIn(k, l) {
+  l = Array.isArray(l) ? l.filter(x => typeof x === 'string') : [];
+  return l.length ? { [k]: l } : {};
 }
 function adopt(d) {
   undoStep(JSON.stringify(D));
@@ -36178,6 +36737,10 @@ function reCode(t, n0) {
   t.auto_ = 1;
   reId(t, o, v);
 }
+const eyeIds = (o, v) =>
+  ['eye', 'lock'].forEach(w => {
+    if (D[w]) D[w] = D[w].map(k => (k === o ? v : k === 'x:' + o ? 'x:' + v : k));
+  });
 function reId(t, o, v) {
   t.id = v;
   D.items.forEach(x => {
@@ -36191,6 +36754,7 @@ function reId(t, o, v) {
     D.blocks[v] = D.blocks[o];
     delete D.blocks[o];
   }
+  eyeIds(o, v);
   for (const k of Object.keys(D.kn || {})) {
     const n = k
       .split(':')
@@ -36223,6 +36787,7 @@ function rekey(t, v) {
       if (f.key === o && isD(f)) f.key = v;
       if (f.about === o) f.about = v;
     });
+    eyeIds(o, v);
     if (D.base === o) D.base = v;
     if (opt.type === o) opt.type = v;
   });
@@ -36266,6 +36831,14 @@ function tidyD() {
     ownTone(t);
   });
   D.nat = 2;
+  // what comes out had two kinds of row. Notes kept on one move to the other
+  Object.keys(D.kn || {})
+    .filter(k => k.startsWith('x:'))
+    .forEach(k => {
+      const n = 'rm:' + k.slice(2);
+      D.kn[n] = [D.kn[n], D.kn[k]].filter(Boolean).join('\n');
+      delete D.kn[k];
+    });
   byHand();
 }
 
@@ -37660,11 +38233,13 @@ async function pdf(list) {
   d.addFileToVFS('m.ttf', MONO);
   d.addFont('m.ttf', 'mono', 'normal');
   d.setFont('mono');
-  list.forEach((s, i) => {
-    const [W, H] = paperOf(s);
-    if (i) d.addPage([W, H], W > H ? 'l' : 'p');
-    pageOf(d, s, W, H);
-  });
+  asPaper(() =>
+    list.forEach((s, i) => {
+      const [W, H] = paperOf(s);
+      if (i) d.addPage([W, H], W > H ? 'l' : 'p');
+      pageOf(d, s, W, H);
+    })
+  );
   return d.output('blob');
 }
 function pageOf(d, s, W, H) {

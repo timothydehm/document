@@ -35,5 +35,13 @@ function tidyD() {
     ownTone(t);
   });
   D.nat = 2;
+  // what comes out had two kinds of row. Notes kept on one move to the other
+  Object.keys(D.kn || {})
+    .filter(k => k.startsWith('x:'))
+    .forEach(k => {
+      const n = 'rm:' + k.slice(2);
+      D.kn[n] = [D.kn[n], D.kn[k]].filter(Boolean).join('\n');
+      delete D.kn[k];
+    });
   byHand();
 }

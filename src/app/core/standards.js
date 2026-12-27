@@ -456,8 +456,7 @@ const PRESET = [
           notes: '',
           ...(n === 'Cover Sheet' ? { cover: 1 } : n === 'Sections' ? { secs: 1 } : {})
         };
-  },
-  WHEN = { before: 'Existing', remove: 'Demolition', after: 'Proposed' };
+  };
 SCALES.unshift(['1" = 1\'', 12], ['1/2" = 1\'', 24]);
 SCALES.push(
   ['3/4" = 1\'', 16],

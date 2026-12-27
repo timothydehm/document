@@ -85,7 +85,9 @@ const cutters = o => {
 function trimAim(p) {
   if (!T.cut) return null;
   const near_ = here()
-    .filter(o => o.pts && o.k === 'line' && !isG(o) && !hidden(o) && !(T.cut !== 'all' && T.cut.has(o.id)))
+    .filter(
+      o => o.pts && o.k === 'line' && !isG(o) && !unseen(o) && !locked(o) && !(T.cut !== 'all' && T.cut.has(o.id))
+    )
     .map(o => ({ o, n: near(o.pts, p, closed(o)) }))
     .filter(x => x.n.d < Math.max(14 / Z, isBand(x.o) ? wide(x.o) * 6 : 0))
     .sort((a, b) => a.n.d - b.n.d);
@@ -98,7 +100,8 @@ function trimAim(p) {
       o =>
         o.k === 'area' &&
         !isG(o) &&
-        !hidden(o) &&
+        !unseen(o) &&
+        !locked(o) &&
         !(T.cut !== 'all' && T.cut.has(o.id)) &&
         inside(p, flat(o.pts, true))
     )
@@ -131,7 +134,7 @@ function trimAim(p) {
 function trimClick(p) {
   if (!T.cut) {
     const c = [...here(), ...sites()]
-        .filter(o => o.pts && !isG(o) && !hidden(o))
+        .filter(o => o.pts && !isG(o) && !unseen(o))
         .map(o => ({ o, n: near(o.pts, p, closed(o)) }))
         .sort((a, b) => a.n.d - b.n.d)[0],
       w = c && c.n.d < 14 / Z ? c.o : pick(p);

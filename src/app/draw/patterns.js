@@ -283,7 +283,7 @@ const alongOf = p => {
     }
     if (natOf(t) && !(o && o.mini)) NAT_.grain(over ? over.out : out, R_, natOf(t), A, over && over.room);
     else {
-      const along = o && o.pts && t.fill === 'across' ? jDir(o) + (o.jt ? 90 : 0) : pts ? alongOf(pts) : 0;
+      const along = o && o.pts && t.fill === 'across' ? jDir(o) + turnO(o) : pts ? alongOf(pts) : 0;
       hatch(out, R_, t.fill, A, along, HATCH, toned(t) && t.fill in QUIET ? QUIET[t.fill] : PAT[t.fill]);
     }
     finPrims(out, R_, t, A, o);

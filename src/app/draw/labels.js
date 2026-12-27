@@ -174,14 +174,14 @@ function labels_(set, A) {
           add(
             o.id,
             o.k === 'area' ? reg(o) : lineSpot(o),
-            [(moveOf(o) ? 'Relocate ' : 'Remove ') + low(o), layText(ty(o.type))],
-            (moveOf(o) ? 'mv:' : o.k === 'area' ? 'x:' : 'rm:') + o.type
+            [(moveOf(o) ? 'Move ' : 'Remove ') + low(o), layText(ty(o.type))],
+            (moveOf(o) ? 'mv:' : 'rm:') + o.type
           )
         );
       const m = vis.filter(o => o.out === 1 && o.k === 'point');
       pts(
         m.filter(moveOf),
-        (o, n) => ['Relocate ' + low(o) + num(n)],
+        (o, n) => ['Move ' + low(o) + num(n)],
         o => 'mv:' + o.type
       );
       pts(
@@ -193,20 +193,12 @@ function labels_(set, A) {
         vis.filter(o => !o.in && !o.out && isPlant(o) && o.k === 'point'),
         (o, n) => ['Protect ' + low(o) + num(n)]
       );
-      const c = changes(1).filter(c => c.from === D.base);
-      if (c.length)
-        add('strip', sp(c[0].ps), ['Strip ' + ty(D.base).name.toLowerCase(), 'shaded areas'], 'x:' + D.base);
     }
     if (remOn(p_)) {
       vis
         .filter(o => o.out === 1 && o.pts && !moveOf(o))
         .forEach(o =>
-          add(
-            o.id,
-            o.k === 'area' ? reg(o) || mean(o) : lineSpot(o),
-            ['Remove ' + low(o)],
-            o.k === 'area' ? 'x:' + o.type : 'rm:' + o.type
-          )
+          add(o.id, o.k === 'area' ? reg(o) || mean(o) : lineSpot(o), ['Remove ' + low(o)], 'rm:' + o.type)
         );
       pts(
         vis.filter(o => o.out === 1 && o.k === 'point' && !moveOf(o)),
@@ -788,7 +780,13 @@ const boxOf = (l, A) => {
     };
   },
   curLabels = () =>
-    ds ? dLabels(byId(ds)) : onDetail() ? [] : pg(cs).labels && !inSite() ? labels(cs, D.scale) : [];
+    ds
+      ? dLabels(byId(ds))
+      : onDetail()
+        ? []
+        : pg(cs).labels && !inSite()
+          ? labels(cs, D.scale).filter(l => !labUnseen(l))
+          : [];
 const mean = o => {
   const b = bbox(flat(o.pts, true));
   return [(b[0] + b[2]) / 2, b[1] + (b[3] - b[1]) * 0.3];

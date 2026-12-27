@@ -340,7 +340,7 @@ async function edits(browser, url) {
       q = cost(),
       r = {};
     flip(sheets()[0]);
-    setState(ids.map(byId), 'relocate');
+    startRelocate(ids.map(byId));
     r.sheet = page().when === 'after' && page().focus.includes('ground');
     click([400, 900]);
     const to = ids.map(i => moveOf(byId(i)));
@@ -357,6 +357,77 @@ async function edits(browser, url) {
     'shapes found on site can be moved together, and are not bought again',
     Object.values(g).every(Boolean),
     JSON.stringify(g)
+  );
+  const dm = await p.evaluate(() => {
+    const r = {},
+      was = JSON.stringify(D.items),
+      n0 = undo.length,
+      go = w => goPage(plans().find(q => q.when === w && (w !== 'after' || q.focus.includes('ground')))),
+      box = [
+        [100, 700],
+        [220, 700],
+        [220, 760],
+        [100, 760]
+      ];
+    go('before');
+    let id;
+    commit(() => (id = put({ k: 'area', type: 'paving', pts: box }).id));
+    r.found = byId(id).in === 0;
+    go('remove');
+    r.demo = onDemo();
+    markGone([byId(id)]);
+    r.gone = byId(id).out === 1 && bid().some(x => x.key === 'rm:paving' && x.ids.includes(id));
+    r.only = bid().every(x => x.set !== 'demo' || x.ids.length > 0);
+    markGone([byId(id)]);
+    r.kept = !byId(id).out;
+    go('after');
+    sel = new Set([id]);
+    shiftBy([48, 0], false);
+    const m = moveOf(byId(id));
+    r.moved = !!m && m.in === 1 && byId(id).out === 1 && sel.has(m.id) && byId(id).pts[0][0] === 100;
+    shiftBy([-48, 0], false);
+    r.back = !moveOf(byId(id)) && !byId(id).out && sel.has(id);
+    del();
+    r.del = !!byId(id) && byId(id).out === 1;
+    while (undo.length > n0) hist(undo, redo);
+    r.undone = JSON.stringify(D.items) === was;
+    return r;
+  });
+  ok(
+    'a click marks what comes out, and moving what is there moves it on site',
+    Object.values(dm).every(Boolean),
+    JSON.stringify(dm)
+  );
+  const ey = await p.evaluate(() => {
+    const r = {},
+      n0 = undo.length,
+      marks = () => plan(D.scale, { set: cs }).length,
+      cost = JSON.stringify(bid()),
+      o = D.items.find(o => o.type === 'gravel' && o.in),
+      all = marks();
+    goPage(plans().find(q => q.when === 'after' && q.focus.includes('ground')));
+    const at = asPaper(marks);
+    setMark('eye', [eyeKey(o)], true, 'Gravel');
+    r.hides = marks() < at;
+    r.prints = asPaper(marks) === at;
+    r.counts = JSON.stringify(bid()) === cost;
+    r.saved = JSON.stringify(load(files()).eye) === JSON.stringify(D.eye);
+    setMark('eye', [eyeKey(o)], false, 'Gravel');
+    r.shows = marks() === at && !D.eye;
+    sel = new Set([o.id]);
+    setMark('lock', [eyeKey(o)], true, 'Gravel');
+    sel = new Set([o.id]);
+    r.locked = !picked().length && load(files()).lock.length === 1;
+    del();
+    r.safe = !!byId(o.id);
+    while (undo.length > n0) hist(undo, redo);
+    sel = new Set();
+    return { ...r, all: all > 0 };
+  });
+  ok(
+    'what the eye hides still prints and counts, and what is locked cannot be changed',
+    Object.values(ey).every(Boolean),
+    JSON.stringify(ey)
   );
   await p.evaluate(() => stow());
   await note(p, 'meadow', 'last');

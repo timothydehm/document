@@ -435,7 +435,11 @@ function shiftBy(d, copy) {
         'move',
         l.map(o => o.id),
         0,
-        () => l.forEach(o => shiftItem(o, d))
+        () => {
+          const q = carry(l);
+          q.forEach(o => shiftItem(o, d));
+          unmove(q);
+        }
       );
   });
   if (!copy) setTool('select');

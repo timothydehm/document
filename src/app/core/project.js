@@ -135,7 +135,7 @@ const ty = id =>
   };
 const isF = o => !!o.t,
   byId = id => D.sites.find(o => o.id === id) || D.items.find(o => o.id === id) || D.frames.find(o => o.id === id),
-  picked = () => [...sel].map(byId).filter(Boolean),
+  picked = () => [...sel].map(byId).filter(o => o && !held_(o)),
   closed = o => (o.k !== 'line' && !o.row) || !!o.closed;
 const real = (p = ph) => items().filter(o => !o.only && o.in <= p && (o.out == null || o.out > p)),
   here = () =>
@@ -334,7 +334,7 @@ function inStep() {
     cs = pg(byId(ap) && byId(ap).kind === 'plan' ? ap : cs).id;
     if (!byId(ap)) ap = cs;
     ph = phOf(cs);
-    sel = new Set([...sel].filter(byId));
+    sel = new Set([...sel].filter(i => byId(i) && !held_(byId(i))));
     tidy();
   });
   memo = new Map();

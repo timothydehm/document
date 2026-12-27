@@ -61,6 +61,7 @@
   "commands/command-line",
   "commands/keys",
   "edit/tools",
+  "edit/eye-lock",
   "edit/picking",
   "edit/pointer",
   "edit/click",

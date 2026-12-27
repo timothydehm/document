@@ -157,52 +157,44 @@ const bid = () =>
   cached('bid', () => {
     const out = [],
       add = (set, key, name, desc, q, unit, ids = [], o = {}) =>
-        out.push({ set, key, name, desc, q, unit, ids, ...o }),
-      g = {};
-    changes(1).forEach(c => {
-      if (c.lifted) return;
-      const r = g[c.from] || (g[c.from] = { q: 0, cy: 0 });
-      r.q += c.q;
-    });
-    Object.entries(g).forEach(([id, x]) => {
-      const t = ty(id),
-        l = layersOf(t.layers),
-        d = l.reduce((s, y) => s + y.d, 0);
-      if (x.q > 0.5 && t.kind !== 'line')
-        add(
-          'demo',
-          'x:' + id,
-          (l.length ? 'Remove ' : 'Strip ') + t.name.toLowerCase(),
-          l.length ? layText(t) : '',
-          x.q,
-          'SF',
-          items()
-            .filter(o => o.out && o.type === id && !moved(o))
-            .map(o => o.id),
-          { cy: (x.q * d) / 324 }
-        );
-    });
-    const pl = {};
+        out.push({ set, key, name, desc, q, unit, ids, ...o });
+    // only what was marked, or moved. Each row is things on the plan, so each can be found there
+    const pl = {},
+      shows = new Map();
+    resolve(0).forEach(r => r.o && !r.band && !r.ring && shows.set(r.o.id, (shows.get(r.o.id) || 0) + sf(r.ps)));
     items()
-      .filter(o => o.out === 1 && o.type !== undefined && (o.k !== 'area' || moved(o)))
+      .filter(o => o.out === 1 && o.type !== undefined)
       .forEach(o => {
         const m = moveOf(o),
           k = (m ? 'mv:' : 'rm:') + o.type,
-          [q, u] = amount(o),
-          r =
-            pl[k] || (pl[k] = { n: (m ? 'Relocate ' : 'Remove ') + ty(o.type).name.toLowerCase(), q: 0, u, ids: [] });
+          [q, u] = o.k === 'area' && !m ? [shows.get(o.id) ?? amount(o)[0], 'SF'] : amount(o),
+          r = pl[k] || (pl[k] = { n: (m ? 'Move ' : 'Remove ') + ty(o.type).name.toLowerCase(), q: 0, u, ids: [] });
         r.q += q;
         r.ids.push(o.id);
       });
-    Object.entries(pl).forEach(([k, r]) =>
-      add('demo', k, r.n, r.u === 'SF' && r.ids.length > 1 ? r.ids.length + ' pieces' : '', r.q, r.u, r.ids)
-    );
+    Object.entries(pl).forEach(([k, r]) => {
+      const t = ty(r.ids.map(byId)[0].type),
+        l = layersOf(t.layers);
+      add(
+        'demo',
+        k,
+        r.n,
+        r.u === 'SF' && k.startsWith('rm:') && l.length
+          ? layText(t)
+          : r.u === 'SF' && r.ids.length > 1
+            ? r.ids.length + ' pieces'
+            : '',
+        r.q,
+        r.u,
+        r.ids,
+        r.u === 'SF' ? { cy: (r.q * l.reduce((s, y) => s + y.d, 0)) / 324 } : {}
+      );
+    });
     const dig = changes(1).reduce((s, c) => {
       const f = layersOf(ty(c.from).layers).reduce((a, x) => a + x.d, 0),
         t = layersOf(ty(c.to).layers).reduce((a, x) => a + x.d, 0);
       return s + (c.q * Math.max(0, t - f)) / 324;
     }, 0);
-    if (dig > 0.05) add('demo', 'dig', 'Dig out soil', 'for beds and paving', dig, 'CY');
     {
       const e = earth(),
         ids = ground().shapes.map(x => x.o.id),
@@ -221,6 +213,7 @@ const bid = () =>
               ? ', ' + n.toFixed(1) + ' CY to bring in'
               : ', ' + (-n).toFixed(1) + ' CY left over');
     }
+    if (dig > 0.05) add('grade', 'dig', 'Dig out soil', 'for beds and paving', dig, 'CY', [], { plan: 'grade' });
     tally(1, true)
       .filter(r => r.plan !== 'base' && r.plan !== 'grade')
       .forEach(r => {

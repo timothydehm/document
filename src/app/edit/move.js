@@ -97,7 +97,12 @@ function spinAll(a, c) {
   const l = picked(),
     q = c || spinC(l);
   if (w === 'site') parMap(l[0], spinP(q, a), a);
-  else commit(() => l.filter(o => o.k !== 'site').forEach(o => mapItem(o, spinP(q, a), false, a)));
+  else
+    commit(() => {
+      const m = carry(l.filter(o => o.k !== 'site'));
+      m.forEach(o => mapItem(o, spinP(q, a), false, a));
+      unmove(m);
+    });
   setTool('select');
 }
 function extendAt(o, p) {
@@ -130,7 +135,7 @@ const revPath = p =>
     return k ? [p[j][0], p[j][1], -k] : xy(p[j]);
   });
 const nearestPath = (p, f = () => true) =>
-  [...here().filter(o => o.pts && f(o))]
+  [...here().filter(o => o.pts && !held_(o) && f(o))]
     .map(o => ({ o, n: near(o.pts, p, closed(o)) }))
     .sort((a, b) => a.n.d - b.n.d)[0];
 function doOffset(p) {

@@ -31,6 +31,8 @@ const SHORTCUTS = [
       ['J', 'Join'],
       ['SU', 'Subtract'],
       ['SP', 'Split'],
+      ['To gravel', 'Change what it is made of'],
+      [[']', '['], 'Bring above, send below'],
       [['Ctrl', 'Z'], 'Undo']
     ]
   ],

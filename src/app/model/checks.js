@@ -91,6 +91,33 @@ function checks() {
       ),
       inh = pl.filter(o => o.k === 'point' && hard.some(r => inRings([o.x, o.y], r.ps)));
     if (inh.length) out.push([n(inh.length, 'plant') + ' in paving or a building', go(pp, inh)]);
+    // nothing comes out by itself any more, so say when new paving lies on old paving that stays
+    {
+      const old = resolve(0).filter(r => r.o && !r.o.out && !r.ring && !r.band && hardT(ty(r.type))),
+        over_ = resolve(1).filter(
+          r => r.o && r.o.in && !r.ring && !r.band && hardT(ty(r.type)) && ty(r.type).fill !== 'boards'
+        ),
+        l = old.filter(r =>
+          over_.some(
+            q =>
+              r.ps.length &&
+              q.ps.length &&
+              meet(boxP(r.ps), boxP(q.ps), 0) &&
+              sf(op('ctIntersection', r.ps, q.ps)) > 4
+          )
+        ),
+        dp = plans().find(p => p.when === 'remove');
+      if (l.length && dp)
+        out.push([
+          'Existing ' +
+            [...new Set(l.map(r => ty(r.type).name.toLowerCase()))].join(', ') +
+            ' under new work, not marked to remove',
+          go(
+            dp,
+            l.map(r => r.o)
+          )
+        ]);
+    }
     const loose = D.items.filter(o => o.k === 'dim' && !o.only && (!o.ra || (!o.rb && !o.rad)));
     if (loose.length)
       out.push([
@@ -170,7 +197,7 @@ function checks() {
         }
       ]);
     if (D.sites.length > 1 && D.sites.some(s => !s.name)) out.push(['Site has no name', pickSite]);
-    if (bid().some(r => /^(rm|x|mv):/.test(r.key)) && !plans().some(q => q.when === 'remove' || remOn(q)))
+    if (bid().some(r => /^(rm|mv):/.test(r.key)) && !plans().some(q => q.when === 'remove' || remOn(q)))
       out.push([
         'Demolition not shown on any sheet',
         () => {

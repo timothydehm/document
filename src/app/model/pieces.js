@@ -92,12 +92,14 @@ const pbbs = new WeakMap(),
       .map(pbb)
       .reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]),
   meet = (a, b, m) => a[0] <= b[2] + m && a[2] >= b[0] - m && a[1] <= b[3] + m && a[3] >= b[1] - m;
-const resolve = (p = ph) =>
-  cached('g' + p, () => {
+// seen: leaves out what is hidden on the screen, so what is under it shows
+const resolve = (p = ph, seen = false) =>
+  cached('g' + p + (seen && D.eye ? (PAPER_ ? '' : 'e') : ''), () => {
     const site = siteP(),
       up = [],
       out = [];
     for (const x of pieces(p).reverse()) {
+      if (seen && eyeOff(x.o)) continue;
       const me = op('ctIntersection', x.band ? bandC(x.o) : [toC(flat(x.pts, true))], site);
       if (!me.length) {
         out.push({ ...x, ps: [] });

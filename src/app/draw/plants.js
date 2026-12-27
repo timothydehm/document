@@ -70,11 +70,11 @@ function leaves(kind, R, W, A, up) {
     spill = W !== R,
     // most ferns sit back from the line, so only their tips cross it
     rooted = (p, i, j) => within(p, R) && (!spill || !fern || H(i, j, 7) < 0.4 || dE(p, R, h * 0.34) >= h * 0.33),
-    // the bed is full at its edges and in its drifts, and opens between them
+    // the bed is thick at its line and thins toward the middle, where a few drifts are left. That keeps a big one light
     each_ = fern ? 80 : 12,
     all = area / (dx * dy),
     open = Math.min(1, m.most / each_ / all),
-    band = h * 1.1,
+    band = h * (fern ? 2.6 : 2.2),
     seats = [];
   for (let j = Math.floor(b[1] / dy) - 1; j * dy < b[3] + dy; j++)
     for (let i = Math.floor(b[0] / dx) - 1; i * dx < b[2] + dx; i++) {
@@ -84,9 +84,12 @@ function leaves(kind, R, W, A, up) {
       ];
       if (!rooted(p, i, j)) continue;
       const n = drift(p, h * 6, 3) * 0.7 + drift(p, h * 2.2, 5) * 0.3,
-        full = fern ? 0.84 + (n - 0.36) * 2.2 : 0.76 + (n - 0.47) * 4.2,
-        edge = 1 - Math.min(1, dE(p, R, band) / band);
-      if (H(i, j, 4) > Math.max(full * open, edge * (fern ? 0.8 : 0.5) * Math.min(1, open * 3))) continue;
+        // 1 on the line, 0 past the band
+        edge = 1 - Math.min(1, dE(p, R, band) / band),
+        // the thick part is wider in some places than in others
+        ring = Math.max(0, Math.min(1, (edge - 0.42 + (n - 0.48) * 0.6) * 2.4)),
+        clump = Math.max(0, n - 0.5) * 2.2;
+      if (H(i, j, 4) > Math.max(ring * 0.88, clump, 0.12) * open) continue;
       seats.push({ p, i, j, n, z: p[0] * su + p[1] * cu + (fern ? H(i, j, 6) * h * 1.6 : 0) });
     }
   seats.sort((a, e) => e.z - a.z);

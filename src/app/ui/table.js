@@ -9,6 +9,16 @@ const isPL = t => !!t && PLANTS.includes(t.look),
   cash = n => '$' + (n % 1 ? (+n).toFixed(2) : (+n).toLocaleString()),
   its = q => q.ids.map(byId).filter(Boolean);
 let MB = true;
+// a finish or a size every one of them was given by itself is what the row says
+const shareO = (q, k) => {
+    const l = its(q).map(o => o[k] || '');
+    return l.length && l.every(v => v === l[0]) ? l[0] : '';
+  },
+  patternBy = v => {
+    const l = Object.keys(FILLS),
+      s = v.trim().toLowerCase();
+    return l.find(k => FILLS[k].toLowerCase() === s) || l.find(k => FILLS[k].toLowerCase().startsWith(s));
+  };
 const COLS = () => [
   {
     k: 'name',
@@ -47,9 +57,54 @@ const COLS = () => [
     k: 'finish',
     h: 'Finish',
     on: q => canF(q.t) && !isPL(q.t) && !q.demo,
-    get: q => finsOf(q.t)[0].n || '',
-    put: (q, v) => setFin(q.t, 0, v),
+    get: q => shareO(q, 'fin') || finsOf(q.t)[0].n || '',
+    put: (q, v) => {
+      // one finish for all of them, whatever each was given before
+      its(q).forEach(o => delete o.fin);
+      const l = finsOf(q.t),
+        i = l.findIndex(x => sameF(x.n, v.trim().replace(/\s+finish$/i, '')));
+      if (i < 1) return setFin(q.t, 0, v);
+      // it was one of the others: the two change places
+      putFins(q.t, [l[i], ...l.filter((_, j) => j !== i)]);
+    },
     list: q => sugF(q.t)
+  },
+  {
+    k: 'pattern',
+    h: 'Pattern',
+    np: 1,
+    on: q =>
+      !!q.t &&
+      !q.demo &&
+      (isPL(q.t)
+        ? !isEX(q.t)
+        : q.t.plan !== 'base' && (q.t.kind === 'area' || (q.t.kind === 'line' && q.t.width_ft > 0))) &&
+      q.t.look !== 'building',
+    get: q => (isPL(q.t) ? cap1(q.t.look) : FILLS[patternOf(q.t)] || ''),
+    put: (q, v) => {
+      if (isPL(q.t)) {
+        const l = PLANTS.find(k => k.startsWith(v.toLowerCase()));
+        return l && v ? (q.t.look = l) : say('Choose one of the list: ' + PLANTS.join(', ') + '.');
+      }
+      const f = v ? patternBy(v) : 'none';
+      f ? setPattern(q.t, f) : say('No pattern called ' + v + '.');
+    },
+    list: q =>
+      isPL(q.t)
+        ? PLANTS.map(cap1)
+        : patternList().flatMap(l => (Array.isArray(l[1]) ? l.slice(1).map(x => x[1]) : [l[1]]))
+  },
+  {
+    k: 'piece',
+    h: 'Piece size',
+    np: 1,
+    on: q => !!q.t && !q.demo && isJ(q.t),
+    get: q => shareO(q, 'pc') || sayJ(jSize(q.t), q.t.fill),
+    put: (q, v) => {
+      its(q).forEach(o => delete o.pc);
+      const l = sizeJ(v, q.t.fill);
+      q.t.piece = l ? sayJ(l, q.t.fill) : '';
+    }
   },
   {
     k: 'size',
@@ -110,10 +165,10 @@ const COLS = () => [
     k: 'width',
     h: 'Width',
     n: 1,
-    on: q =>
-      !!q.t && !q.demo && q.t.plan !== 'base' && (q.t.kind === 'point' || (q.t.kind === 'line' && !thin_(q.t))),
-    get: q => (isEX(q.t) ? ftS(its(q)[0] && wide(its(q)[0])) : ftS(q.t.width_ft)),
+    on: q => !!q.t && !q.demo && q.t.plan !== 'base' && (q.t.kind === 'point' || q.t.kind === 'line'),
+    get: q => (thin_(q.t) ? inch(thickOf(q.t)) : isEX(q.t) ? ftS(its(q)[0] && wide(its(q)[0])) : ftS(q.t.width_ft)),
     put: (q, v) => {
+      if (thin_(q.t)) return (q.t.thick_in = Math.max(0, inches(v) || 0));
       const n = toFt(v);
       if (isEX(q.t)) return its(q).forEach(o => (o.w = Math.max(1, n)));
       tieN(q.t, () => (q.t.width_ft = n));
@@ -123,9 +178,17 @@ const COLS = () => [
     k: 'height',
     h: 'Height',
     n: 1,
-    on: q => !!q.t && !q.demo && q.t.kind !== 'area' && q.t.plan !== 'base',
-    get: q => ftS(q.t.height_ft),
-    put: (q, v) => tieN(q.t, () => (q.t.height_ft = toFt(v)))
+    // a deck or a bed has a height once it casts a shadow, each its own
+    on: q => !!q.t && !q.demo && q.t.plan !== 'base' && (q.t.kind !== 'area' || its(q).some(o => o.shade || o.h > 0)),
+    get: q => {
+      if (q.t.kind !== 'area') return ftS(q.t.height_ft);
+      const l = its(q).map(shadeH);
+      return l.every(h => h === l[0]) ? ftS(l[0]) : 'Mixed';
+    },
+    put: (q, v) => {
+      if (q.t.kind !== 'area') return tieN(q.t, () => (q.t.height_ft = toFt(v)));
+      if (toFt(v)) its(q).forEach(o => (o.h = toFt(v)));
+    }
   },
   {
     k: 'spacing',
@@ -134,6 +197,39 @@ const COLS = () => [
     on: q => !!q.t && !q.demo && ((isPL(q.t) && !isEX(q.t)) || q.t.look === 'fence'),
     get: q => ftS(q.t.spacing_ft),
     put: (q, v) => (q.t.spacing_ft = toFt(v))
+  },
+  {
+    k: 'gap',
+    h: 'Mulch gap',
+    n: 1,
+    np: 1,
+    full: 1,
+    on: q => isPL(q.t) && !isEX(q.t) && q.t.mulch_ring_ft > 0,
+    get: q => (q.t.clear_in ? inch(q.t.clear_in) : ''),
+    put: (q, v) => (q.t.clear_in = Math.max(0, inches(v) || 0))
+  },
+  {
+    k: 'tone',
+    h: 'Tone',
+    np: 1,
+    full: 1,
+    on: q => !!q.t && !q.demo && toned(q.t) && !hatched(q.t),
+    get: q => TONE_NAMES[toneN(q.t)],
+    put: (q, v) => {
+      const i = TONE_NAMES.findIndex(n => n.toLowerCase() === v.toLowerCase());
+      if (i >= 0) q.t.tone = i === usualTone(q.t) ? '' : String(i);
+    },
+    list: () => TONE_NAMES
+  },
+  {
+    k: 'count',
+    h: 'In the bid',
+    np: 1,
+    full: 1,
+    on: q => !!q.t && !q.demo && q.t.look === 'footprint',
+    get: q => (counts(q.t) ? 'Yes' : 'No'),
+    put: (q, v) => (q.t.count = /^y/i.test(v) ? 'yes' : ''),
+    list: () => ['Yes', 'No']
   },
   ...(D.cols || []).map(c => ({
     k: 'c:' + c,
@@ -210,9 +306,11 @@ const printsC = (c, L) => {
       x =
         c.k === 'name'
           ? null
-          : boxE(on, (on ? 'Prints on the sheet: ' : 'Does not print: ') + c.h, v =>
-              commit(() => (D.prt = { ...D.prt, [c.k]: v ? 1 : 0 }))
-            );
+          : c.np
+            ? null
+            : boxE(on, (on ? 'Prints on the sheet: ' : 'Does not print: ') + c.h, v =>
+                commit(() => (D.prt = { ...D.prt, [c.k]: v ? 1 : 0 }))
+              );
     return x ? [x, c.h] : [c.h];
   };
 /* a cell is typed in where it is. Tab goes along the row */
@@ -374,12 +472,6 @@ const cellE = (q, c, host, miss) => {
   b.dataset.i = q.ids[0] ?? '';
   return b;
 };
-const statC = q => {
-  const l = its(q);
-  if (!l.length) return E('div', { className: 'oc' });
-  const d = E('div', { className: 'oc sel_' }, stateE(l));
-  return d;
-};
 /* beside the sheet, and fixed to it: laid out in inches of paper, so it moves and scales with the page like the rest of the drawing */
 const UO = 200,
   otE = E('div', { id: 'ot' }),
@@ -392,10 +484,11 @@ let OT = { sig: '', C: [], els: [] },
   HK = '';
 const WCOL_ = {
     name: 1.4,
-    status: 1.1,
     botanical: 2.05,
     material: 2.05,
     finish: 0.95,
+    pattern: 1.15,
+    piece: 0.8,
     size: 1.15,
     root: 1,
     price: 0.76,
@@ -415,7 +508,6 @@ const colsOn = p => {
     pl = f.includes('plant'),
     mt = f.some(k => k !== 'plant'),
     all = COLS(),
-    st = { k: 'status', h: 'Status', st: 1, on: () => true, get: q => sayS(its(q)) },
     no =
       p.when === 'remove'
         ? null
@@ -424,11 +516,9 @@ const colsOn = p => {
           : !pl
             ? ['botanical', 'size', 'root']
             : !mt
-              ? ['material', 'finish']
+              ? ['material', 'finish', 'piece']
               : [];
-  const C = no ? all.filter(c => !no.includes(c.k)) : all.filter(c => /^(name|note)$/.test(c.k));
-  if (p.when !== 'after') C.splice(1, 0, st);
-  return C;
+  return no ? all.filter(c => !c.full && !no.includes(c.k)) : all.filter(c => /^(name|note)$/.test(c.k));
 };
 const rowAt = (q, b) =>
     q.find(
@@ -470,13 +560,18 @@ function otable(r, pb) {
   const C = colsOn(p),
     Y = R.map((q, j) => (flush ? (q.y0 - p.y) / A : top + 0.05 + j * 0.215)),
     H = R.map((q, j) => (flush ? (q.y1 - q.y0) / A : 0.215)),
+    // everything that was there before, in one go
+    old_ = p.when === 'after' && inPar(scope(p), () => real(1)).some(o => !o.in && o.type !== undefined),
     sig = JSON.stringify([
       p.id,
-      C.map(c => [c.k, c.st ? 1 : printsC(c, R), ...R.map(q => (c.on(q) ? c.get(q) : 0))]),
+      C.map(c => [c.k, printsC(c, R), ...R.map(q => (c.on(q) ? c.get(q) : 0))]),
       MS,
       Y,
       H,
       R.map(q => q.k),
+      D.eye,
+      D.lock,
+      old_,
       !!COARSE
     ]);
   if (sig !== OT.sig && !dragging_) {
@@ -504,8 +599,8 @@ function otable(r, pb) {
     const hd = E(
       'div',
       { className: 'or oh', style: `top:${(top - 0.17) * UO}px` },
-      ...C.map((c, i) =>
-        put(E('div', { className: 'oc hh' + (c.n ? ' n' : '') }, ...(c.st ? [c.h] : headC(c, R))), i)
+      ...(R.length ? C : []).map((c, i) =>
+        put(E('div', { className: 'oc hh' + (c.n ? ' n' : '') }, ...headC(c, R)), i)
       )
     );
     OT.els = R.map((q, j) => {
@@ -515,18 +610,16 @@ function otable(r, pb) {
           { className: 'or', style: `top:${(flush ? (q.by - p.y) / A - 0.104 : Y[j] + 0.04) * UO}px` },
           ...C.map((c, i) =>
             put(
-              c.st
-                ? statC(q)
-                : cellE(
-                    q,
-                    c,
-                    otE,
-                    c.need &&
-                      !c.get(q) &&
-                      MS[j].includes(
-                        { botanical: 'botanical', size: 'planting size', root: 'root type' }[c.k] || '\u0000'
-                      )
-                  ),
+              cellE(
+                q,
+                c,
+                otE,
+                c.need &&
+                  !c.get(q) &&
+                  MS[j].includes(
+                    { botanical: 'botanical', size: 'planting size', root: 'root type' }[c.k] || '\u0000'
+                  )
+              ),
               i,
               j,
               n
@@ -546,13 +639,30 @@ function otable(r, pb) {
         }
       };
       e.onclick = () => pickRow(q);
+      const keys = rowKeys(q);
+      if (keys.some(k => (D.eye || []).includes(k))) e.classList.add('dim');
+      e.append(eyeBtns(keys, c0(q)));
       return e;
     });
-    otB.replaceChildren(hd, ...OT.els);
+    const last = R.length ? Y[R.length - 1] + H[R.length - 1] : top;
+    otB.replaceChildren(
+      hd,
+      ...OT.els,
+      ...(old_
+        ? [
+            E(
+              'div',
+              { className: 'or ox', style: `top:${(last + 0.14) * UO}px` },
+              E('div', { className: 'oc', textContent: 'Everything existing' }),
+              eyeBtns(['*'], 'Everything existing')
+            )
+          ]
+        : [])
+    );
   }
   MB = true;
   const k = A * Z,
-    x0 = pb[2] + 0.2 * k,
+    x0 = pb[2] + 0.56 * k,
     Xr = x0 + (OT.w - GO) * k;
   otE.hidden = false;
   otB.style.transform = `translate(${x0}px,${pb[1]}px) scale(${k / UO})`;
@@ -576,10 +686,16 @@ function otable(r, pb) {
   });
   return s + ln(pb[1] + (top + 0.005) * k, 0.75);
 }
+const c0 = q => String(q.t.name),
+  // what the eye and the lock of a row act on
+  rowKeys = q => {
+    const l = [...new Set(its(q).map(eyeKey))];
+    return l.length ? l : [q.id];
+  };
 const pickRow = q => {
   lk = null;
   const h = new Set(here().map(o => o.id));
-  sel = new Set(q.ids.filter(i => h.has(i)));
+  sel = new Set(q.ids.filter(i => h.has(i) && !held_(byId(i))));
   RK = sel.size ? '' : q.k;
   over();
   panel();
@@ -629,7 +745,7 @@ cv.addEventListener(
       z0 = Z,
       o0 = [...off],
       b = sBox(page()),
-      k = Math.min((r.width - LW_() - 24) / (OT.w + 0.35), 15 / (S2 * 1.35)),
+      k = Math.min((r.width - LW_() - 24) / (OT.w + 0.71), 15 / (S2 * 1.35)),
       z = k / D.scale;
     if (Math.abs(Z / z - 1) < 0.03) return jump(ap);
     Z = z;

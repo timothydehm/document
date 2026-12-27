@@ -137,6 +137,8 @@ function files() {
           ? { underneath: D.more.map(F_ => ({ ...F_, pts: F_.pts.map(p => ({ id: p.id, at: [p[0], p[1]] })) })) }
           : {}),
         hidden: D.hide,
+        ...(D.eye ? { eye_off: D.eye } : {}),
+        ...(D.lock ? { locked: D.lock } : {}),
         ...(D.prt ? { prints: D.prt } : {}),
         ...(D.hl ? { hand: 1 } : {}),
         notes: D.kn,
@@ -373,9 +375,15 @@ function load(f) {
     ...(J.contours_every_ft ? { iv: J.contours_every_ft } : {}),
     ...(J.grid ? { grid: 1 } : {}),
     hide: (J.hidden || []).filter(x => typeof x === 'string'),
+    ...keysIn('eye', J.eye_off),
+    ...keysIn('lock', J.locked),
     extra,
     next: n
   };
+}
+function keysIn(k, l) {
+  l = Array.isArray(l) ? l.filter(x => typeof x === 'string') : [];
+  return l.length ? { [k]: l } : {};
 }
 function adopt(d) {
   undoStep(JSON.stringify(D));

@@ -64,7 +64,7 @@ const rowsOut = () =>
           r.k === 'row' &&
           !r.sub &&
           r.hit &&
-          (r.hit.k === 'type' || r.hit.tid || (r.hit.k === 'row' && /^(rm|x|mv):/.test(r.hit.id)))
+          (r.hit.k === 'type' || r.hit.tid || (r.hit.k === 'row' && /^(rm|mv):/.test(r.hit.id)))
       ),
       seen = new Set(),
       N = Math.max(...G.rows.map(r => r.c), 0),
@@ -123,56 +123,6 @@ const rowsOut = () =>
       .filter(Boolean);
   });
 const rowFor = o => (o && o.type !== undefined && !isF(o) ? rowsOut().find(q => q.ids.includes(o.id)) || null : null);
-/* to stay, to go, or new: said beside the row, and the sheets follow */
-const SAY_ = { stay: 'To remain', remove: 'Remove', relocate: 'Move on site', new: 'New', moved: 'Moved here' },
-  sayS = l => {
-    const n = {};
-    l.forEach(o => {
-      const s = stat(o);
-      n[s] = (n[s] || 0) + 1;
-    });
-    const k = Object.keys(n);
-    return k.length === 1 ? SAY_[k[0]] : k.map(x => n[x] + ' ' + SAY_[x].toLowerCase()).join(', ');
-  };
-function setState(l, v) {
-  if (v === 'relocate') {
-    sel = new Set(l.map(o => o.id));
-    lk = null;
-    return status('relocate');
-  }
-  commit(() =>
-    l.forEach(o => {
-      D.items = D.items.filter(x => x.from !== o.id);
-      delete o.out;
-      delete o.from;
-      o.in = v === 'new' ? 1 : 0;
-      if (v === 'remove') o.out = 1;
-    })
-  );
-  sel.clear();
-  over();
-  panel();
-  const w = l.length > 1 ? 'They\u2019re' : 'It\u2019s';
-  say(v === 'remove' ? w + ' to remove.' : v === 'stay' ? w + ' to remain.' : w + ' new.');
-}
-function stateE(l) {
-  const k = [...new Set(l.map(stat))],
-    one_ = k.length === 1 && k[0] !== 'moved' ? k[0] : '',
-    s = E('select', {
-      className: 'st' + (k.some(x => x === 'remove' || x === 'relocate') ? ' go' : ''),
-      ariaLabel: 'What happens to it'
-    });
-  if (!one_) s.append(new Option(sayS(l), ''));
-  ['stay', 'relocate', 'remove', 'new'].forEach(x => s.append(new Option(SAY_[x], x)));
-  s.value = one_;
-  s.onclick = e => e.stopPropagation();
-  s.onchange = () => {
-    const v = s.value;
-    s.blur();
-    if (v) setState(l, v);
-  };
-  return s;
-}
 /* what's left to fix, said beside the thing it's about */
 /* a detail is offered, never demanded: plenty of things only need their words */
 const cks = () =>
@@ -292,9 +242,6 @@ function deskBar() {
       D.name,
       p.id,
       p.title,
-      p.paper,
-      D.tb.paper,
-      p.when,
       n,
       Math.round(cost),
       things,
@@ -307,41 +254,11 @@ function deskBar() {
     ]);
   if (sg === barSig) return;
   barSig = sg;
-  const paperPick = p => {
-      const s = E('select', { ariaLabel: 'Paper', className: 'm' }),
-        now = p.paper || D.tb.paper,
-        G = (n, k) => {
-          const g = E('optgroup', { label: n });
-          paperList().forEach(([v, t]) => {
-            const o = new Option(t, k + v);
-            g.append(o);
-          });
-          s.append(g);
-        };
-      G('This sheet', '1');
-      G('Every sheet', '*');
-      s.value = '1' + now;
-      s.onchange = () => {
-        const v = s.value;
-        s.blur();
-        if (v[0] === '1') return setPaper(p, v.slice(1));
-        const w = v.slice(1);
-        commit(() =>
-          onPaperOf(sheets(), () => {
-            D.tb.paper = w;
-            sheets().forEach(q => delete q.paper);
-          })
-        );
-        jump(ap);
-        say(PNAME[w] + ' on all sheets.');
-      };
-      return s;
-    },
-    pl = (l, v, f, n) => {
-      const s = pickList(l, v, f, n);
-      s.classList.add('m');
-      return s;
-    };
+  const pl = (l, v, f, n) => {
+    const s = pickList(l, v, f, n);
+    s.classList.add('m');
+    return s;
+  };
   barE.replaceChildren(
     top_('Projects', () => home(true), 'pj'),
     phone()
@@ -358,27 +275,11 @@ function deskBar() {
           'Sheet'
         )
       : '',
-    ...(phone()
-      ? []
-      : REFV
-        ? [E('span', { className: 'm refsay', textContent: 'Reference only' })]
-        : [
-            paperPick(p),
-            ...(p.kind === 'plan'
-              ? [
-                  pl(
-                    Object.entries(WHEN),
-                    p.when,
-                    v => {
-                      document.activeElement.blur();
-                      commit(() => (p.when = v));
-                    },
-                    'Phase'
-                  )
-                ]
-              : [])
-          ]),
+    ...(!phone() && REFV ? [E('span', { className: 'm refsay', textContent: 'Reference only' })] : []),
     E('i'),
+    ...(COARSE || phone()
+      ? []
+      : [top_('Type a command', () => bar.focus(), 'cmd'), top_('?', toggleShortcuts, 'cmd')]),
     ...(COARSE
       ? [
           Object.assign(
@@ -393,7 +294,7 @@ function deskBar() {
       () => (tabE.hidden ? showTable() : hideTable()),
       'tot' + (tabE.hidden ? '' : ' on')
     ),
-    top_(n ? n + (n > 1 ? ' issues' : ' issue') : 'No issues', nextCheck, 'ck' + (n ? ' q' : '')),
+    ...(n ? [top_(n + (n > 1 ? ' issues' : ' issue'), nextCheck, 'ck q')] : []),
     top_('Print', () => openPrint(!printing), 'pr')
   );
 }

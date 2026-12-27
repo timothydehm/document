@@ -190,7 +190,7 @@ const lined = q => {
 const plantAt = p => {
   const l = here()
     .filter(
-      o => o.in && !hidden(o) && isPlant(o) && o.k === 'point' && dist([o.x, o.y], p) < Math.max(wide(o) * 6, 8 / Z)
+      o => o.in && !unseen(o) && isPlant(o) && o.k === 'point' && dist([o.x, o.y], p) < Math.max(wide(o) * 6, 8 / Z)
     )
     .sort((a, b) => dist([a.x, a.y], p) - dist([b.x, b.y], p));
   return l[0];

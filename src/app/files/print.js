@@ -12,11 +12,13 @@ async function pdf(list) {
   d.addFileToVFS('m.ttf', MONO);
   d.addFont('m.ttf', 'mono', 'normal');
   d.setFont('mono');
-  list.forEach((s, i) => {
-    const [W, H] = paperOf(s);
-    if (i) d.addPage([W, H], W > H ? 'l' : 'p');
-    pageOf(d, s, W, H);
-  });
+  asPaper(() =>
+    list.forEach((s, i) => {
+      const [W, H] = paperOf(s);
+      if (i) d.addPage([W, H], W > H ? 'l' : 'p');
+      pageOf(d, s, W, H);
+    })
+  );
   return d.output('blob');
 }
 function pageOf(d, s, W, H) {
