@@ -150,21 +150,33 @@ function breakApart() {
   });
   say('Block exploded.');
 }
+// what is selected, when it is some and not all of one thing that can be split off
+const splitOff = () => {
+  const l = picked(),
+    t = l.length && l[0].type !== undefined && ty(l[0].type);
+  if (!t || l.some(o => o.type !== t.id || isET(o))) return null;
+  if (!isBlock(l[0]) && (!hasM(t) || PLANTS.includes(t.look) || t.plan === 'grade')) return null;
+  return D.items.some(o => o.type === t.id && !l.includes(o)) ? { l, t } : null;
+};
+// these become a thing of their own, so changing them leaves the others alone
 function makeUnique() {
-  const l = picked().filter(isBlock);
-  if (!l.length) return say('Select a block.');
+  const s = splitOff();
+  if (!s) return say(picked().length ? 'Already the only one.' : 'Select something first.');
+  const { l, t } = s,
+    root = t.name.replace(/ \d+$/, ''),
+    n = { ...clone(t), id: tidFor(root), tag: '', shortcut: '', tone: '', regular: 'yes', project: 'yes' };
+  let i = 2;
+  while (D.types.some(x => sameF(x.name, root + ' ' + i))) i++;
+  n.name = root + ' ' + i;
   commit(() => {
-    const t0 = ty(l[0].type),
-      t = newT({ ...t0, id: undefined, shortcut: '', name: t0.name + ' 2' });
-    if (!t.id) {
-      let i = 2;
-      while (D.types.some(x => x.id === t0.id + '-' + i)) i++;
-      t.id = t0.id + '-' + i;
-    }
-    D.blocks[t.id] = clone(D.blocks[t0.id]);
-    l.filter(o => o.type === t0.id).forEach(o => (o.type = t.id));
+    D.types.splice(D.types.indexOf(t) + 1, 0, n);
+    if (D.blocks[t.id]) D.blocks[n.id] = clone(D.blocks[t.id]);
+    l.forEach(o => (o.type = n.id));
+    memo = new Map();
+    if (toned(t)) ownTone(n, toneN(t));
   });
-  say('Block made unique.');
+  say(n.name + ' is its own now. Type a name for it.');
+  if (!phone() && !ds) openCell(otE, '', l[0].id, 'name');
 }
 // change a block right where it stands; every copy follows when you're done
 function editBlock(o) {

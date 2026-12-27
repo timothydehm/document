@@ -80,6 +80,7 @@ const CM = [
     }
   ],
   ['Break apart', '', 'explode block', () => breakApart()],
+  ['Make unique', 'mu', 'its own material or block', () => makeUnique()],
   ['Join', 'j', 'shapes or lines into one', () => knitStart('join')],
   ['Subtract', 'su', 'cut one shape out of another', () => knitStart('take')],
   ['Common', '', 'keep only the overlap', () => knitStart('common')],

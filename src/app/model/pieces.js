@@ -146,52 +146,62 @@ const inRings = (q, ps) => {
   });
   return c;
 };
-// an edge belongs to the piece that drew it, and vanishes where the same material carries on
-function edges(r, all) {
+// An edge belongs to the piece that drew it. Lawn and beds run together where two of the same meet; anything built keeps its edge
+// joined: leave out the edge between two of the same, whatever they are
+function edges(r, all, joined) {
   if (!r.ps.length) return [];
   const bx = boxP(r.ps),
-    sb_ = boxP(siteP());
-  if (
-    r.whole &&
-    bx[0] > sb_[0] + 2 &&
-    !all.some(x => x !== r && x.type === r.type && x.ps.length && meet(boxP(x.ps), bx, 40)) &&
-    sites().some(s => {
-      const l = flat(s.pts, true);
-      return (
-        r.ps.length === 1 &&
-        r.ps[0].every(q => inside([q.X / K, q.Y / K], l)) &&
-        near(s.pts, [r.ps[0][0].X / K, r.ps[0][0].Y / K], true).d > (bx[2] - bx[0] + bx[3] - bx[1]) / K
-      );
-    })
-  ) {
+    keeps = !joined && hardT(ty(r.type)),
+    alike = all.filter(x => x !== r && x.type === r.type && x.ps.length && meet(boxP(x.ps), bx, 40));
+  if (r.whole && !alike.length && clearOfSite(r, bx)) {
     const p = frC(r.ps[0]);
     return [[...p, p[0]]];
   }
-  const l = flat(r.pts, true),
-    st = sites().map(s => flat(s.pts, true)),
-    on = (m, q) => q.some((c, j) => segD(m, c, q[(j + 1) % q.length]) < 0.07),
-    same = all.filter(x => x !== r && x.type === r.type && x.ps.length && meet(boxP(x.ps), bx, 40)),
+  const on = (m, q) => q.some((c, j) => segD(m, c, q[(j + 1) % q.length]) < 0.07),
+    mine = flat(r.pts, true),
+    site = sites().map(s => flat(s.pts, true)),
+    // where two that keep their edges follow one line, the one on top draws it
+    above = keeps ? alike.filter(x => all.indexOf(x) > all.indexOf(r)).map(x => flat(x.pts, true)) : [],
+    into = keeps ? [] : alike.map(x => x.ps),
+    turns = alike.flatMap(x => x.ps.flatMap(frC)),
+    drawn = (m, n) =>
+      on(m, mine) &&
+      ![...site, ...above].some(q => on(m, q)) &&
+      !into.some(ps => inRings(V.add(m, n, 0.3), ps) || inRings(V.add(m, n, -0.3), ps)),
     out = [];
-  r.ps.forEach(p => {
+  r.ps.map(frC).forEach(p => {
     let run = null;
-    const n = p.length;
-    for (let i = 0; i < n; i++) {
-      const a = [p[i].X / K, p[i].Y / K],
-        b = [p[(i + 1) % n].X / K, p[(i + 1) % n].Y / K],
-        m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      let ok = on(m, l) && !st.some(q => on(m, q));
-      if (ok && same.length) {
-        const u = V.n(V.unit(V.sub(b, a)));
-        if (same.some(x => inRings(V.add(m, u, 0.3), x.ps) || inRings(V.add(m, u, -0.3), x.ps))) ok = false;
-      }
-      if (ok) {
-        if (run) run.push(b);
-        else out.push((run = [a, b]));
-      } else run = null;
-    }
+    p.forEach((a, i) => {
+      const b = p[(i + 1) % p.length],
+        u = V.unit(V.sub(b, a)),
+        L = dist(a, b),
+        // a neighbor may follow only part of this side
+        stops = turns
+          .filter(c => segD(c, a, b) < 0.07)
+          .map(c => V.dot(V.sub(c, a), u))
+          .filter(d => d > 0.1 && d < L - 0.1)
+          .sort((x, y) => x - y)
+          .map(d => V.add(a, u, d));
+      let from = a;
+      [...stops, b].forEach(to => {
+        if (!drawn(V.add(from, V.sub(to, from), 0.5), V.n(u))) run = null;
+        else if (run) run.push(to);
+        else out.push((run = [from, to]));
+        from = to;
+      });
+    });
   });
   return out;
 }
+// one piece, well inside its site: nothing to compare its edge with
+const clearOfSite = (r, bx) =>
+  bx[0] > boxP(siteP())[0] + 2 &&
+  r.ps.length === 1 &&
+  sites().some(s => {
+    const l = flat(s.pts, true),
+      p = frC(r.ps[0]);
+    return p.every(q => inside(q, l)) && near(s.pts, p[0], true).d > (bx[2] - bx[0] + bx[3] - bx[1]) / K;
+  });
 const segD = (p, a, b) => {
   const dx = b[0] - a[0],
     dy = b[1] - a[1],

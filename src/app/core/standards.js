@@ -88,6 +88,7 @@ const TC0 = [
   TC = [
     ...TC0.filter(k => k !== 'color'),
     'fill',
+    'tone',
     'shortcut',
     'project',
     'regular',

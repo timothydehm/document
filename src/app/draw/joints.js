@@ -1,7 +1,6 @@
 // Joints: a pattern is the material's own pieces, at their real size
 const JN = { joints: "5'", pavers: '12x24', boards: '5 1/2' },
   JNAME = { joints: 'Joints, at most', pavers: 'Paver size', boards: 'Board width' },
-  JTONE = '#ebebeb',
   JCOL = '#8a8a8a',
   isJ = t => !!t && !!JN[t.fill],
   sizeJ = (v, f) => {
@@ -380,7 +379,8 @@ function jointPrims(out, R_, t, A, P, o) {
   const mini = o && o.mini,
     l = mini ? { joints: [12], pavers: [6, 12], boards: [4] }[t.fill] : jSize(t, o),
     f = flat(P || R_[0], true).map(xy);
-  if (!mini && l[0] / A < 0.035) return out.push({ k: 'poly', R: R_, fill: JTONE });
+  // too fine to draw at this scale: the tone says it
+  if (!mini && l[0] / A < 0.035) return;
   const an = o && o.pts ? jDir(o) : alongOf(P || R_[0]),
     hd = o && o.fins ? spansOf(o).flatMap(q => [q.a, q.b]) : [],
     k =
@@ -408,8 +408,7 @@ function jointPrims(out, R_, t, A, P, o) {
       : cached(k, () =>
           t.fill === 'joints' ? cutsOf(R_, f, l[0], o && o.jt, an, hd) : unitsOf(R_, f, l, o && o.jt, an)
         );
-  if (!S) return out.push({ k: 'poly', R: R_, fill: JTONE });
-  if (S.length) out.push({ k: 'hatch', S, g: l[0], A, col: JCOL, pen: 'fine' });
+  if (S && S.length) out.push({ k: 'hatch', S, g: l[0], A, col: JCOL, pen: 'fine' });
 }
 // a patch laid on a path runs the way the path does there. A round shape has no edge of its own to follow, so it takes the parcel's
 const jDir = o =>

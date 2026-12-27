@@ -100,6 +100,39 @@ async function edits(browser, url) {
   ok('an edit that changes nothing leaves no undo step', r.steps === 1, r.steps);
   ok('undo and redo', !r.undone && r.redone === 'x', JSON.stringify(r));
   ok('an edit that fails halfway is put back', r.whole);
+  const u = await p.evaluate(() => {
+    const now = () => JSON.stringify([D.items, D.types]),
+      was = now(),
+      sq = x => [
+        [x, 60],
+        [x + 60, 60],
+        [x + 60, 120],
+        [x, 120]
+      ],
+      a = { id: D.next++, k: 'area', type: 'paving', pts: sq(60), in: 1 },
+      b = { id: D.next++, k: 'area', type: 'paving', pts: sq(120), in: 1 };
+    commit(() => D.items.push(a, b));
+    const all = resolve(phOf(sheets().find(s => s.title === 'Materials Plan').id)),
+      between = r =>
+        edges(r, all)
+          .flat()
+          .filter(q => Math.abs(q[0] - 120) < 0.1).length,
+      line = between(all.find(r => r.o && r.o.id === a.id)) + between(all.find(r => r.o && r.o.id === b.id));
+    sel = new Set([b.id]);
+    makeUnique();
+    const r = {
+      line,
+      own: byId(b.id).type !== 'paving',
+      rest: byId(a.id).type === 'paving',
+      gray: toneN(ty(byId(b.id).type)) !== toneN(ty('paving'))
+    };
+    hist(undo, redo);
+    hist(undo, redo);
+    r.back = now() === was;
+    return r;
+  });
+  ok('two paved shapes that meet keep the line between them', u.line >= 2, JSON.stringify(u));
+  ok('Make unique changes only what is selected', u.own && u.rest && u.gray && u.back, JSON.stringify(u));
   await p.evaluate(() => stow());
   await note(p, 'meadow', 'last');
   await p.reload();

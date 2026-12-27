@@ -60,7 +60,7 @@ function tagOf(o) {
       ? `stroke="${INK}" stroke-width="${r2(PN(penOf(t, A, o))[0] * A)}"`
       : `stroke="${INK}" stroke-width="${r2(0.02 * A)}"`;
   if (o.k === 'area' || o.k === 'site')
-    return `<path ${at} ${pd(o.pts, true)} fill="${(t && flatFill(t)) || 'none'}" ${sw}/>`;
+    return `<path ${at} ${pd(o.pts, true)} fill="${(t && toneOf(t)) || 'none'}" ${sw}/>`;
   if (o.k === 'line') return `<path ${at} ${pd(o.pts, o.closed)} fill="none" ${sw}/>`;
   if (o.k === 'fill')
     return `<g ${at}><path data-edge="1" ${pd(o.pts, closed(o))} fill="none" stroke="${INK}" stroke-width="1"/>${pr(itemPrims(o, A, INK).slice(1))}</g>`;

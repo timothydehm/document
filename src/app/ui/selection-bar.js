@@ -471,7 +471,8 @@ function typedBar(k, l, typed) {
       );
   if (one_ && isBlock(x)) blockBar(k, x, t);
   if (same && !ds && typed.every(isET)) k.feet('Canopy', wide(x), v => all('w', Math.max(1, v)));
-  if (grade || ds || !same) materialField(k, typed, same);
+  if (!typed.some(o => isBlock(o) || isET(o))) materialField(k, typed, same);
+  if (typed.length === l.length && splitOff()) k.act('Make unique', makeUnique, { title: 'Key: Ctrl+U' });
   if (!ds && same) finUI(k, typed);
   hiddenLabelAct(k, typed);
   if (ds) labelFields(k, x, typed, all);
@@ -541,7 +542,6 @@ const spotField = (k, x) =>
     });
   });
 function blockBar(k, x, t) {
-  const n = D.items.filter(o => o.type === x.type && !o.only === !x.only).length;
   if (/^Block \d*$/.test(t.name)) {
     if (ds)
       k.text('Name', '', v =>
@@ -567,7 +567,6 @@ function blockBar(k, x, t) {
   }
   k.act('Edit block', () => editBlock(x), { on: true });
   k.act('Break apart', breakApart);
-  if (n > 1) k.act('Make unique', makeUnique);
 }
 function areaBar(k, x, t) {
   const o = ds
@@ -684,17 +683,47 @@ function materialFields(k, t) {
         t.piece = l ? sayJ(l, t.fill) : '';
       })
     );
-  if ((t.kind === 'area' && t.look !== 'building') || (t.kind === 'line' && t.width_ft))
-    k.pick(
-      'Pattern',
-      Object.entries(FILLS).sort((a, b) => !!JN[b[0]] - !!JN[a[0]]),
-      t.fill,
-      v =>
-        commit(() => {
-          if (v !== t.fill) delete t.piece;
-          t.fill = v;
+  if ((t.kind === 'area' && t.look !== 'building') || (t.kind === 'line' && t.width_ft)) tonedFields(k, t);
+}
+// a flat gray, and marks over it if any
+function tonedFields(k, t) {
+  if (toned(t))
+    k.field(
+      'Tone',
+      E(
+        'span',
+        { className: 'tones', role: 'group' },
+        ...TONES.map((c, i) => {
+          const on = i === toneN(t),
+            name = TONE_NAMES[i];
+          const b = E('button', {
+            type: 'button',
+            className: on ? 'on' : '',
+            title: name,
+            ariaLabel: name,
+            ariaPressed: on
+          });
+          b.style.background = c;
+          b.onclick = () => commit(() => (t.tone = i === usualTone(t) ? '' : String(i)));
+          return b;
         })
+      )
     );
+  const flat_ = f => ['gray', 'dark', ...(toned(t) ? ['lawn', 'mulch'] : [])].includes(f);
+  k.pick(
+    'Pattern',
+    Object.entries(FILLS)
+      .filter(([f]) => !flat_(f))
+      .sort((a, b) => !!JN[b[0]] - !!JN[a[0]]),
+    flat_(t.fill) ? 'none' : t.fill,
+    v =>
+      commit(() => {
+        if (v !== t.fill) delete t.piece;
+        // the gray stays as it was
+        if (toned(t) && toneN({ ...t, fill: v }) !== toneN(t)) t.tone = String(toneN(t));
+        t.fill = v;
+      })
+  );
 }
 /* keys in the bar */
 // Tab walks the settings in the bar and keeps your place while the drawing updates behind it

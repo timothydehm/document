@@ -568,7 +568,7 @@ function settle(L, A, wb, set, t_, spots_, P) {
       P.fills === false || !P.focus.includes('ground')
         ? []
         : resolve(phOf(set))
-            .filter(r => r.ps.length && !r.band && PAT[ty(r.type).fill] && r.type !== 'lawn')
+            .filter(r => r.ps.length && !r.band && (QUIET[ty(r.type).fill] || JN[ty(r.type).fill]))
             .map(r => r.ps),
     onPat = b => {
       const c = V.rot([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], -t_);

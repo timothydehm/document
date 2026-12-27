@@ -59,7 +59,7 @@ function amount(o) {
 const edgeLF = (p, only) =>
   resolve(p)
     .filter(r => r.o && r.o.edging && !r.ring && (!only || (r.o.in === p && !r.o.from)))
-    .reduce((s, r) => s + edges(r, resolve(p)).reduce((t, l) => t + plen(l, false), 0), 0) / 12;
+    .reduce((s, r) => s + edges(r, resolve(p), true).reduce((t, l) => t + plen(l, false), 0), 0) / 12;
 // stems, boulders and footings take a little out of the layers they stand in
 function stems(p, ps, just) {
   let a = 0;
