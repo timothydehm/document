@@ -9695,14 +9695,36 @@ function drawT(t) {
   setTool('draw');
   if (away) say('Active sheet: ' + page().title + '.');
 }
-function commit(fn) {
-  undo.push(JSON.stringify(D));
+// counts every change. The undo list can't stand in for it: that one stops growing when it is full
+let edits = 0;
+// the drawing as it was goes on the undo list
+function undoStep(before) {
+  undo.push(before);
   if (undo.length > 60) undo.shift();
   redo = [];
-  fn();
-  changed();
+  edits++;
+}
+// Every change goes through here. One that fails halfway is put back whole, and one that changes nothing leaves no undo step
+function commit(fn) {
+  const before = JSON.stringify(D);
+  try {
+    fn();
+    inStep();
+  } catch (e) {
+    D = JSON.parse(before);
+    changed();
+    say('That didn’t work, so nothing was changed.');
+    throw e;
+  }
+  if (JSON.stringify(D) !== before) undoStep(before);
+  show();
 }
 function changed() {
+  inStep();
+  show();
+}
+// brings the rest of the project in step with a change
+function inStep() {
   memo = new Map();
   treeFix();
   memo = new Map();
@@ -9716,6 +9738,8 @@ function changed() {
     tidy();
   });
   memo = new Map();
+}
+function show() {
   strip();
   render();
   panel();
@@ -9729,6 +9753,7 @@ function histBase(a, b) {
   if (!a.length) return;
   b.push(JSON.stringify(D));
   D = JSON.parse(a.pop());
+  edits++;
   if (FAR.size) {
     memo = new Map();
     D.types = D.types.map(t => {
@@ -13060,16 +13085,26 @@ const natFix = () => {
       t.fill = 'mulch';
   });
 };
-/* a loose edge lets the two materials stray into each other. Steel edging, or anything built, doesn't */
-const looseZ = (r, all) =>
-  r.o && r.o.edging
-    ? null
-    : (l =>
-        l.length ? NAT_.keep('Z' + NAT_.sum(l.map(frC).slice(0, 400)), () => op('ctUnion', l, []).map(frC)) : null)(
-        all
-          .filter(x => x !== r && x.ps.length && !x.ring && !x.band && !(x.o && x.o.edging) && natOf(ty(x.type)))
-          .flatMap(x => x.ps)
+/* a loose edge lets the two materials stray into each other. Steel edging, or anything built, doesn't.
+   Only what is close enough to stray into counts, so moving one bed leaves the pattern in the others alone */
+const STRAY = 48,
+  looseRings = all =>
+    all
+      .filter(x => x.ps.length && !x.ring && !x.band && !(x.o && x.o.edging) && natOf(ty(x.type)))
+      .flatMap(x => x.ps.map(p => ({ x, ring: frC(p), b: bbox(frC(p)) }))),
+  looseZ = (r, L) => {
+    if (r.o && r.o.edging) return null;
+    const b = bbox(r.ps.flatMap(frC)),
+      l = L.filter(
+        q =>
+          q.x !== r &&
+          q.b[0] < b[2] + STRAY &&
+          q.b[2] > b[0] - STRAY &&
+          q.b[1] < b[3] + STRAY &&
+          q.b[3] > b[1] - STRAY
       );
+    return l.length ? l.map(q => q.ring) : null;
+  };
 /* plants of one kind that touch become one mass. Every center stays */
 let JOIN = 0;
 const joins = o => isPlant(o) && !artOf(o) && (o.k === 'point' || o.k === 'fill'),
@@ -16629,9 +16664,10 @@ function plan_(A, v) {
     UT_ = [],
     UN_ = [];
   PL_.forEach(o => (storey(o) === 'T' ? UT_ : UN_).push(...circlesOf(o)));
+  const LR_ = D_ || Pl || !v.hatch ? [] : looseRings(all);
   all.forEach(r => {
     if (!r.ps.length || hid(r) || r.band || r.ring || D_ || Pl || !v.hatch) return;
-    NAT_.set(natOf(ty(r.type)) ? { Z: looseZ(r, all), T: UT_, N: UN_, up: up_ } : null);
+    NAT_.set(natOf(ty(r.type)) ? { Z: looseZ(r, LR_), T: UT_, N: UN_, up: up_ } : null);
     try {
       paint(out, r.ps.map(frC), ty(r.type), A, r.o && r.pts, r.o);
     } finally {
@@ -20488,36 +20524,6 @@ const PNAME = {
   },
   paperList = () => Object.keys(PNAME).map(k => [k, PNAME[k]]);
 const layWhole = l => layFits(l) || l.par != null;
-// the largest scale that shows all of it on this paper
-function bestOn(l0, s, v) {
-  const m = memo,
-    was = s.paper,
-    id = s.lay,
-    l = { ...l0, id: -1, auto: false };
-  let z = 0;
-  D.lays.push(l);
-  s.lay = -1;
-  s.paper = v;
-  try {
-    for (const [, k] of upTo()
-      .filter(x => x[1] >= 48)
-      .reverse()) {
-      l.scale = k;
-      memo = new Map();
-      if (layFits(l)) {
-        z = k;
-        break;
-      }
-    }
-  } finally {
-    D.lays.pop();
-    s.lay = id;
-    if (was) s.paper = was;
-    else delete s.paper;
-    memo = m;
-  }
-  return z;
-}
 function fitLay(l, z) {
   const t = rad(l.turn);
   l.scale = z;
@@ -20643,7 +20649,7 @@ const openIn = (w, h, s, done) => {
   return null;
 };
 // a sheet that changes size gets its own layout, so its scale is free to follow
-function setPaper(s, v, z) {
+function setPaper(s, v) {
   commit(() => {
     if (s.kind === 'plan' && mates(s).length) {
       const c = { ...clone(layOf(s)), id: D.next++ };
@@ -20655,28 +20661,10 @@ function setPaper(s, v, z) {
       if (v && v !== D.tb.paper) s.paper = v;
       else delete s.paper;
     });
-    if (z) {
-      const l = layOf(s);
-      l.auto = false;
-      fitLay(l, z);
-    }
   });
   jump(ap);
   const l = s.kind === 'plan' && layOf(s);
-  let more = '';
-  if (l && !l.auto) {
-    const I = insOn(s).filter(f => !f.hand);
-    if (I.length) {
-      I.forEach(f => (f.hand = 1));
-      memo = new Map();
-      const z = bestOn(l, s, s.paper || D.tb.paper);
-      I.forEach(f => delete f.hand);
-      memo = new Map();
-      if (z && z < l.scale)
-        more = ' Without the ' + (I.length > 1 ? 'insets' : 'inset') + ' it would fit at ' + scaleName(z) + '.';
-    }
-  }
-  say(PNAME[v || D.tb.paper] + (l ? ', at ' + scaleName(l.scale) : '') + '.' + more);
+  say(PNAME[v || D.tb.paper] + (l ? ', at ' + scaleName(l.scale) : '') + '.');
 }
 // every measurement of a sheet is taken on its own paper
 {
@@ -20948,7 +20936,7 @@ function ghostTool() {
             ...D.items.filter(o => !o.only && parOf(o) === x.id)
           ]
         : picked().filter(o => !isF(o) && o.k !== 'site'),
-      key = [...sel, T.id, Z, off, ap, ds, undo.length].join();
+      key = [...sel, T.id, Z, off, ap, ds, edits].join();
     if (GH.key !== key) GH = { key, s: ghost_(l) };
     const a = S(xy(dr[0])),
       b = S(cur);
@@ -23506,7 +23494,7 @@ const dimNow = c => {
   return { k: 'dim', a, b, ...(ax != null ? { ax } : {}), off: V.dot(V.sub(c, a), n) };
 };
 const over1 = n => {
-  if (NEWT && undo.length > n && T.k === 'draw' && !dr.length && opt.type === NEWT) {
+  if (NEWT && edits > n && T.k === 'draw' && !dr.length && opt.type === NEWT) {
     const o = D.items[D.items.length - 1];
     if (o && o.k === 'point' && !isET(o)) {
       NEWT = '';
@@ -23532,14 +23520,14 @@ const over1 = n => {
       return;
     }
   }
-  if (opt.once && undo.length > n && ['draw', 'dim', 'radius'].includes(T.k) && (!dr.length || T.chain)) {
+  if (opt.once && edits > n && ['draw', 'dim', 'radius'].includes(T.k) && (!dr.length || T.chain)) {
     T.chain = null;
     dr = [];
     setTool('select');
   }
 };
 function click(p) {
-  const n = undo.length,
+  const n = edits,
     sg = T.seg;
   click_(p);
   if (sg && T.seg && dr.length === 2) finish(false);
@@ -23901,9 +23889,9 @@ function shiftBy(d, copy) {
   else say('Copied. Pick next base point, or Esc.');
 }
 function finish(close) {
-  const n = undo.length;
+  const n = edits;
   finish_(close);
-  const q = undo.length > n && D.items[D.items.length - 1];
+  const q = edits > n && D.items[D.items.length - 1];
   if (q && isG(q) && ty(q.type).look === 'contour') askH(q);
   over1(n);
 }
@@ -24701,7 +24689,7 @@ function load(f) {
   };
 }
 function adopt(d) {
-  undo.push(JSON.stringify(D));
+  undoStep(JSON.stringify(D));
   D = d;
   delete D.pid;
   Object.assign(IMG, LIMG);
@@ -27029,7 +27017,9 @@ function pageTo(id, to) {
     a.splice(a.indexOf(byId(to)) + (fwd ? 1 : 0), 0, x);
   });
 }
-const TH_ = new Map();
+// the small picture on the Projects page: the first plan of the finished work
+let COVER = '';
+const coverOf = () => plans().find(p => p.when === 'after') || sheets()[0];
 let thT = 0,
   dragP = 0;
 function strip() {
@@ -27043,20 +27033,16 @@ function stripPages() {
   p.replaceChildren(
     ...sheets().map(s => {
       const b = E('button', {
-          className: 'pgb' + (s.id === ap ? ' on' : ''),
-          type: 'button',
-          draggable: !phone(),
-          onclick: () => {
-            if (!HOLD) return goPage(s);
-            HOLD.open = true;
-            adds(s).length ? layOver(s) : say(s.id === ap ? '' : 'Nothing to show.');
-          }
-        }),
-        th = E('span', { className: 'th' });
-      th.dataset.id = s.id;
-      th.innerHTML = TH_.get(s.id) || blank(s);
+        className: 'pgb' + (s.id === ap ? ' on' : ''),
+        type: 'button',
+        draggable: !phone(),
+        onclick: () => {
+          if (!HOLD) return goPage(s);
+          HOLD.open = true;
+          adds(s).length ? layOver(s) : say(s.id === ap ? '' : 'Nothing to show.');
+        }
+      });
       b.append(
-        th,
         E(
           'span',
           { className: 'nm' },
@@ -27133,11 +27119,7 @@ function stripPages() {
         : 0;
   later();
 }
-const blank = s => {
-  const [W, H] = paperOf(s);
-  return `<svg viewBox="0 0 ${W} ${H}"></svg>`;
-};
-// small live pictures of every page, redrawn when the work pauses
+// what can wait until the work pauses
 function later() {
   laterBase();
   clearTimeout(later.t);
@@ -27154,31 +27136,27 @@ function laterBase() {
       if (phone()) return;
       LW = 0.42;
       try {
-        sheets().forEach(s => {
-          const [W, H] = paperOf(s),
-            k = 150 / (W * D.scale);
-          let h = '';
-          onSheet(s, (kd, l, Tf, z, box) => {
-            const T_ = p => {
-                const q = Tf(p);
-                return [(q[0] - s.x) * k, (q[1] - s.y) * k];
-              },
-              c = svg(l, T_, z * k);
-            if (box) {
-              const a = [(box[0] - s.x) * k, (box[1] - s.y) * k],
-                w = (box[2] - box[0]) * k,
-                g = (box[3] - box[1]) * k;
-              h += `<svg x="${a[0]}" y="${a[1]}" width="${w}" height="${g}" viewBox="${a[0]} ${a[1]} ${w} ${g}">${c}</svg>`;
-            } else h += c;
-          });
-          TH_.set(s.id, `<svg viewBox="0 0 150 ${r1((150 * H) / W)}">${h}</svg>`);
+        const s = coverOf(),
+          [W, H] = paperOf(s),
+          k = 150 / (W * D.scale);
+        let h = '';
+        onSheet(s, (kd, l, Tf, z, box) => {
+          const T_ = p => {
+              const q = Tf(p);
+              return [(q[0] - s.x) * k, (q[1] - s.y) * k];
+            },
+            c = svg(l, T_, z * k);
+          if (box) {
+            const a = [(box[0] - s.x) * k, (box[1] - s.y) * k],
+              w = (box[2] - box[0]) * k,
+              g = (box[3] - box[1]) * k;
+            h += `<svg x="${a[0]}" y="${a[1]}" width="${w}" height="${g}" viewBox="${a[0]} ${a[1]} ${w} ${g}">${c}</svg>`;
+          } else h += c;
         });
+        COVER = `<svg viewBox="0 0 150 ${r1((150 * H) / W)}">${h}</svg>`;
       } finally {
         LW = 1;
       }
-      document
-        .querySelectorAll('.th')
-        .forEach(e => (e.innerHTML = TH_.get(+e.dataset.id) || blank(byId(+e.dataset.id))));
     },
     rT > 120 ? 900 : 350
   );
@@ -30041,8 +30019,7 @@ cv.onpointerup = cv.onpointercancel = e => {
   if (d.col && !d.moved && e.type === 'pointerup') return editRow(d.col);
   if (d.k === 'h' && !d.moved && d.h.k === 'v' && !bend && e.type === 'pointerup' && one()) {
     if (d.ins) {
-      undo.push(d.before);
-      redo = [];
+      undoStep(d.before);
       changed();
     }
     pickPt(one().id, d.h.i);
@@ -30104,8 +30081,7 @@ cv.onpointerup = cv.onpointercancel = e => {
     }
   } else if (d.k === 'turn' && !d.moved) levelTo(M(loc(e)));
   else if (d.before && d.moved) {
-    undo.push(d.before);
-    redo = [];
+    undoStep(d.before);
     if (d.dup) {
       const was = JSON.parse(d.before).items,
         ids = new Set(sel);
@@ -30517,7 +30493,7 @@ function fire(v) {
   bar.value = '';
   firedAt = performance.now();
   FIRED = T.k === 'select' && !dr.length && v.length < 3 ? v : '';
-  FROM = [undo.length, ap].join();
+  FROM = [edits, ap].join();
   if (canMode(v)) {
     modeKey(v);
     return;
@@ -30543,7 +30519,7 @@ const slow_ = k => {
     !FIRED ||
     performance.now() - firedAt > 700 ||
     !/[a-z]/.test(k) ||
-    [undo.length, ap].join() !== FROM ||
+    [edits, ap].join() !== FROM ||
     dr.length ||
     (canMode(k) && performance.now() - firedAt > 450)
   )
@@ -31373,7 +31349,7 @@ async function stow_() {
       names = used_(d),
       is = pid + names.map(n => n + (IMG[n] || '').length).join(),
       st = stamp(),
-      th = TH_.get((plans().find(p => p.when === 'after') || sheets()[0]).id) || '',
+      th = COVER,
       o = { ...IX.get(pid), ...(SIBS.has(pid) ? await db_('ix:' + pid) : {}) };
     if (!(await putPr(pid, { at, D: d }))) {
       split();
@@ -31457,7 +31433,7 @@ async function openUpBase(pid, d, img, o = {}) {
   IMG = img || {};
   IME.clear();
   IMG_G.clear();
-  TH_.clear();
+  COVER = '';
   HID.clear();
   sel.clear();
   lk = LV = null;
@@ -35768,8 +35744,7 @@ function labClick(p) {
       const d = g;
       g = null;
       if (d.mv) {
-        undo.push(d.was);
-        redo = [];
+        undoStep(d.was);
         changed();
       }
     },
@@ -35957,14 +35932,14 @@ const ground_ = f => {
 };
 const secOwn = () => {
   const f = D.frames.filter(f => f.t === 'section').pop(),
-    n = undo.length;
+    n = edits;
   commit(() => {
     ground_(f);
     memo = new Map();
 
     place(f);
   });
-  undo.length = Math.min(undo.length, n);
+  if (edits > n) undo.pop();
   goIn(f);
   jump(f.id);
   say('Click a name to place it, or draw boxes.');
@@ -37069,7 +37044,7 @@ function ghostKnit() {
     const { a, o } = knitAim();
     if (!o) return '';
     if (!a) return line_(o.pts, closed(o), 2.5);
-    const k = [T.op, a.id, o.id, undo.length].join();
+    const k = [T.op, a.id, o.id, edits].join();
     if (KG.k !== k) KG = { k, r: knit(T.op, a, [o]) };
     const r = KG.r;
     return typeof r === 'string'
@@ -37268,7 +37243,7 @@ const frUp = e => {
   if (!FR || e.pointerId !== FR.id) return;
   e.stopImmediatePropagation();
   const r = e.type === 'pointerup' && freeEnd(),
-    n = undo.length;
+    n = edits;
   FR = null;
   if (r) {
     const s = kindNow();
@@ -37324,7 +37299,7 @@ addEventListener(
         g = ds ? 0.25 : e.shiftKey ? 12 : 1,
         v = AS.I(mv.map(x => x * g));
       let was = null;
-      const u = undo.length;
+      const u = edits;
       if (NUD && NUD.o === o.id + (p ? 'p' : 'e') + i && NUD.u === u && performance.now() - NUD.t < 800) was = 1;
       const f = () =>
         link5(p ? 'point' : 'edge', [o.id], i, () => {
@@ -37336,7 +37311,7 @@ addEventListener(
         f();
         changed();
       } else commit(f);
-      NUD = { o: o.id + (p ? 'p' : 'e') + i, u: undo.length, t: performance.now() };
+      NUD = { o: o.id + (p ? 'p' : 'e') + i, u: edits, t: performance.now() };
       return;
     }
     if (k === 'a' && !e.shiftKey) {
@@ -37690,7 +37665,7 @@ const ceUp = e => {
     say(gdAll().length ? 'Not closed in yet. Add another guide.' : 'No guides yet. G draws them.');
     return over();
   }
-  const n = undo.length,
+  const n = edits,
     s = kindNow();
   commit(() => put({ k: s, type: opt.type, ...(s === 'line' ? { ...SZ(), closed: true } : {}), pts: r }));
   over1(n);
@@ -37813,8 +37788,7 @@ const gdUp = e => {
       const w = alongIt(g);
       if (w.length) g.was = w;
     }
-    undo.push(d.before);
-    redo = [];
+    undoStep(d.before);
     changed();
   }
   over();
@@ -38799,8 +38773,9 @@ const takeGen = d => {
   if (!g || ty(g.type).look === 'earth') return;
   const before = JSON.stringify(D),
     id = D.next + G.findIndex(o => o.id === g.id);
+  const n = edits;
   unlock(f);
-  undo.pop();
+  if (edits > n) undo.pop();
   if (!byId(id)) return;
   sel = new Set([id]);
   panel();

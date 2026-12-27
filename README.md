@@ -48,6 +48,15 @@ Choosing a folder needs Chrome or Edge on a computer. In other browsers, use **E
 - **Sheets:** the list is on the left. A box beside a sheet shows it lightly under the one you are on.
 - **Shortcuts:** press `?`.
 
+## Changing the code
+
+Everything is in `index.html`: styles first, then the included libraries, then the app, which starts at `const $ =`. Each part of the app opens with a line like `/* ---------- quantities ---------- */`, so searching for `----------` lists them all.
+
+- The whole project is one object, `D`. Every change goes through `commit(() => ...)`, which handles undo, redrawing and saving.
+- `render()` draws the page, `over()` draws what sits on top of it, `strip()` the page list and `panel()` the panel.
+- `node dev/check.js` tries undo, saving and two open tabs. Give it an older `index.html` and it also compares every sample sheet pixel for pixel.
+- `node dev/format.js` lays the code out.
+
 ## Included software
 
 - [Clipper](http://www.angusj.com) 6.4.2, Angus Johnson, Boost Software License 1.0
