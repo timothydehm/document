@@ -119,7 +119,7 @@ function makeT(name, want) {
       name
     ) ||
     (t.kind === 'area' &&
-      /\b()(concrete|asphalt|gravel|limestone|crushed stone|brick|stone|wood ?chips?|mulch|pavers?|wood|cedar)\b/i.exec(
+      /\b()((?:concrete |stone )?pavers?|(?:decomposed|crushed) (?:granite|limestone|stone)|concrete|asphalt|gravel|granite|bluestone|flagstone|slate|limestone|brick|stone|wood ?chips?|mulch|wood|cedar)\b/i.exec(
         name
       ));
   if (m && !PLANTS.includes(t.look) && like !== 'building') builtOf(t, m[2]);
@@ -129,10 +129,11 @@ const LOOKF = [
     [/paver|brick/i, 'pavers'],
     [/concrete/i, 'joints'],
     [/asphalt|rubber/i, 'gray'],
-    [/gravel|limestone|crushed|granite|dust|\bsand/i, 'stipple'],
+    [/gravel|limestone|crushed|decomposed|dust|\bsand/i, 'stipple'],
+    [/granite|bluestone|flagstone|slate/i, 'none'],
     [/mulch|chip|compost|soil/i, 'mulch'],
     [/wood|deck|timber|cedar|board/i, 'boards'],
-    [/stone|slate/i, 'pavers']
+    [/stone/i, 'pavers']
   ],
   MADE_W = v => (MADE.find(([, r]) => r.test(v)) || [''])[0],
   catOf = m => (!m || MADEO.includes(m) || m === 'Plants' ? m : MADE_W(m) || m),
@@ -205,6 +206,7 @@ function newThing(n, want) {
   const t = makeT(n, want),
     q = trunkIn(n);
   D.types.push(t);
+  ownTone(t);
   memo = new Map();
   NEWT = t.id;
   opt.trunk = q && PLANTS.includes(t.look) ? q.d : 0;

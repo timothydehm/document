@@ -177,6 +177,22 @@ label.btn input {
   color: var(--bg);
   font-weight: 700;
 }
+/* the grays a material can be */
+.tones {
+  display: flex;
+  gap: 3px;
+}
+.tones button {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--mute);
+}
+.tones button.on {
+  border-color: var(--ink);
+  outline: 2px solid var(--ink);
+  outline-offset: 0;
+}
 /* a check box */
 button.bx {
   flex: none;

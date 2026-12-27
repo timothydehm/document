@@ -36,7 +36,6 @@ function svg(l, Tf, z, raw, force, bump = 0) {
   for (let p of l) {
     const col = force || p.col || INK;
     if (p.k === 'hatch') {
-      if (p.nat && !raw) p = NAT_.closer(p, Tf, z);
       const PF = p.w || PEN.fine[0],
         gp = p.g * z;
       if (!raw && gp < 2.4) continue;

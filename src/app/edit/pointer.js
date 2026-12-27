@@ -591,6 +591,15 @@ cv.onpointerup = cv.onpointercancel = e => {
   if (!ptr.size) drag = null;
   if (!d || d.k === 'pinch') return;
   if (d.col && !d.moved && e.type === 'pointerup') return editRow(d.col);
+  // Shift-click beside a handle is for the shape under it, not the handle
+  if (d.k === 'h' && !d.moved && e.shiftKey && e.type === 'pointerup' && !d.ins) {
+    const o = pick(d.p);
+    if (o && o.k !== 'site' && !sel.has(o.id)) {
+      sel.add(o.id);
+      over();
+      return panel();
+    }
+  }
   if (d.k === 'h' && !d.moved && d.h.k === 'v' && !bend && e.type === 'pointerup' && one()) {
     if (d.ins) {
       undoStep(d.before);

@@ -21,5 +21,14 @@ function tidyD() {
   D.types
     .filter(t => isPL(t) && t.botanical && !t.ownkey && D.items.some(o => o.type === t.id))
     .forEach(t => reCode(t, t.name));
+  D.types.forEach(t => {
+    // granite in blocks used to be drawn as gravel
+    const words = t.name + ' ' + t.made + ' ' + t.layers;
+    if (t.fill === 'stipple' && /granite/i.test(words) && !/gravel|crushed|decomposed|dust/i.test(words))
+      t.fill = 'none';
+    if (!D.nat && t.fill === 'diagonal' && t.look === 'mulch') t.fill = 'mulch';
+    ownTone(t);
+  });
+  D.nat = 1;
   byHand();
 }

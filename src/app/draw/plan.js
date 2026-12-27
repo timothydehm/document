@@ -14,7 +14,6 @@ function plan(A, v) {
   }
 }
 function plan_(A, v) {
-  natFix();
   const tp = pg(v.set ?? v.id),
     tq = !v.src
       ? !tp.labels || !(tp.when === 'after' && tp.focus.includes('plant') && tp.tags === false)
@@ -27,8 +26,7 @@ function plan_(A, v) {
     turn: v.turn,
     ins: v.on === v.set
   };
-  const up_ = rad((v.src ? v.turn : layOf(pg(v.set)).turn) || 0),
-    out = [],
+  const out = [],
     c = v.set,
     P_ = pg(c),
     W_ = P_.when,
@@ -50,21 +48,12 @@ function plan_(A, v) {
           !(W_ === 'after' && o.in && !P_.focus.includes('furnish') && !lensHas(P_, 'furnish'))
       )
       .forEach(o => out.push({ k: 'poly', R: [flat(o.pts, true)], fill: '#ececec' }));
-  const PL_ = D_ ? [] : real(p).filter(o => !hidden(o, v.hide) && o.type !== undefined && joins(o) && shownOn(o, P_)),
-    UT_ = [],
-    UN_ = [];
-  PL_.forEach(o => (storey(o) === 'T' ? UT_ : UN_).push(...circlesOf(o)));
-  const LR_ = D_ || Pl || !v.hatch ? [] : looseRings(all);
   all.forEach(r => {
-    if (!r.ps.length || hid(r) || r.band || r.ring || D_ || Pl || !v.hatch) return;
-    NAT_.set(natOf(ty(r.type)) ? { Z: looseZ(r, LR_), T: UT_, N: UN_, up: up_ } : null);
-    try {
-      paint(out, r.ps.map(frC), ty(r.type), A, r.o && r.pts, r.o);
-    } finally {
-      NAT_.set();
-    }
+    if (!r.ps.length || hid(r) || r.band || D_ || Pl || !v.hatch) return;
+    paint(out, r.ps.map(frC), ty(r.type), A, r.o && r.pts, r.o);
   });
-  const MS_ = [];
+  const MS_ = [],
+    under = out.length;
   if (D_)
     changes(1).forEach(x => {
       const R_ = x.ps.map(frC);
@@ -103,7 +92,11 @@ function plan_(A, v) {
         JOIN = 0;
       }
     });
-  if (MS_.length) massPrims(out, MS_, A);
+  if (MS_.length) {
+    const tint = Pl && P_.focus.includes('plant') ? [] : null;
+    massPrims(out, MS_, A, tint);
+    if (tint) out.splice(under, 0, ...tint);
+  }
   if (D_ || (P_.rem && W_ === 'after' && (!v.src || v.ins)))
     items()
       .filter(o => o.out === 1 && !hidden(o, v.hide))
