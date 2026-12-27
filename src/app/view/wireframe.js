@@ -105,11 +105,13 @@ const wirePaint = (k, l, Tf, z, f) => {
     if (f && f.t === 'draw' && own.length) return wireObj(own, Tf, z);
     return svg(
       l.flatMap(p =>
-        p.k === 'poly'
-          ? p.R.map(q => ({ k: 'path', pts: q, closed: true, col: INK, pen: 'fine', A: f ? f.scale : D.scale }))
-          : p.k === 'hatch' || p.k === 'img'
-            ? []
-            : [{ ...p, white: 0 }]
+        p.clear
+          ? []
+          : p.k === 'poly'
+            ? p.R.map(q => ({ k: 'path', pts: q, closed: true, col: INK, pen: 'fine', A: f ? f.scale : D.scale }))
+            : p.k === 'hatch' || p.k === 'img'
+              ? []
+              : [{ ...p, white: 0 }]
       ),
       Tf,
       z

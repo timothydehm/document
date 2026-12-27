@@ -36,10 +36,11 @@ function svg(l, Tf, z, raw, force, bump = 0) {
   for (let p of l) {
     const col = force || p.col || INK;
     if (p.k === 'hatch') {
-      const PF = p.w || PEN.fine[0],
-        gp = p.g * z;
-      if (!raw && gp < 2.4) continue;
-      h += `<path d="${p.S.map(l => 'M' + l.map(q => Tf(q).map(f).join(' ')).join('L')).join('')}" fill="none" stroke="${p.col}" stroke-width="${r2(raw ? PF * p.A : Math.max(p.w ? 0.4 : 0.45, PF * Math.min(158, p.A * z)))}"${p.w ? ' stroke-linecap="round" stroke-linejoin="round"' : ''}${gp < 5 && !raw ? ` stroke-opacity="${r2(0.35 + (gp - 2.4) * 0.25)}"` : ''}/>`;
+      // the same marks at every zoom, only bigger. Too thin for the screen, a line pales instead of thickening
+      const w0 = (p.w || PEN.fine[0]) * (raw ? p.A : p.w ? p.A * z : Math.min(158, p.A * z)),
+        w = raw ? w0 : Math.max(0.45, w0);
+      if (!raw && p.g * z < 1) continue;
+      h += `<path d="${p.S.map(l => 'M' + l.map(q => Tf(q).map(f).join(' ')).join('L')).join('')}" fill="none" stroke="${p.col}" stroke-width="${r2(w)}"${p.w ? ' stroke-linecap="round" stroke-linejoin="round"' : ''}${w0 < w ? ` stroke-opacity="${r2(w0 / w)}"` : ''}/>`;
       continue;
     }
     if (p.k === 'poly') {

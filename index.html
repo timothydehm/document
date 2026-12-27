@@ -9775,18 +9775,37 @@ const FILLS = {
     none: 'None',
     gray: 'Light gray',
     dark: 'Dark gray',
+    joints: 'Cut joints',
+    pavers: 'Pavers, running bond',
+    stack: 'Pavers, grid',
+    herring: 'Pavers, herringbone',
+    basket: 'Pavers, basketweave',
+    flag: 'Flagstone',
+    boards: 'Boards',
+    concrete: 'Concrete',
+    gravel: 'Gravel',
+    fines: 'Fine gravel',
+    river: 'River stone',
+    chips: 'Mulch',
+    grass: 'Grass',
+    drifts: 'Meadow',
+    ripple: 'Water',
+    stipple: 'Dots',
+    tufts: 'Tufts',
+    stone: 'Pebbles',
+    earth: 'Earth',
     across: 'Fine lines',
     diagonal: 'Diagonal lines',
     cross: 'Crosshatch',
-    stipple: 'Gravel',
-    mulch: 'Mulch',
-    lawn: 'Lawn',
-    tufts: 'Meadow',
-    stone: 'Stone',
-    earth: 'Earth',
-    joints: 'Cut joints',
-    pavers: 'Pavers',
-    boards: 'Boards'
+    mulch: 'Slashes',
+    lawn: 'Small tufts'
+  },
+  // how the list of patterns is split up
+  FILLG = {
+    Built: ['joints', 'pavers', 'stack', 'herring', 'basket', 'flag', 'boards', 'concrete'],
+    'Natural texture': ['gravel', 'fines', 'river', 'chips', 'grass', 'drifts', 'ripple', 'earth'],
+    'Light marks': ['stipple', 'tufts', 'stone'],
+    Lines: ['across', 'diagonal', 'cross']
   },
   FILL = {
     meadow: 'tufts',
@@ -14261,7 +14280,9 @@ const HATCH = '#b9b9b9',
     stipple: { dots: 0.055 },
     tufts: { tuft: 0.17 },
     stone: { pebble: 0.085 },
-    earth: { earth: 0.17 }
+    earth: { earth: 0.17 },
+    concrete: { fleck: 0.085, w: 0.006 },
+    ripple: { wave: 0.13 }
   },
   // on a plan the tone does the work, so the marks over it are few and pale
   QUIET = {
@@ -14307,7 +14328,233 @@ function ownTone(t, n = usualTone(t)) {
     free = [0, 1, -1, 2, -2, 3, -3, -4].map(d => n + d).find(v => v > 0 && v < 6 && !taken.has(look(v, t)));
   if (free !== undefined && free !== usualTone(t)) t.tone = String(free);
 }
-/* the pieces in a detail: each has a real size and one fixed place, and a drawing shows those big enough to read at its scale */
+// which texture a material is drawn with, if any
+const NATF = { gravel: 'gravel', fines: 'fines', river: 'river', chips: 'mulch', grass: 'lawn', drifts: 'meadow' },
+  natOf = t =>
+    NATF[t.fill] || (t.plan === 'detail' && { dgravel: 'gravel', dstone: 'gravel', dmulch: 'mulch' }[t.id]) || '';
+let UPR = 0;
+/* plants of one kind that touch become one mass. Every center stays */
+let JOIN = 0;
+const joins = o => isPlant(o) && !artOf(o) && (o.k === 'point' || o.k === 'fill'),
+  circlesOf = o => {
+    const r = wide(o) * 6;
+    return (o.k === 'fill' ? spots(o) : [[o.x, o.y]]).map(c => [c[0], c[1], r]);
+  };
+const CANOPY = { tree: 1, shrub: 2, perennial: 1, evergreen: 3 };
+// tint: a flat gray for each kind of plant, laid under everything else
+function massPrims(out, L, A, tint) {
+  for (const S_ of ['tree', 'shrub', 'perennial']) {
+    const G = new Map();
+    L.forEach(([o, col]) => {
+      const k = ty(o.type).look;
+      if ((k === 'evergreen' ? 'tree' : k) !== S_) return;
+      const id = o.type + (isET(o) ? trN(o) : '') + col;
+      if (!G.has(id)) G.set(id, { t: ty(o.type), col, C: [] });
+      G.get(id).C.push(...circlesOf(o));
+    });
+    let top = [];
+    [...G.values()]
+      .sort((a, b) => (b.col === INK) - (a.col === INK) || b.C[0][2] - a.C[0][2])
+      .forEach(g => {
+        const pen = 'light',
+          me = NAT_.keep(
+            'm' +
+              NAT_.sum([g.C]) +
+              g.C.map(c => c[2])
+                .join()
+                .slice(0, 300),
+            () =>
+              op(
+                'ctUnion',
+                g.C.map(c =>
+                  toC(
+                    Array.from({ length: 96 }, (_, i) => [
+                      c[0] + c[2] * Math.cos((i * Math.PI) / 48),
+                      c[1] + c[2] * Math.sin((i * Math.PI) / 48)
+                    ])
+                  )
+                ),
+                []
+              )
+          ),
+          R = (top.length ? op('ctDifference', me, top) : me).map(frC),
+          T_ = top.map(frC);
+        R.forEach(r => {
+          let run = [];
+          const n = r.length,
+            on = r.map((a, i) => {
+              const b = r[(i + 1) % n];
+              return !(T_.length && NAT_.dE([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], T_, 1) < 0.12);
+            });
+          if (on.every(Boolean)) return out.push(path(r, pen, A, { closed: true, col: g.col }));
+          const s0 = on.findIndex((v, i) => v && !on[(i - 1 + n) % n]);
+          if (s0 < 0) return;
+          for (let q = 0; q < n; q++) {
+            const i = (s0 + q) % n;
+            if (on[i]) {
+              if (!run.length) run.push(r[i]);
+              run.push(r[(i + 1) % n]);
+            } else if (run.length) {
+              out.push(path(run, pen, A, { col: g.col }));
+              run = [];
+            }
+          }
+          if (run.length) out.push(path(run, pen, A, { col: g.col }));
+        });
+        if (tint && R.length) tint.push({ k: 'poly', R, fill: TONES[CANOPY[g.t.look] || 1] });
+        top = top.length ? op('ctUnion', top, me) : me;
+      });
+  }
+}
+
+function cells(R_, g, fn) {
+  const b = bbox(R_.flat()),
+    R = R_.map(p => p.map(q => ({ X: q[0] * K, Y: q[1] * K })));
+  if (((b[2] - b[0]) * (b[3] - b[1])) / g / g > 9000) return;
+  for (let j = Math.floor(b[1] / g); j * g < b[3]; j++)
+    for (let i = Math.floor(b[0] / g); i * g < b[2]; i++) {
+      const c = [(i + 0.5 + (j & 1) * 0.5) * g, (j + 0.5) * g];
+      fn(c, i, j, q => inRings(q, R));
+    }
+}
+// a whole pattern is one stroke, so it stays light on the page and quick on the screen
+function hatch(out, R_, fill, A, along = 0, col = HATCH, m = PAT[fill]) {
+  if (NATF[fill]) return NAT_.grain(out, R_, NATF[fill], A);
+  if (!m) return;
+  const S = [],
+    g =
+      Math.min(
+        ...(m.h || []).map(x => x[1]),
+        m.dots || 9,
+        m.tuft || 9,
+        m.pebble || 9,
+        m.earth || 9,
+        m.fleck || 9,
+        m.wave || 9
+      ) * A,
+    rnd = n => (((Math.sin(n) * 43758.5) % 1) + 1) % 1;
+  (m.h || []).forEach(([d, q]) =>
+    scanR(R_, d === 'a' ? along + 90 : d, q * A, (a, b, y, back) => S.push([back([a, y]), back([b, y])]))
+  );
+  if (m.dots)
+    scanR(R_, 0, g, (a, b, y, _, k) => {
+      for (let x = Math.ceil(a / g) * g + (k & 1 ? g / 2 : 0); x < b; x += g) {
+        const q = [x + (rnd(x * 1.9 + k * 78.2) - 0.5) * g * 0.7, y + (rnd(x * 3.1 + k * 12.7) - 0.5) * g * 0.7];
+        if (m.w) {
+          // a round dot, and only where all of it fits
+          const d = 0.02 * A;
+          if (
+            ![
+              [d, 0],
+              [-d, 0],
+              [0, d],
+              [0, -d]
+            ].every(c => inR(V.add(q, c), R_))
+          )
+            continue;
+        }
+        S.push([q, [q[0] + (m.w ? 0.001 : 0.007) * A, q[1]]]);
+      }
+    });
+  if (m.tuft)
+    scanR(R_, 0, g, (a, b, y, _, k) => {
+      const u = 0.021 * A;
+      for (let x = Math.ceil(a / g) * g + (k & 1 ? g / 2 : 0); x < b; x += g) {
+        const j = x + (rnd(x * 12.9 + k * 78.2) - 0.5) * g * 0.5,
+          v = y + (rnd(x * 4.7 + k * 31.3) - 0.5) * g * 0.6;
+        if (j - u * 2 > a && j + u * 2 < b && inR([j, v], R_) && inR([j, v - 4 * u], R_))
+          [
+            [-0.75, 1.5, -2, 2],
+            [-0.35, 2, -0.85, 3.4],
+            [0, 2, 0.1, 3.9],
+            [0.4, 2, 1, 3.3],
+            [0.75, 1.4, 2.1, 1.9]
+          ].forEach(q =>
+            S.push([
+              [j, v],
+              [j + q[0] * u, v - q[1] * u],
+              [j + q[2] * u, v - q[3] * u]
+            ])
+          );
+      }
+    });
+  // aggregate: mostly sand, with a chip here and there
+  if (m.fleck)
+    scanR(R_, 0, g, (a, b, y, _, k) => {
+      for (let x = Math.ceil(a / g) * g; x < b; x += g) {
+        const n = q => rnd(x * 1.7 + k * 41.3 + q * 9.1),
+          c = [x + (n(1) - 0.5) * g, y + (n(2) - 0.5) * g],
+          r = 0.013 * A;
+        if (![0, 1, 2, 3].every(q => inR(V.add(c, V.rot([2 * r, 0], (q * Math.PI) / 2)), R_))) continue;
+        if (n(3) > 0.2) S.push([c, [c[0] + 0.001 * A, c[1]]]);
+        else S.push([0, 1, 2, 0].map(q => V.add(c, V.rot([r * (1 + n(q + 4)), 0], n(8) * 6 + q * 2.1))));
+      }
+    });
+  if (m.wave)
+    scanR(R_, 0, g * 0.6, (a, b, y, _, k) => {
+      const l = g * 0.42;
+      for (let x = Math.floor(a / g / 2.4) * g * 2.4; x < b; x += g * 2.4) {
+        const n = q => rnd(x * 2.3 + k * 57.7 + q * 5.3),
+          x0 = x + n(1) * g,
+          c = 2 + Math.floor(n(2) * 3),
+          p = Array.from({ length: c * 8 + 1 }, (_, i) => [
+            x0 + (i * l) / 8,
+            y + Math.sin((i * Math.PI) / 4) * 0.007 * A
+          ]);
+        if (n(3) > 0.12 && p.every(q => inR(q, R_))) S.push(p);
+      }
+    });
+  if (m.earth)
+    cells(R_, g, (c, i, j, in_) => {
+      const s = (i + j) & 1 ? 1 : -1,
+        h = g * 0.36;
+      [-1, 0, 1].forEach(q => {
+        const o = q * h * 0.55,
+          a = [c[0] - h + o, c[1] - s * h - s * o],
+          b = [c[0] + h + o, c[1] + s * h - s * o];
+        if (in_(a) && in_(b)) S.push([a, b]);
+      });
+    });
+  if (m.pebble)
+    cells(R_, g, (c, i, j, in_) => {
+      const q = n => rnd(i * 127.1 + j * 311.7 + n * 74.7),
+        a = q(1) * Math.PI,
+        w = g * (0.3 + 0.14 * q(2)),
+        h = w * (0.5 + 0.25 * q(3)),
+        p = [0, 1, 2, 3, 4, 5, 6, 7].map(k =>
+          V.add(c, V.rot([w * Math.cos(k * 0.8976), h * Math.sin(k * 0.8976)], a))
+        );
+      if (p.every(in_)) S.push(p);
+    });
+  if (S.length) out.push({ k: 'hatch', S, g, A, col, pen: 'fine', ...(m.w ? { w: m.w } : {}) });
+}
+const alongOf = p => {
+    const e = segs(p, true)
+      .filter(x => !x.k)
+      .sort((a, b) => slen(b) - slen(a))[0];
+    if (!e) return 0;
+    const u = tan(e, 0);
+    return (Math.atan2(u[1], u[0]) * 180) / Math.PI;
+  },
+  paint = (out, R_, t, A, pts, o) => {
+    const f = toneOf(t);
+    if (f && f !== TONES[0]) out.push({ k: 'poly', R: R_, fill: f });
+    if (JN[t.fill]) {
+      finPrims(out, R_, t, A, o);
+      jointPrims(out, R_, t, A, pts, o);
+      return finEdges(out, R_, t, A, o);
+    }
+    if (natOf(t) && !(o && o.mini)) NAT_.grain(out, R_, natOf(t), A);
+    else {
+      const along = o && o.pts && t.fill === 'across' ? jDir(o) + (o.jt ? 90 : 0) : pts ? alongOf(pts) : 0;
+      hatch(out, R_, t.fill, A, along, HATCH, toned(t) && t.fill in QUIET ? QUIET[t.fill] : PAT[t.fill]);
+    }
+    finPrims(out, R_, t, A, o);
+    finEdges(out, R_, t, A, o);
+  };
+
+// Textures: gravel, mulch, grass and meadow drawn with their own pieces
+// Every piece has a real size and one fixed place in the world. A sheet shows the pieces big enough to read at its scale, and zooming in only makes the same ones bigger
 const NAT_ = (() => {
   const H = (a, b, c = 0) => {
       let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 2147483647 - c * 77);
@@ -14389,7 +14636,11 @@ const NAT_ = (() => {
   /* s: the piece, in inches. min: how close pieces may sit on paper. open: how much shows away from an edge */
   const M = {
     gravel: { s: 1.15, open: 0.2, edge: 0.7, k: 1, min: 0.044 },
-    mulch: { s: 1.7, open: 0.3, edge: 0.6, k: 2, min: 0.052 }
+    fines: { s: 0.4, open: 0.16, edge: 0.55, k: 8, min: 0.044 },
+    river: { s: 3.4, open: 0.45, edge: 0.7, k: 7, min: 0.05 },
+    mulch: { s: 1.7, open: 0.3, edge: 0.6, k: 2, min: 0.052 },
+    lawn: { s: 1.5, open: 0.07, edge: 0.5, k: 3, min: 0.066 },
+    meadow: { s: 15, open: 0.34, edge: 0.45, k: 4, min: 0.085 }
   };
   const seat = (m, i, j) => [
     (i + 0.5 + (H(i, j, m.k) - 0.5) * 0.78) * m.s,
@@ -14488,42 +14739,28 @@ const NAT_ = (() => {
     hits = (p, q) =>
       (cr(p.a, p.b, q.a) * cr(p.a, p.b, q.b) < 0 && cr(q.a, q.b, p.a) * cr(q.a, q.b, p.b) < 0) ||
       Math.min(sg(p.a, p.b, q.a), sg(p.a, p.b, q.b), sg(q.a, q.b, p.a), sg(q.a, q.b, p.b)) < (p.e + q.e) * 1.05;
+  const arc = (a, b, c) => [
+    a,
+    [a[0] * 0.36 + b[0] * 0.48 + c[0] * 0.16, a[1] * 0.36 + b[1] * 0.48 + c[1] * 0.16],
+    [a[0] * 0.04 + b[0] * 0.32 + c[0] * 0.64, a[1] * 0.04 + b[1] * 0.32 + c[1] * 0.64],
+    c
+  ];
   const HC = '#9a9a9a';
-  /* worked out once for each shape and scale, then kept */
-  const KEEP = new Map(),
-    keep = (k, f) => {
-      let v = KEEP.get(k);
-      if (v) KEEP.delete(k);
-      else v = f();
-      KEEP.set(k, v);
-      if (KEEP.size > 240) KEEP.delete(KEEP.keys().next().value);
-      return v;
-    },
-    sum = R => {
-      let h = 7,
-        n = 0;
-      for (const r of R)
-        for (const p of r) {
-          h = Math.imul(h ^ Math.round(p[0] * 8), 16777619) ^ Math.round(p[1] * 8);
-          n++;
-        }
-      return h + '.' + n + '.' + R.length;
-    };
   /* the marks of one material: [{S lines, w width on paper, col}] */
-  function marks_(kind, R, A) {
-    const m = M[kind],
+  function marks_(kind, R, A, up) {
+    // river stone reads as stones at every scale
+    const m = kind === 'river' ? { ...M.river, s: Math.max(M.river.s, 0.06 * A) } : M[kind],
       mp = m.s / A,
       b = bb(R),
       band = Math.max(0.3 * A, m.s * 1.5),
-      full = ss(0.045, 0.12, mp),
-      S = [],
-      S2 = [];
+      full = kind === 'river' ? 1 : ss(0.045, 0.12, mp) * (kind === 'lawn' ? 0.45 : kind === 'meadow' ? 0.3 : 1);
     if (b[0] >= b[2] || b[1] >= b[3]) return [];
     const ok = p => inP(p, R),
       on = (x, y, u) => {
-        if (!ok([x, y])) return false;
+        const p = [x, y];
+        if (!inP(p, R)) return false;
         if (full >= 1) return true;
-        const e = (1 - ss(0, 1, dE([x, y], R, band) / band)) ** 2,
+        const e = (1 - ss(0, 1, dE(p, R, band) / band)) ** 2,
           n = vn(x, y, 110, m.k + 40) * 0.65 + vn(x, y, 34, m.k + 41) * 0.35;
         return u < mix(m.open * (0.25 + 1.6 * ss(0.3, 0.75, n)) + (1 - m.open) * e * m.edge, 1, full);
       },
@@ -14531,7 +14768,9 @@ const NAT_ = (() => {
         each(m, b, A, (x, y, u, i, j) => {
           if (on(x, y, u)) fn(x, y, i, j);
         });
-    if (kind === 'gravel') {
+    const S = [],
+      S2 = [];
+    if (kind === 'gravel' || kind === 'river' || kind === 'fines') {
       if (mp > m.min * 0.92) {
         g((x, y, i, j) => {
           const p = pebble(m, i, j, m.s * (0.035 + 0.05 * H(i, j, 61)));
@@ -14550,239 +14789,297 @@ const NAT_ = (() => {
         { S: S2, w: 0.0145, col: '#8f8f8f' }
       ];
     }
-    if (mp > 0.07) {
+    if (kind === 'mulch') {
+      if (mp > 0.07) {
+        g((x, y, i, j) => {
+          const p = chip(m, i, j);
+          for (let a = -2; a < 3; a++)
+            for (let d = -2; d < 3; d++) {
+              if (!a && !d) continue;
+              const q = chip(m, i + a, j + d);
+              if (q.r < p.r && hits(p, q) && on(q.x, q.y, H(i + a, j + d, m.k + 17))) return;
+            }
+          const V_ = [
+            [-p.l, -p.e * 0.7],
+            [-p.l * 0.2, -p.e],
+            [p.l, -p.e * 0.5],
+            [p.l * 0.9, p.e * 0.6],
+            [p.l * 0.1, p.e],
+            [-p.l * 0.9, p.e * 0.8]
+          ].map(([a, d]) => [p.x + a * p.c - d * p.s, p.y + a * p.s + d * p.c]);
+          if (V_.every(ok)) S.push([...V_, V_[0]]);
+        });
+        return [{ S, w: 0.0055, col: HC }];
+      }
+      const L = Math.max(m.s * 1.5, 0.022 * A);
       g((x, y, i, j) => {
-        const p = chip(m, i, j);
-        for (let a = -2; a < 3; a++)
-          for (let d = -2; d < 3; d++) {
-            if (!a && !d) continue;
-            const q = chip(m, i + a, j + d);
-            if (q.r < p.r && hits(p, q) && on(q.x, q.y, H(i + a, j + d, m.k + 17))) return;
-          }
-        const V_ = [
-          [-p.l, -p.e * 0.7],
-          [-p.l * 0.2, -p.e],
-          [p.l, -p.e * 0.5],
-          [p.l * 0.9, p.e * 0.6],
-          [p.l * 0.1, p.e],
-          [-p.l * 0.9, p.e * 0.8]
-        ].map(([a, d]) => [p.x + a * p.c - d * p.s, p.y + a * p.s + d * p.c]);
-        if (V_.every(ok)) S.push([...V_, V_[0]]);
+        const t = H(i, j, 61) * 3.14159,
+          l = L * (0.35 + 0.35 * H(i, j, 62)),
+          c = Math.cos(t) * l,
+          s = Math.sin(t) * l;
+        S.push([
+          [x - c, y - s],
+          [x + c, y + s]
+        ]);
       });
-      return [{ S, w: 0.0055, col: HC }];
+      return [{ S, w: 0.0055, col: '#868686' }];
     }
-    const L = Math.max(m.s * 1.5, 0.022 * A);
-    g((x, y, i, j) => {
-      const t = H(i, j, 61) * 3.14159,
-        l = L * (0.35 + 0.35 * H(i, j, 62)),
-        c = Math.cos(t) * l,
-        s = Math.sin(t) * l;
-      S.push([
-        [x - c, y - s],
-        [x + c, y + s]
-      ]);
-    });
-    return [{ S, w: 0.0055, col: '#868686' }];
+    const blade = (x, y, t, e, k) => {
+      const c = [x + Math.cos(t) * e, y + Math.sin(t) * e];
+      if (!ok(c)) return;
+      S.push(k ? arc([x, y], [x + Math.cos(t - 0.25) * e * 0.6, y + Math.sin(t - 0.25) * e * 0.6], c) : [[x, y], c]);
+    };
+    if (kind === 'lawn') {
+      const l = Math.max(2.6, 0.021 * A),
+        n = mp > 0.06 ? 3 : mp > 0.03 ? 2 : 1;
+      g((x, y, i, j) => {
+        const a = H(i, j, 61);
+        for (let q = 0; q < n; q++)
+          blade(
+            x,
+            y,
+            -1.57 + (a - 0.5) * 1.5 + (q - (n - 1) / 2) * 0.62,
+            l * (0.65 + 0.6 * H(i * 7 + q, j, 31)),
+            mp > 0.06
+          );
+      });
+      return [{ S, w: 0.005, col: mp > 0.06 ? HC : '#a6a6a6' }];
+    }
+    /* a meadow is drifts: long tapering bands that lean one way and lock together, each one kind of plant, over low grass. Plants stand up on the page however it is turned, and only whole ones are drawn */
+    const ct = Math.cos(up),
+      st = Math.sin(up),
+      to = (x, y, a, c) => [x + a * ct + c * st, y - a * st + c * ct],
+      bR = bb(R),
+      DS = Math.max(
+        0.5,
+        Math.min(
+          Math.max(1, A / 105),
+          2 ** (Math.floor(Math.log2(Math.min(bR[2] - bR[0], bR[3] - bR[1]) / 180) * 2) / 2)
+        )
+      ),
+      DL = 165 * DS,
+      DW = 54 * DS,
+      cl = 0.92,
+      sl = -0.39,
+      q_ = (x, y) => {
+        const w = (vn(x, y, 150 * DS, 81) - 0.5) * 95 * DS,
+          U = x * cl + y * sl,
+          V_ = -x * sl + y * cl + w,
+          j0 = Math.floor(V_ / DW),
+          r = { d: 9, k: -1 };
+        for (let j = j0 - 1; j < j0 + 2; j++) {
+          const o = ((j & 1) * 0.5 + (H(j, 3, 82) - 0.5) * 0.3) * DL,
+            i0 = Math.floor((U - o) / DL);
+          for (let i = i0 - 1; i < i0 + 2; i++) {
+            const du =
+                Math.abs(U - o - (i + 0.5 + (H(i, j, 86) - 0.5) * 0.3) * DL) / (DL * (0.42 + 0.26 * H(i, j, 84))),
+              dv = Math.abs(V_ - (j + 0.5 + (H(i, j, 87) - 0.5) * 0.3) * DW) / (DW * (0.42 + 0.24 * H(i, j, 85))),
+              d = du ** 1.6 + dv ** 1.6;
+            if (d < r.d) {
+              r.d = d;
+              r.k = H(i, j, 83) < 0.12 ? 3 : (((i + j * 2) % 3) + 3) % 3;
+            }
+          }
+        }
+        return r;
+      };
+    const S3 = [],
+      F = [],
+      K = [],
+      near = (x, y) => 1 - ss(0, 1, dE([x, y], R, band) / band),
+      big = mp > 0.2,
+      cv_ = (a, p, c) =>
+        big
+          ? Array.from({ length: 9 }, (_, i) => {
+              const t = i / 8,
+                s = 1 - t;
+              return [s * s * a[0] + 2 * s * t * p[0] + t * t * c[0], s * s * a[1] + 2 * s * t * p[1] + t * t * c[1]];
+            })
+          : arc(a, p, c);
+    const fits = (x, y, h, w) =>
+      [
+        [0, 0],
+        [0, -h],
+        [-w, -h * 0.6],
+        [w, -h * 0.6]
+      ].every(p => ok(to(x, y, ...p)));
+    /* blades from one root, the outer ones bending over */
+    const tuft = (x, y, h, n, i, j, L) => {
+      if (!fits(x, y, h, h * 0.7)) return;
+      const lean = (H(i, j, 91) - 0.5) * 0.24;
+      for (let q = 0; q < n; q++) {
+        const s = (q / (n - 1)) * 2 - 1,
+          r = h * (1 - 0.34 * s * s) * (0.86 + 0.28 * H(i * 7 + q, j, 92)),
+          t = s * 0.5 + lean,
+          e = t + s * 0.42;
+        L.push(
+          cv_(
+            [x, y],
+            to(x, y, Math.sin(t * 0.55) * r * 0.55, -r * 0.6),
+            to(x, y, Math.sin(e) * r * 0.92, -Math.cos(e) * r)
+          )
+        );
+      }
+    };
+    /* stems from one root, with a seed head or a spike of bloom on each */
+    const stems = (x, y, h, n, i, j, sp) => {
+      if (!fits(x, y, h, h * 0.4)) return;
+      for (let q = 0; q < n; q++) {
+        const s = (q / (n - 1)) * 2 - 1 + (H(i * 5 + q, j, 93) - 0.5) * 0.35,
+          r = h * (0.62 + 0.4 * H(i * 3 + q, j, 94)),
+          e = s * (sp ? 0.34 : 0.44),
+          at = k => to(x, y, Math.sin(e * k) * r * k, -Math.cos(e * k) * r * k),
+          c = at(1),
+          d = to(0, 0, 0.0012 * A, 0);
+        S.push(cv_([x, y], at(0.5), sp ? at(0.55) : c));
+        if (sp) S3.push([at(0.55), c]);
+        else
+          F.push([
+            [c[0] - d[0], c[1] - d[1]],
+            [c[0] + d[0], c[1] + d[1]]
+          ]);
+      }
+    };
+    /* low grass: a few short blades, no taller in the middle */
+    const low = (x, y, h, i, j) => {
+      if (!fits(x, y, h, h * 0.5)) return;
+      const l = (H(i, j, 91) - 0.5) * 0.5;
+      [-0.36, 0.03, 0.34].forEach((t, q) => {
+        const r = h * (0.7 + 0.5 * H(i * 7 + q, j, 92)),
+          e = t + l,
+          o = (q - 1) * h * 0.05;
+        K.push([to(x, y, o, 0), to(x, y, o + Math.sin(e) * r, -Math.cos(e) * r)]);
+      });
+    };
+    const fine = ss(40, 200, A),
+      hg = Math.max(10, 0.058 * A),
+      lg = Math.max(4.5, 0.03 * A);
+    const sow = (z, f_, fn) =>
+      each({ s: z[0], min: z[1], k: z[2] }, b, A, (x, y, u, i, j) => {
+        const q = q_(x, y),
+          f = f_(q, x, y);
+        if (u < f && ok([x, y])) fn(x, y, i, j, q);
+      });
+    sow(
+      [10.5, 0.098, 41],
+      q => 0.008 + (q.k === 3 ? 0 : 0.94 * (1 - ss(0.6, 0.92, q.d))),
+      (x, y, i, j, q) => {
+        const m = H(i, j, 62),
+          k = q.k === 3 || q.d > 0.92 || H(i, j, 65) < 0.015 ? Math.floor(H(i, j, 66) * 3) : q.k;
+        if (k === 0) tuft(x, y, hg * (0.75 + 0.45 * m), big ? 7 : A < 100 ? 5 : 4, i, j, S);
+        else stems(x, y, hg * (k === 1 ? 0.9 + 0.35 * m : 1 + 0.4 * m), 3, i, j, k === 2);
+      }
+    );
+    sow(
+      [9, 0.115, 44],
+      (q, x, y) => (q.k === 3 ? 0.34 : 0.34 * ss(0.75, 1.1, q.d)) + 0.12 * near(x, y),
+      (x, y, i, j) => low(x, y, lg * (0.8 + 0.4 * H(i, j, 62)), i, j)
+    );
+    return [
+      { S, w: 0.0045, col: '#a2a2a2' },
+      { S: S3, w: mix(0.0068, 0.0053, fine), col: '#a6a6a6' },
+      { S: F, w: mix(0.0125, 0.0105, fine), col: '#a2a2a2' },
+      { S: K, w: 0.0042, col: '#aeaeae' }
+    ];
+  }
+  /* worked out once for each shape and scale, then kept */
+  const KEEP = new Map(),
+    keep = (k, f) => {
+      let v = KEEP.get(k);
+      if (v) {
+        KEEP.delete(k);
+        KEEP.set(k, v);
+        return v;
+      }
+      KEEP.set(k, (v = f()));
+      if (KEEP.size > 240) KEEP.delete(KEEP.keys().next().value);
+      return v;
+    },
+    sum = R => {
+      let h = 7,
+        n = 0;
+      for (const r of R)
+        for (const p of r) {
+          h = Math.imul(h ^ Math.round(p[0] * 8), 16777619) ^ Math.round(p[1] * 8);
+          n++;
+        }
+      return h + '.' + n + '.' + R.length;
+    };
+  // stones that fit each other with no pattern, cut off where the ground ends. s: about how big
+  function flags(R, s) {
+    const m = { s, k: 7 },
+      b = bb(R),
+      seen = new Set(),
+      S = [];
+    if (((b[2] - b[0]) * (b[3] - b[1])) / s / s > 9000) return S;
+    for (let j = Math.floor(b[1] / s) - 1; j * s < b[3] + s; j++)
+      for (let i = Math.floor(b[0] / s) - 1; i * s < b[2] + s; i++) {
+        const p = pebble(m, i, j, 0);
+        if (!p) continue;
+        p.forEach((a, k) => {
+          const c = p[(k + 1) % p.length],
+            id = [Math.round(a[0] + c[0]), Math.round(a[1] + c[1])].join();
+          // two stones share each side
+          if (seen.has(id) || Math.hypot(a[0] - c[0], a[1] - c[1]) < 0.3) return;
+          seen.add(id);
+          S.push(...clipSeg(a, c, R));
+        });
+      }
+    return S;
   }
   return {
     dE,
     keep,
     sum,
+    flags,
+    // up: which way is up on the page, so that plants stand
     grain(out, R, kind, A) {
-      keep('g' + kind + sum(R) + '|' + A, () => marks_(kind, R, A)).forEach(q => {
+      const up = kind === 'meadow' ? UPR : 0;
+      keep('g' + kind + up.toFixed(3) + sum(R) + '|' + A, () =>
+        // only whole marks, none across the edge
+        marks_(kind, R, A, up).map(q => {
+          const e = q.w * A * 0.6,
+            round = [
+              [e, 0],
+              [-e, 0],
+              [0, e],
+              [0, -e]
+            ];
+          return { ...q, S: q.S.filter(l => l.every(p => round.every(d => inP([p[0] + d[0], p[1] + d[1]], R)))) };
+        })
+      ).forEach(q => {
         if (q.S.length) out.push({ k: 'hatch', S: q.S, g: 0.06 * A, A, col: q.col, pen: 'fine', w: q.w });
       });
     }
   };
 })();
-const natOf = t => (t && t.plan === 'detail' && { dgravel: 'gravel', dstone: 'gravel', dmulch: 'mulch' }[t.id]) || '';
-/* plants of one kind that touch become one mass. Every center stays */
-let JOIN = 0;
-const joins = o => isPlant(o) && !artOf(o) && (o.k === 'point' || o.k === 'fill'),
-  circlesOf = o => {
-    const r = wide(o) * 6;
-    return (o.k === 'fill' ? spots(o) : [[o.x, o.y]]).map(c => [c[0], c[1], r]);
-  };
-const CANOPY = { tree: 1, shrub: 2, perennial: 1, evergreen: 3 };
-// tint: a flat gray for each kind of plant, laid under everything else
-function massPrims(out, L, A, tint) {
-  for (const S_ of ['tree', 'shrub', 'perennial']) {
-    const G = new Map();
-    L.forEach(([o, col]) => {
-      const k = ty(o.type).look;
-      if ((k === 'evergreen' ? 'tree' : k) !== S_) return;
-      const id = o.type + (isET(o) ? trN(o) : '') + col;
-      if (!G.has(id)) G.set(id, { t: ty(o.type), col, C: [] });
-      G.get(id).C.push(...circlesOf(o));
-    });
-    let top = [];
-    [...G.values()]
-      .sort((a, b) => (b.col === INK) - (a.col === INK) || b.C[0][2] - a.C[0][2])
-      .forEach(g => {
-        const pen = 'light',
-          me = NAT_.keep(
-            'm' +
-              NAT_.sum([g.C]) +
-              g.C.map(c => c[2])
-                .join()
-                .slice(0, 300),
-            () =>
-              op(
-                'ctUnion',
-                g.C.map(c =>
-                  toC(
-                    Array.from({ length: 96 }, (_, i) => [
-                      c[0] + c[2] * Math.cos((i * Math.PI) / 48),
-                      c[1] + c[2] * Math.sin((i * Math.PI) / 48)
-                    ])
-                  )
-                ),
-                []
-              )
-          ),
-          R = (top.length ? op('ctDifference', me, top) : me).map(frC),
-          T_ = top.map(frC);
-        R.forEach(r => {
-          let run = [];
-          const n = r.length,
-            on = r.map((a, i) => {
-              const b = r[(i + 1) % n];
-              return !(T_.length && NAT_.dE([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], T_, 1) < 0.12);
-            });
-          if (on.every(Boolean)) return out.push(path(r, pen, A, { closed: true, col: g.col }));
-          const s0 = on.findIndex((v, i) => v && !on[(i - 1 + n) % n]);
-          if (s0 < 0) return;
-          for (let q = 0; q < n; q++) {
-            const i = (s0 + q) % n;
-            if (on[i]) {
-              if (!run.length) run.push(r[i]);
-              run.push(r[(i + 1) % n]);
-            } else if (run.length) {
-              out.push(path(run, pen, A, { col: g.col }));
-              run = [];
-            }
-          }
-          if (run.length) out.push(path(run, pen, A, { col: g.col }));
-        });
-        if (tint && R.length) tint.push({ k: 'poly', R, fill: TONES[CANOPY[g.t.look] || 1] });
-        top = top.length ? op('ctUnion', top, me) : me;
-      });
-  }
-}
-
-function cells(R_, g, fn) {
-  const b = bbox(R_.flat()),
-    R = R_.map(p => p.map(q => ({ X: q[0] * K, Y: q[1] * K })));
-  if (((b[2] - b[0]) * (b[3] - b[1])) / g / g > 9000) return;
-  for (let j = Math.floor(b[1] / g); j * g < b[3]; j++)
-    for (let i = Math.floor(b[0] / g); i * g < b[2]; i++) {
-      const c = [(i + 0.5 + (j & 1) * 0.5) * g, (j + 0.5) * g];
-      fn(c, i, j, q => inRings(q, R));
-    }
-}
-// a whole pattern is one stroke, so it stays light on the page and quick on the screen
-function hatch(out, R_, fill, A, along = 0, col = HATCH, m = PAT[fill]) {
-  if (!m) return;
-  const S = [],
-    g = Math.min(...(m.h || []).map(x => x[1]), m.dots || 9, m.tuft || 9, m.pebble || 9, m.earth || 9) * A,
-    rnd = n => (((Math.sin(n) * 43758.5) % 1) + 1) % 1;
-  (m.h || []).forEach(([d, q]) =>
-    scanR(R_, d === 'a' ? along + 90 : d, q * A, (a, b, y, back) => S.push([back([a, y]), back([b, y])]))
-  );
-  if (m.dots)
-    scanR(R_, 0, g, (a, b, y, _, k) => {
-      for (let x = Math.ceil(a / g) * g + (k & 1 ? g / 2 : 0); x < b; x += g) {
-        const q = [x + (rnd(x * 1.9 + k * 78.2) - 0.5) * g * 0.7, y + (rnd(x * 3.1 + k * 12.7) - 0.5) * g * 0.7];
-        if (m.w) {
-          // a round dot, and only where all of it fits
-          const d = 0.02 * A;
-          if (
-            ![
-              [d, 0],
-              [-d, 0],
-              [0, d],
-              [0, -d]
-            ].every(c => inR(V.add(q, c), R_))
-          )
-            continue;
-        }
-        S.push([q, [q[0] + (m.w ? 0.001 : 0.007) * A, q[1]]]);
-      }
-    });
-  if (m.tuft)
-    scanR(R_, 0, g, (a, b, y, _, k) => {
-      const u = 0.021 * A;
-      for (let x = Math.ceil(a / g) * g + (k & 1 ? g / 2 : 0); x < b; x += g) {
-        const j = x + (rnd(x * 12.9 + k * 78.2) - 0.5) * g * 0.5,
-          v = y + (rnd(x * 4.7 + k * 31.3) - 0.5) * g * 0.6;
-        if (j - u * 2 > a && j + u * 2 < b && inR([j, v], R_) && inR([j, v - 4 * u], R_))
-          [
-            [-0.75, 1.5, -2, 2],
-            [-0.35, 2, -0.85, 3.4],
-            [0, 2, 0.1, 3.9],
-            [0.4, 2, 1, 3.3],
-            [0.75, 1.4, 2.1, 1.9]
-          ].forEach(q =>
-            S.push([
-              [j, v],
-              [j + q[0] * u, v - q[1] * u],
-              [j + q[2] * u, v - q[3] * u]
-            ])
-          );
-      }
-    });
-  if (m.earth)
-    cells(R_, g, (c, i, j, in_) => {
-      const s = (i + j) & 1 ? 1 : -1,
-        h = g * 0.36;
-      [-1, 0, 1].forEach(q => {
-        const o = q * h * 0.55,
-          a = [c[0] - h + o, c[1] - s * h - s * o],
-          b = [c[0] + h + o, c[1] + s * h - s * o];
-        if (in_(a) && in_(b)) S.push([a, b]);
-      });
-    });
-  if (m.pebble)
-    cells(R_, g, (c, i, j, in_) => {
-      const q = n => rnd(i * 127.1 + j * 311.7 + n * 74.7),
-        a = q(1) * Math.PI,
-        w = g * (0.3 + 0.14 * q(2)),
-        h = w * (0.5 + 0.25 * q(3)),
-        p = [0, 1, 2, 3, 4, 5, 6, 7].map(k =>
-          V.add(c, V.rot([w * Math.cos(k * 0.8976), h * Math.sin(k * 0.8976)], a))
-        );
-      if (p.every(in_)) S.push(p);
-    });
-  if (S.length) out.push({ k: 'hatch', S, g, A, col, pen: 'fine', ...(m.w ? { w: m.w } : {}) });
-}
-const alongOf = p => {
-    const e = segs(p, true)
-      .filter(x => !x.k)
-      .sort((a, b) => slen(b) - slen(a))[0];
-    if (!e) return 0;
-    const u = tan(e, 0);
-    return (Math.atan2(u[1], u[0]) * 180) / Math.PI;
-  },
-  paint = (out, R_, t, A, pts, o) => {
-    const f = toneOf(t);
-    if (f && f !== TONES[0]) out.push({ k: 'poly', R: R_, fill: f });
-    if (JN[t.fill]) {
-      finPrims(out, R_, t, A, o);
-      jointPrims(out, R_, t, A, pts, o);
-      return finEdges(out, R_, t, A, o);
-    }
-    if (natOf(t) && !(o && o.mini)) NAT_.grain(out, R_, natOf(t), A);
-    else {
-      const along = o && o.pts && t.fill === 'across' ? jDir(o) + (o.jt ? 90 : 0) : pts ? alongOf(pts) : 0;
-      hatch(out, R_, t.fill, A, along, HATCH, toned(t) && t.fill in QUIET ? QUIET[t.fill] : PAT[t.fill]);
-    }
-    finPrims(out, R_, t, A, o);
-    finEdges(out, R_, t, A, o);
-  };
 
 // Joints: a pattern is the material's own pieces, at their real size
-const JN = { joints: "5'", pavers: '12x24', boards: '5 1/2' },
-  JNAME = { joints: 'Joints, at most', pavers: 'Paver size', boards: 'Board width' },
+const JN = {
+    joints: "5'",
+    pavers: '12x24',
+    stack: '12x12',
+    herring: '4x8',
+    basket: '4x8',
+    flag: '24',
+    boards: '5 1/2'
+  },
+  // two sizes, and how they are laid
+  LAID = {
+    pavers: ' pavers',
+    stack: ' pavers in a grid',
+    herring: ' pavers, herringbone',
+    basket: ' pavers, basketweave'
+  },
+  JNAME = {
+    joints: 'Joints, at most',
+    pavers: 'Paver size',
+    stack: 'Paver size',
+    herring: 'Paver size',
+    basket: 'Paver size',
+    flag: 'Stone size, about',
+    boards: 'Board width'
+  },
   JCOL = '#8a8a8a',
   isJ = t => !!t && !!JN[t.fill],
   sizeJ = (v, f) => {
@@ -14797,15 +15094,16 @@ const JN = { joints: "5'", pavers: '12x24', boards: '5 1/2' },
     return l.length ? l : null;
   },
   jSize = (t, o) => (o && sizeJ(o.pc, t.fill)) || sizeJ(t.piece, t.fill) || sizeJ(JN[t.fill], t.fill),
-  sayJ = (l, f) =>
-    f === 'joints' ? fmt(l[0]) : f === 'pavers' ? inch(l[0]) + ' x ' + inch(l[1] || l[0]) : inch(l[0]),
-  jText = t =>
-    !isJ(t)
-      ? ''
-      : (s =>
-          t.fill === 'joints' ? 'joints up to ' + s + ' apart' : t.fill === 'pavers' ? s + ' pavers' : s + ' boards')(
-          sayJ(jSize(t), t.fill)
-        );
+  sayJ = (l, f) => (f === 'joints' ? fmt(l[0]) : LAID[f] ? inch(l[0]) + ' x ' + inch(l[1] || l[0]) : inch(l[0])),
+  jText = t => {
+    if (!isJ(t)) return '';
+    const s = sayJ(jSize(t), t.fill);
+    return t.fill === 'joints'
+      ? 'joints up to ' + s + ' apart'
+      : t.fill === 'flag'
+        ? 'irregular stones, about ' + s
+        : s + (LAID[t.fill] || ' boards');
+  };
 // the part of a straight cut that lands on the material
 function clipSeg(p, q, R_) {
   const d = V.sub(q, p),
@@ -15135,34 +15433,89 @@ function cutsOf(R_, P, sp, turn, ang = alongOf(P), hard = []) {
   return out;
 }
 // pavers and boards run with the longest edge, and start full against it
-function unitsOf(R_, P, l, turn, ang = alongOf(P)) {
+function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
   const e = segs(P, true).sort((a, b) => slen(b) - slen(a))[0],
     o = e ? e.a : P[0],
-    t = rad(ang + (turn ? 90 : 0)),
+    t = rad(ang + (turn ? 90 : 0) + (laid === 'herring' ? 45 : 0)),
     loc = p => V.rot(V.sub(p, o), -t),
     bk = p => V.add(o, V.rot(p, t)),
     Q = R_.map(r => r.map(loc)),
     out = [],
     a = l[0],
-    b = l[1];
-  scanR(Q, 0, a, (x, y, h, back) => out.push([bk([x, h]), bk([y, h])]));
+    b = l[1] || (laid === 'boards' ? 0 : a),
+    bb = bbox(Q.flat()),
+    put = (p, q) => clipSeg(p, q, Q).forEach(s => out.push(s.map(bk)));
+  if (laid === 'herring' || laid === 'basket') {
+    // a unit is n squares long
+    const n = Math.max(2, Math.round(Math.max(a, b) / Math.min(a, b))),
+      w = Math.min(a, b),
+      [i0, j0, i1, j1] = bb.map((v, i) => (i < 2 ? Math.floor(v / w) : Math.ceil(v / w)));
+    if ((i1 - i0) * (j1 - j0) > 40000) return null;
+    const m = (v, k) => ((v % k) + k) % k,
+      // is there a joint to the right of this square, and below it
+      right = (i, j) =>
+        laid === 'herring'
+          ? !(m(i - j, 2 * n) < n - 1)
+          : m(i + 1, n) === 0 || (Math.floor(i / n) + Math.floor(j / n)) % 2 !== 0,
+      below = (i, j) =>
+        laid === 'herring'
+          ? !(m(i - j, 2 * n) > n)
+          : m(j + 1, n) === 0 || (Math.floor(i / n) + Math.floor(j / n)) % 2 === 0,
+      // neighbors in a row make one line
+      runs = (u0, u1, on, seg) => {
+        let s = null;
+        for (let u = u0; u <= u1; u++) {
+          if (u < u1 && on(u)) s = s ?? u;
+          else if (s !== null) {
+            seg(s * w, u * w);
+            s = null;
+          }
+        }
+      };
+    for (let i = i0; i < i1; i++)
+      runs(
+        j0,
+        j1,
+        j => right(i, j),
+        (u, v) => put([(i + 1) * w, u], [(i + 1) * w, v])
+      );
+    for (let j = j0; j < j1; j++)
+      runs(
+        i0,
+        i1,
+        i => below(i, j),
+        (u, v) => put([u, (j + 1) * w], [v, (j + 1) * w])
+      );
+    return out;
+  }
+  scanR(Q, 0, a, (x, y, h) => out.push([bk([x, h]), bk([y, h])]));
   if (b) {
-    const bb = bbox(Q.flat()),
-      k0 = Math.floor(bb[1] / a),
-      k1 = Math.ceil(bb[3] / a);
+    if (laid === 'stack') {
+      for (let x = Math.floor(bb[0] / b) * b; x < bb[2]; x += b)
+        if (x > bb[0] + 0.2) put([x, bb[1] - 1], [x, bb[3] + 1]);
+      return out;
+    }
     if (((bb[2] - bb[0]) * (bb[3] - bb[1])) / a / b > 14000) return null;
-    for (let k = k0; k < k1; k++)
+    for (let k = Math.floor(bb[1] / a); k < Math.ceil(bb[3] / a); k++)
       for (let x = Math.floor(bb[0] / b) * b + (k & 1 ? b / 2 : 0); x < bb[2]; x += b)
-        if (x > bb[0] + 0.2) clipSeg([x, k * a], [x, k * a + a], Q).forEach(s => out.push(s.map(bk)));
+        if (x > bb[0] + 0.2) put([x, k * a], [x, k * a + a]);
   }
   return out;
 }
 function jointPrims(out, R_, t, A, P, o) {
   const mini = o && o.mini,
-    l = mini ? { joints: [12], pavers: [6, 12], boards: [4] }[t.fill] : jSize(t, o),
+    real = mini
+      ? { joints: [12], pavers: [6, 12], stack: [8, 8], herring: [4, 8], basket: [4, 8], flag: [9], boards: [4] }[
+          t.fill
+        ]
+      : jSize(t, o),
+    // too small to read at this scale, a pattern is drawn with bigger pieces. The schedule still gives the real size
+    big =
+      mini || t.fill === 'joints'
+        ? 1
+        : Math.max(1, Math.round(((t.fill === 'flag' ? 0.12 : 0.05) * A) / Math.min(...real))),
+    l = real.map(n => n * big),
     f = flat(P || R_[0], true).map(xy);
-  // too fine to draw at this scale: the tone says it
-  if (!mini && l[0] / A < 0.035) return;
   const an = o && o.pts ? jDir(o) : alongOf(P || R_[0]),
     hd = o && o.fins ? spansOf(o).flatMap(q => [q.a, q.b]) : [],
     k =
@@ -15183,13 +15536,13 @@ function jointPrims(out, R_, t, A, P, o) {
             .map(p => Math.round(p[0] * 3 + p[1] * 7))
             .join()
       ).join(';'),
-    S = mini
-      ? t.fill === 'joints'
-        ? cutsOf(R_, f, l[0])
-        : unitsOf(R_, f, l)
-      : cached(k, () =>
-          t.fill === 'joints' ? cutsOf(R_, f, l[0], o && o.jt, an, hd) : unitsOf(R_, f, l, o && o.jt, an)
-        );
+    make = () =>
+      t.fill === 'joints'
+        ? cutsOf(R_, f, l[0], o && o.jt, an, hd)
+        : t.fill === 'flag'
+          ? NAT_.flags(R_, l[0])
+          : unitsOf(R_, f, l, o && o.jt, an, t.fill),
+    S = mini ? make() : cached(k, make);
   if (S && S.length) out.push({ k: 'hatch', S, g: l[0], A, col: JCOL, pen: 'fine' });
 }
 // a patch laid on a path runs the way the path does there. A round shape has no edge of its own to follow, so it takes the parcel's
@@ -17090,10 +17443,240 @@ function tagPrims(l, A, col = INK) {
   if (l.chain.length > 1) out.push(path(l.chain, 'fine', A, { col }));
   out.push(
     path([[e[0], e[1], l.ids && l.chain.length > 1 ? 0.18 * (q[0] >= e[0] ? 1 : -1) : 0], q], 'fine', A, { col }),
-    { k: 'poly', R: [corners(l.box)], fill: '#ffffff' },
-    text([c[0], m + 0.0275 * A], l.tag[1] + ' ' + l.tag[0], S2 * A, 'middle', { col })
+    text([c[0], m + 0.0275 * A], l.tag[1] + ' ' + l.tag[0], S2 * A, 'middle', { col, halo: 1 })
   );
   return out;
+}
+
+// Shadows: how far each thing's shadow reaches follows from its height, the hour and which way is north
+const SHADE = 0.2,
+  SEASONS = { summer: ['Summer', 172], spring: ['Spring and fall', 80], winter: ['Winter', 355] },
+  HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+  hourName = h => (h > 12 ? h - 12 : h) + (h < 12 ? ' am' : ' pm'),
+  sunOf = () => ({ hour: 16, season: 'summer', ...D.sun });
+// where the sun is: degrees above the horizon, and clockwise from north
+function sunAt({ hour, season }) {
+  const lat = rad(+D.loc.lat || 40),
+    lon = +D.loc.lon || 0,
+    tilt = rad(23.45) * Math.sin((2 * Math.PI * (SEASONS[season][1] - 80)) / 365),
+    // the clock runs an hour ahead except in winter, and the sun is late toward the west of a time zone
+    late = (season === 'winter' ? 0 : 1) - (lon / 15 - Math.round(lon / 15)),
+    turn = rad((hour - late - 12) * 15),
+    up = Math.asin(Math.sin(lat) * Math.sin(tilt) + Math.cos(lat) * Math.cos(tilt) * Math.cos(turn)),
+    az = Math.atan2(
+      -Math.sin(turn) * Math.cos(tilt),
+      Math.sin(tilt) * Math.cos(lat) - Math.cos(tilt) * Math.sin(lat) * Math.cos(turn)
+    );
+  return { up: (up * 180) / Math.PI, az: ((az * 180) / Math.PI + 360) % 360 };
+}
+// how far the shadow of something one inch high reaches on the plan
+const shadeV = () => {
+  const s = sunAt(sunOf()),
+    a = rad(s.az + 180 + (+D.loc.north || 0)),
+    // a sun on the horizon would throw shadows across the whole sheet
+    l = 1 / Math.tan(rad(Math.max(s.up, 12)));
+  return [Math.sin(a) * l, -Math.cos(a) * l];
+};
+const canShade = o =>
+    o.type !== undefined &&
+    !o.only &&
+    !isG(o) &&
+    !['base', 'detail', 'grade'].includes(ty(o.type).plan) &&
+    !['lawn', 'edging'].includes(ty(o.type).look),
+  // a bed is as tall as what grows in it
+  isBed = o => o.k === 'area' && ty(o.type).look === 'mulch',
+  growsIn = o =>
+    cached('gi' + o.id, () => {
+      const l = flat(o.pts, true);
+      return D.items.filter(
+        x => !x.only && isPlant(x) && !x.in === !o.in && circlesOf(x).some(c => inside([c[0], c[1]], l))
+      );
+    }),
+  // feet. One with no height of its own gets what is usual for its kind
+  shadeH = o => {
+    const t = ty(o.type);
+    return (
+      tall(o) ||
+      { meadow: 2, mulch: 1.5, footprint: 9, building: 12, bench: 1.5 }[t.look] ||
+      (o.k === 'area' ? 0.5 : 3)
+    );
+  },
+  hasSize = o => canShade(o) && (tall(o) > 0 || isFoot(o)),
+  shaded = () => D.items.some(o => o.shade && !o.only);
+function setShade(l, on) {
+  commit(() =>
+    l.filter(canShade).forEach(o => {
+      if (on) o.shade = 1;
+      else delete o.shade;
+    })
+  );
+}
+// everything that stands up, or nothing
+function shadeAll() {
+  const on = !shaded(),
+    l = D.items.filter(o => (on ? hasSize(o) : o.shade));
+  if (!l.length) return say('Nothing here has a height yet.');
+  setShade(l, on);
+  say(on ? 'Shadows on for ' + l.length + (l.length === 1 ? ' thing.' : ' things.') : 'Shadows off.');
+}
+const shadeCmd = () => {
+  const l = picked().filter(canShade);
+  if (!l.length) return shadeAll();
+  setShade(l, !l.every(o => o.shade));
+};
+const slid = (p, v) => p.map(q => ({ X: Math.round(q.X + v[0] * K), Y: Math.round(q.Y + v[1] * K) })),
+  // what an outline covers while it slides from one place to another
+  swept = (ps, a, b) => {
+    const A = ps.map(p => slid(p, a)),
+      B_ = ps.map(p => slid(p, b)),
+      out = [...A, ...B_];
+    A.forEach((p, i) =>
+      p.forEach((q, j) => {
+        const n = (j + 1) % p.length,
+          r = [q, p[n], B_[i][n], B_[i][j]];
+        if (CL.Clipper.Area(r) < 0) r.reverse();
+        out.push(r);
+      })
+    );
+    return op('ctUnion', out, []);
+  },
+  disc = (c, r, n = 48) => toC(Array.from({ length: n }, (_, i) => V.add(c, V.rot([r, 0], (i * 2 * Math.PI) / n)))),
+  // a crown is an egg on a trunk. Its shadow is an oval, longer as the sun drops
+  crown = ([x, y, r], h, tree, v, z) => {
+    const mid = h * (tree ? 0.62 : 0.5) - z,
+      half = h * (tree ? 0.38 : 0.5),
+      l = Math.hypot(...v),
+      u = l ? [v[0] / l, v[1] / l] : [1, 0],
+      long = Math.hypot(r, half * l),
+      c = V.add([x, y], v, Math.max(0, mid)),
+      out = [
+        toC(
+          Array.from({ length: 48 }, (_, i) => {
+            const a = (i * Math.PI) / 24;
+            return V.add(V.add(c, u, Math.cos(a) * long), V.n(u), Math.sin(a) * r);
+          })
+        )
+      ];
+    if (tree) {
+      const w = Math.max(3, r * 0.045),
+        n = V.n(u);
+      out.push(toC([V.add([x, y], n, w), V.add(c, n, w), V.add(c, n, -w), V.add([x, y], n, -w)]));
+    }
+    return out;
+  },
+  // an evergreen comes to a point
+  spire = ([x, y, r], h, v, z) => {
+    const k = Math.max(0, h - z),
+      tip = V.add([x, y], v, k),
+      q = Array.from({ length: 48 }, (_, i) => V.add([x, y], V.rot([r * Math.min(1, k / h), 0], (i * Math.PI) / 24)));
+    return op('ctUnion', [toC(q), ...q.map((a, i) => toC([a, q[(i + 1) % 48], tip]))], []);
+  };
+// the outline something stands on. Of a shape partly under another, only what shows. seen: what each shape is cut down to on this sheet
+function footOf(o, seen) {
+  const t = ty(o.type);
+  if (seen && seen.has(o.id)) return seen.get(o.id);
+  if (o.k === 'area') return op('ctUnion', [toC(flat(o.pts, true))], []);
+  if (o.k === 'line')
+    return isBand(o) ? bandC(o) : op('ctUnion', faces2(o, Math.max(2, thickOf(t, o) || 0)).map(toC), []);
+  const l = [];
+  itemPrims({ ...o, quiet: 1 }, 24, INK).forEach(p => {
+    if (p.k === 'circ') l.push(disc(p.c, p.r));
+    else if (p.k === 'path' && p.closed) l.push(toC(flat(p.pts, true)));
+  });
+  return op('ctUnion', l.length ? l : [disc([o.x, o.y], wide(o) * 6)], []);
+}
+// each thing that casts a shadow: its outline from above, its height, and what it darkens at a given height
+function casters(l, v, seen) {
+  const on = new Set(l.filter(o => o.shade && canShade(o))),
+    grown_ = new Set([...on].filter(isBed).flatMap(growsIn));
+  return (
+    l
+      .filter(o => on.has(o) || grown_.has(o) || ty(o.type).look === 'building')
+      // on a sheet without its plants, a bed stands for them
+      .filter(o => !(isBed(o) && growsIn(o).some(x => l.includes(x))))
+      .map(o => {
+        const h = shadeH(o) * 12,
+          casts = on.has(o) || grown_.has(o),
+          look = ty(o.type).look;
+        if (joins(o)) {
+          const C = circlesOf(o);
+          return {
+            h,
+            casts,
+            foot: C.map(c => disc(c, c[2])),
+            at: z => C.flatMap(c => (look === 'evergreen' ? spire(c, h, v, z) : crown(c, h, look === 'tree', v, z)))
+          };
+        }
+        const foot = footOf(o, seen),
+          // a roof on posts lets the light in under it
+          low = isFoot(o) ? h - 10 : 0;
+        return {
+          h,
+          casts,
+          foot,
+          at: z =>
+            swept(
+              foot,
+              V.rot(v, 0).map(q => q * Math.max(0, low - z)),
+              v.map(q => q * (h - z))
+            )
+        };
+      })
+  );
+}
+// A shadow lands on the ground, or on whatever lower thing it meets, a little shorter there
+function shadowPrims(l, key, seen) {
+  if (!l.some(o => o.shade)) return [];
+  const v = shadeV(),
+    k = [
+      'sh',
+      key,
+      v,
+      ...l
+        .filter(canShade)
+        .map(o => [
+          o.id,
+          o.shade,
+          (o.shade && seen && seen.get(o.id)) || 0,
+          o.pts || [o.x, o.y],
+          o.closed,
+          o.rot,
+          shadeH(o),
+          wide(o),
+          o.type,
+          ty(o.type).look,
+          o.sp
+        ])
+    ];
+  const R = NAT_.keep(JSON.stringify(k), () => {
+    const C = casters(l, v, seen),
+      levels = [...new Set(C.map(c => c.h))].sort((a, b) => b - a),
+      out = [];
+    let above = [];
+    [...levels, 0].forEach(z => {
+      const from = C.filter(c => c.casts && c.h > z + 0.5),
+        here = z
+          ? op(
+              'ctUnion',
+              C.filter(c => c.h === z).flatMap(c => c.foot),
+              []
+            )
+          : null;
+      if (from.length) {
+        let s = op(
+          'ctUnion',
+          from.flatMap(c => c.at(z)),
+          []
+        );
+        if (here) s = op('ctIntersection', s, here);
+        if (above.length) s = op('ctDifference', s, above);
+        out.push(...s);
+      }
+      if (here) above = above.length ? op('ctUnion', above, here) : here;
+    });
+    return op('ctUnion', out, []).map(frC);
+  });
+  return R.length ? [{ k: 'poly', R, fill: '#141414', op: SHADE, clear: 1 }] : [];
 }
 
 // A whole plan or section, back to front
@@ -17124,6 +17707,7 @@ function plan_(A, v) {
     turn: v.turn,
     ins: v.on === v.set
   };
+  UPR = rad((v.src ? v.turn : layOf(pg(v.set)).turn) || 0);
   const out = [],
     c = v.set,
     P_ = pg(c),
@@ -17190,11 +17774,25 @@ function plan_(A, v) {
         JOIN = 0;
       }
     });
-  if (MS_.length) {
-    const tint = Pl && P_.focus.includes('plant') ? [] : null;
-    massPrims(out, MS_, A, tint);
-    if (tint) out.splice(under, 0, ...tint);
-  }
+  const flat_ = [];
+  if (MS_.length) massPrims(out, MS_, A, Pl && P_.focus.includes('plant') ? flat_ : null);
+  // on the tones and patterns, under every line
+  if (P_.shade !== false && !D_ && P_.focus.some(f => f !== 'grade'))
+    flat_.push(
+      ...shadowPrims(
+        st.filter(
+          o =>
+            o.type !== undefined && shownOn(o, P_) && !(W_ === 'after' && o.in && !P_.focus.includes(ty(o.type).plan))
+        ),
+        c,
+        // a shape cut in two casts as both parts
+        all.reduce(
+          (m, r) => (r.o && !r.band && !r.ring ? m.set(r.o.id, [...(m.get(r.o.id) || []), ...r.ps]) : m),
+          new Map()
+        )
+      )
+    );
+  out.splice(under, 0, ...flat_);
   if (D_ || (P_.rem && W_ === 'after' && (!v.src || v.ins)))
     items()
       .filter(o => o.out === 1 && !hidden(o, v.hide))
@@ -20941,10 +21539,11 @@ function svg(l, Tf, z, raw, force, bump = 0) {
   for (let p of l) {
     const col = force || p.col || INK;
     if (p.k === 'hatch') {
-      const PF = p.w || PEN.fine[0],
-        gp = p.g * z;
-      if (!raw && gp < 2.4) continue;
-      h += `<path d="${p.S.map(l => 'M' + l.map(q => Tf(q).map(f).join(' ')).join('L')).join('')}" fill="none" stroke="${p.col}" stroke-width="${r2(raw ? PF * p.A : Math.max(p.w ? 0.4 : 0.45, PF * Math.min(158, p.A * z)))}"${p.w ? ' stroke-linecap="round" stroke-linejoin="round"' : ''}${gp < 5 && !raw ? ` stroke-opacity="${r2(0.35 + (gp - 2.4) * 0.25)}"` : ''}/>`;
+      // the same marks at every zoom, only bigger. Too thin for the screen, a line pales instead of thickening
+      const w0 = (p.w || PEN.fine[0]) * (raw ? p.A : p.w ? p.A * z : Math.min(158, p.A * z)),
+        w = raw ? w0 : Math.max(0.45, w0);
+      if (!raw && p.g * z < 1) continue;
+      h += `<path d="${p.S.map(l => 'M' + l.map(q => Tf(q).map(f).join(' ')).join('L')).join('')}" fill="none" stroke="${p.col}" stroke-width="${r2(w)}"${p.w ? ' stroke-linecap="round" stroke-linejoin="round"' : ''}${w0 < w ? ` stroke-opacity="${r2(w0 / w)}"` : ''}/>`;
       continue;
     }
     if (p.k === 'poly') {
@@ -21918,11 +22517,13 @@ const wirePaint = (k, l, Tf, z, f) => {
     if (f && f.t === 'draw' && own.length) return wireObj(own, Tf, z);
     return svg(
       l.flatMap(p =>
-        p.k === 'poly'
-          ? p.R.map(q => ({ k: 'path', pts: q, closed: true, col: INK, pen: 'fine', A: f ? f.scale : D.scale }))
-          : p.k === 'hatch' || p.k === 'img'
-            ? []
-            : [{ ...p, white: 0 }]
+        p.clear
+          ? []
+          : p.k === 'poly'
+            ? p.R.map(q => ({ k: 'path', pts: q, closed: true, col: INK, pen: 'fine', A: f ? f.scale : D.scale }))
+            : p.k === 'hatch' || p.k === 'img'
+              ? []
+              : [{ ...p, white: 0 }]
       ),
       Tf,
       z
@@ -21971,10 +22572,15 @@ const E = (t, p = {}, ...k) => {
       title,
       type: 'button'
     });
+// l: [value, words], or [heading, [value, words]...] for a part of a longer list
 const pickList = (l, v, f, label) => {
     const s = E('select');
     if (label) s.ariaLabel = label;
-    l.forEach(([k, n]) => s.add(new Option(n, k)));
+    l.forEach(([k, n, ...more]) =>
+      Array.isArray(n)
+        ? s.append(E('optgroup', { label: k }, ...[n, ...more].map(([k, n]) => new Option(n, k))))
+        : s.add(new Option(n, k))
+    );
     s.value = v;
     s.onchange = () => f(s.value);
     return s;
@@ -23788,6 +24394,20 @@ function planSettings(x) {
           else delete D.iv;
         })
     );
+  if (x.when !== 'remove') {
+    if (shaded()) {
+      box('Shadows', x.shade !== false, v => set('shade', v));
+      sunFields(pick);
+    }
+    rows.push(
+      E('button', {
+        type: 'button',
+        className: 'ac_',
+        textContent: shaded() ? 'Clear every shadow' : 'Shadow everything',
+        onclick: shadeAll
+      })
+    );
+  }
   if (x.when !== 'remove') box('Patterns', x.fills !== false, v => set('fills', v));
   unders().forEach(f =>
     pick(
@@ -23811,7 +24431,7 @@ function planSettings(x) {
   return rows;
 }
 // what one sheet can hand to the others like it
-const SHARED = ['side', 'labels', 'rem', 'fills', 'air'];
+const SHARED = ['side', 'labels', 'rem', 'fills', 'shade', 'air'];
 function sheetActs(x) {
   const plan_ = x.kind === 'plan',
     act = (textContent, onclick) => E('button', { type: 'button', className: 'ac_', textContent, onclick }),
@@ -24763,6 +25383,7 @@ function typedBar(k, l, typed) {
   if (!typed.some(o => isBlock(o) || isET(o))) materialField(k, typed, same);
   if (typed.length === l.length && splitOff()) k.act('Make unique', makeUnique, { title: 'Key: Ctrl+U' });
   if (!ds && same) finUI(k, typed);
+  if (typed.length === l.length) shadowFields(k, typed);
   hiddenLabelAct(k, typed);
   if (ds) labelFields(k, x, typed, all);
   else if (grade) {
@@ -24938,7 +25559,7 @@ function materialFields(k, t) {
       if (i)
         k.pick(
           f.n + ' drawn with',
-          Object.entries(FILLS).filter(([k]) => !JN[k]),
+          patternList(f => !JN[f]),
           f.f,
           v =>
             commit(() => {
@@ -24974,6 +25595,53 @@ function materialFields(k, t) {
     );
   if ((t.kind === 'area' && t.look !== 'building') || (t.kind === 'line' && t.width_ft)) tonedFields(k, t);
 }
+const patternList = (ok = () => true) => [
+  ['none', FILLS.none],
+  ...Object.entries(FILLG)
+    .map(([g, l]) => [g, ...l.filter(ok).map(f => [f, FILLS[f]])])
+    .filter(l => l.length > 1)
+];
+// anything that stands up can cast a shadow. The sun is the same for the whole project
+function shadowFields(k, l) {
+  const c = l.filter(canShade);
+  if (!c.length || ds) return;
+  const on = c.every(o => o.shade),
+    [x] = c,
+    same = c.every(o => o.type === x.type);
+  k.box('Shadow', on, v => setShade(c, v));
+  if (!on) return;
+  // what grows in a bed has heights of its own
+  if (same && !c.some(o => isBed(o) && growsIn(o).length))
+    k.feet('Height', c.every(o => shadeH(o) === shadeH(x)) ? shadeH(x) : 0, v => {
+      if (!v) return say('Type a height, like 18".');
+      commit(() => {
+        const t = ty(x.type);
+        // paving, beds and old trees differ one by one. Anything else is as tall as the rest of its kind
+        if (isET(x) || (x.k === 'area' && t.look !== 'building')) c.forEach(o => (o.h = v));
+        else {
+          c.forEach(o => delete o.h);
+          t.height_ft = v;
+        }
+      });
+    });
+  sunFields((name, ...a) => k.pick(name, ...a));
+}
+const sunFields = pick => {
+  const s = sunOf(),
+    set = x => commit(() => (D.sun = { ...s, ...x }));
+  pick(
+    'Sun at',
+    HOURS.map(h => [h, hourName(h)]),
+    s.hour,
+    v => set({ hour: +v })
+  );
+  pick(
+    'Season',
+    Object.entries(SEASONS).map(([k, [n]]) => [k, n]),
+    s.season,
+    v => set({ season: v })
+  );
+};
 // a flat gray, and marks over it if any
 function tonedFields(k, t) {
   if (toned(t))
@@ -24998,20 +25666,14 @@ function tonedFields(k, t) {
         })
       )
     );
-  const flat_ = f => ['gray', 'dark', ...(toned(t) ? ['lawn', 'mulch'] : [])].includes(f);
-  k.pick(
-    'Pattern',
-    Object.entries(FILLS)
-      .filter(([f]) => !flat_(f))
-      .sort((a, b) => !!JN[b[0]] - !!JN[a[0]]),
-    flat_(t.fill) ? 'none' : t.fill,
-    v =>
-      commit(() => {
-        if (v !== t.fill) delete t.piece;
-        // the gray stays as it was
-        if (toned(t) && toneN({ ...t, fill: v }) !== toneN(t)) t.tone = String(toneN(t));
-        t.fill = v;
-      })
+  const listed = Object.values(FILLG).flat();
+  k.pick('Pattern', patternList(), listed.includes(t.fill) || !toned(t) ? t.fill : 'none', v =>
+    commit(() => {
+      if (v !== t.fill) delete t.piece;
+      // the gray stays as it was
+      if (toned(t) && toneN({ ...t, fill: v }) !== toneN(t)) t.tone = String(toneN(t));
+      t.fill = v;
+    })
   );
 }
 /* keys in the bar */
@@ -26378,6 +27040,7 @@ const CM = [
     }
   ],
   ['Break apart', '', 'explode block', () => breakApart()],
+  ['Shadows', 'sh', 'on what is selected, or on everything', () => shadeCmd()],
   ['Make unique', 'mu', 'its own material or block', () => makeUnique()],
   ['Join', 'j', 'shapes or lines into one', () => knitStart('join')],
   ['Subtract', 'su', 'cut one shape out of another', () => knitStart('take')],
@@ -33880,6 +34543,7 @@ function tagOf(o) {
     'fa',
     'jt',
     'trunk',
+    'shade',
     'pc',
     'fin',
     'pen',
@@ -33986,6 +34650,7 @@ function files() {
         notes: D.kn,
         issues: D.issues,
         blocks: lean(D).blocks,
+        ...(D.sun ? { sun: D.sun } : {}),
         ...(D.iv ? { contours_every_ft: D.iv } : {}),
         ...(D.grid ? { grid: 1 } : {})
       },
@@ -34037,11 +34702,26 @@ function untag(e) {
   if (!k) return null;
   if (a('type') != null) o.type = a('type');
   if (a('id') != null) o.id = +a('id');
-  ['from', 'grp', 'key', 'w', 'h', 'rise', 'run', 'el', 'ring', 'rot', 'fl', 'fall', 'fa', 'jt', 'trunk'].forEach(
-    x => {
-      if (a(x) != null) o[x] = +a(x);
-    }
-  );
+  [
+    'from',
+    'grp',
+    'key',
+    'w',
+    'h',
+    'rise',
+    'run',
+    'el',
+    'ring',
+    'rot',
+    'fl',
+    'fall',
+    'fa',
+    'jt',
+    'trunk',
+    'shade'
+  ].forEach(x => {
+    if (a(x) != null) o[x] = +a(x);
+  });
   ['pen', 'tag', 'note', 'say', 'sp', 'ks', 'name', 'set', 'ax', 'pc', 'fin'].forEach(x => {
     if (a(x)) o[x] = x === 'ax' && isFinite(+a(x)) ? +a(x) : a(x);
   });
@@ -34193,6 +34873,9 @@ function load(f) {
     blocks: J.blocks || {},
     ...(Array.isArray(J.issues) ? { issues: J.issues } : {}),
     ...(J.notes && !Array.isArray(J.notes) ? { kn: J.notes } : {}),
+    ...(J.sun && SEASONS[J.sun.season] && HOURS.includes(+J.sun.hour)
+      ? { sun: { hour: +J.sun.hour, season: J.sun.season } }
+      : {}),
     ...(J.contours_every_ft ? { iv: J.contours_every_ft } : {}),
     ...(J.grid ? { grid: 1 } : {}),
     hide: (J.hidden || []).filter(x => typeof x === 'string'),
@@ -36043,11 +36726,13 @@ function pageOf(d, s, W, H) {
       if (p.k === 'poly') {
         {
           const a = hex(p.fill),
-            o = p.op || 1;
+            o = p.clear ? 1 : p.op || 1;
+          if (p.clear) d.setGState(new d.GState({ opacity: p.op }));
           d.setFillColor(...a.map(c => Math.round(255 - (255 - c) * o)));
         }
         p.R.forEach(q => poly(q.map(Tf), null, true));
         d.fillEvenOdd();
+        if (p.clear) d.setGState(new d.GState({ opacity: 1 }));
         continue;
       }
       if (p.k === 'text') {

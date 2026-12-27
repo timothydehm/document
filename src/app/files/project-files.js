@@ -35,6 +35,7 @@ function tagOf(o) {
     'fa',
     'jt',
     'trunk',
+    'shade',
     'pc',
     'fin',
     'pen',
@@ -141,6 +142,7 @@ function files() {
         notes: D.kn,
         issues: D.issues,
         blocks: lean(D).blocks,
+        ...(D.sun ? { sun: D.sun } : {}),
         ...(D.iv ? { contours_every_ft: D.iv } : {}),
         ...(D.grid ? { grid: 1 } : {})
       },
@@ -192,11 +194,26 @@ function untag(e) {
   if (!k) return null;
   if (a('type') != null) o.type = a('type');
   if (a('id') != null) o.id = +a('id');
-  ['from', 'grp', 'key', 'w', 'h', 'rise', 'run', 'el', 'ring', 'rot', 'fl', 'fall', 'fa', 'jt', 'trunk'].forEach(
-    x => {
-      if (a(x) != null) o[x] = +a(x);
-    }
-  );
+  [
+    'from',
+    'grp',
+    'key',
+    'w',
+    'h',
+    'rise',
+    'run',
+    'el',
+    'ring',
+    'rot',
+    'fl',
+    'fall',
+    'fa',
+    'jt',
+    'trunk',
+    'shade'
+  ].forEach(x => {
+    if (a(x) != null) o[x] = +a(x);
+  });
   ['pen', 'tag', 'note', 'say', 'sp', 'ks', 'name', 'set', 'ax', 'pc', 'fin'].forEach(x => {
     if (a(x)) o[x] = x === 'ax' && isFinite(+a(x)) ? +a(x) : a(x);
   });
@@ -348,6 +365,9 @@ function load(f) {
     blocks: J.blocks || {},
     ...(Array.isArray(J.issues) ? { issues: J.issues } : {}),
     ...(J.notes && !Array.isArray(J.notes) ? { kn: J.notes } : {}),
+    ...(J.sun && SEASONS[J.sun.season] && HOURS.includes(+J.sun.hour)
+      ? { sun: { hour: +J.sun.hour, season: J.sun.season } }
+      : {}),
     ...(J.contours_every_ft ? { iv: J.contours_every_ft } : {}),
     ...(J.grid ? { grid: 1 } : {}),
     hide: (J.hidden || []).filter(x => typeof x === 'string'),
