@@ -141,35 +141,59 @@ function stones(kind, R, A, W = R) {
         n = NAT_.drift(p, 0.9 * A, m.k);
       return H(i, j, m.k + 17) < Math.max(e, open * (n < 0.5 ? n * 1.2 : 0.6 + (n - 0.5) * 2.8));
     };
-  const S = [],
-    S2 = [],
+  const mid_ = P => [0, 1].map(k => P.reduce((u, p) => u + p[k], 0) / P.length),
+    S = [],
+    // dots
+    D_ = [],
     veil = [],
-    put = P => {
+    put = (P, c, i, j) => {
       S.push([...P, P[0]]);
-      dark(P);
+      shade(P, c, i, j);
       if (W !== R && P.some(q => !NAT_.within(q, R))) veil.push(P);
     },
     dot = (l, p) => l.push([p, [p[0] + 0.0008 * A, p[1]]]);
-  // the side of a stone away from the sun is drawn heavier, so it looks round
+  // now and then a stone is shaded: lines that follow its side away from the sun, one inside the other. Shaded stones gather in patches
   const sun = V.unit(shadeV()),
-    dark = P => {
-      const n = P.length;
-      let l = null;
-      const at_ = i => {
-        const a = P[i % n],
-          e = P[(i + 1) % n];
-        return (e[1] - a[1]) * sun[0] - (e[0] - a[0]) * sun[1] > 0.45 * dist(a, e);
-      };
-      let i0 = 0;
-      while (i0 < n && at_(i0)) i0++;
-      for (let i = i0; i < i0 + n; i++) {
-        if (at_(i)) (l = l || [P[i % n]]).push(P[(i + 1) % n]);
-        else if (l) {
-          if (l.length > 2) S2.push(l);
-          l = null;
-        }
+    step = Math.max(0.0068 * A, Math.min(0.0085 * A, s * 0.17)),
+    most = Math.max(1, Math.min(5, Math.floor((s * 0.42) / step))),
+    part = (l, t) => {
+      const d = l.slice(1).map((q, i) => dist(l[i], q)),
+        all = d.reduce((u, v) => u + v, 0),
+        at_ = x => {
+          for (let i = 0; i < d.length; i++) {
+            if (x <= d[i]) return V.add(l[i], V.sub(l[i + 1], l[i]), x / (d[i] || 1));
+            x -= d[i];
+          }
+          return l[l.length - 1];
+        };
+      let u = 0;
+      return [
+        at_(all * t),
+        ...l.slice(1, -1).filter((q, i) => (u += d[i]) > all * t && u < all * (1 - t)),
+        at_(all * (1 - t))
+      ];
+    },
+    shade = (P, c, i, j) => {
+      const k = H(i, j, m.k + 41);
+      if (k > 0.1 + 1.9 * Math.max(0, NAT_.drift(c, Math.max(0.55 * A, s * 7), m.k + 3) - 0.36)) return;
+      const n = P.length,
+        far = q =>
+          (P[(q + 1) % n][1] - P[q % n][1]) * sun[0] - (P[(q + 1) % n][0] - P[q % n][0]) * sun[1] >
+          0.3 * dist(P[q % n], P[(q + 1) % n]);
+      let a = 0;
+      while (a < n && far(a)) a++;
+      while (a < 2 * n && !far(a)) a++;
+      const l = [P[a % n]];
+      for (; far(a) && l.length <= n; a++) l.push(P[(a + 1) % n]);
+      if (l.length < 2) return;
+      for (let q = 1; q <= Math.max(1, Math.round(most * (0.6 + 0.5 * H(i, j, 43)))); q++) {
+        const o = part(l, 0.04 + 0.07 * q).map(e => {
+          const d = dist(e, c);
+          return d > step * (q + 0.8) ? V.add(e, V.sub(c, e), (step * q) / d) : null;
+        });
+        if (o.some(e => !e)) break;
+        S.push(o);
       }
-      if (l && l.length > 2) S2.push(l);
     };
   for (let j = Math.floor(b[1] / rise) - 1; j * rise < b[3] + s; j++)
     for (let i = Math.floor(b[0] / s) - 1; i * s < b[2] + s; i++) {
@@ -178,7 +202,7 @@ function stones(kind, R, A, W = R) {
       const h = H(i, j, m.k + 23);
       if (kind === 'fines') {
         // mostly sand, a grain here and there
-        if (h > 0.35) dot(h > 0.86 ? S2 : S, q.p);
+        if (h > 0.9 - 0.95 * NAT_.drift(q.p, 0.5 * A, 21)) dot(D_, q.p);
         continue;
       }
       let P = room_(i, j);
@@ -186,7 +210,7 @@ function stones(kind, R, A, W = R) {
       if (kind === 'gravel') {
         // broken stone: sharp corners, all sizes, chips lying between
         if (h < 0.5) {
-          dot(h < 0.2 ? S2 : S, q.p);
+          if (h < 0.34) dot(D_, q.p);
           continue;
         }
         const n = Math.min(P.length, 3 + Math.floor(H(i, j, 71) * 2.6)),
@@ -196,28 +220,10 @@ function stones(kind, R, A, W = R) {
           q.p[0] + (a[0] - q.p[0]) * f,
           q.p[1] + (a[1] - q.p[1]) * f
         ]);
-        put(P);
+        put(P, mid_(P), i, j);
         continue;
       }
-      put(worn(P, kind === 'river' ? 2 : 1));
+      put(worn(P, kind === 'river' ? 2 : 1), q.p, i, j);
     }
-  const l = {
-    fines: [
-      { S, w: 0.005, col: '#adadad' },
-      { S: S2, w: 0.0085, col: '#a9a9a9' }
-    ],
-    gravel: [
-      { S, w: 0.0035, col: '#a9a9a9' },
-      { S: S2, w: 0.0065, col: '#a9a9a9' }
-    ],
-    pea: [
-      { S, w: 0.003, col: '#bcbcbc' },
-      { S: S2, w: 0.005, col: '#b0b0b0' }
-    ],
-    river: [
-      { S, w: 0.0035, col: '#b2b2b2' },
-      { S: S2, w: 0.0075, col: '#ababab' }
-    ]
-  }[kind];
-  return { l, veil };
+  return { S, dots: D_, veil };
 }

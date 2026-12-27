@@ -5,7 +5,9 @@ const INK = '#141414',
   path = (pts, pen, A, x = {}) => ({ k: 'path', pts, pen, A, ...x }),
   circ = (c, r, pen, A, x = {}) => ({ k: 'circ', c, r, pen, A, ...x }),
   text = (p, str, size, anchor = 'middle', x = {}) => ({ k: 'text', p, str: String(str), size, anchor, ...x });
-const HATCH = '#b9b9b9',
+// every hatch on a plan is drawn with one pen in one gray. Where it should look darker it has more lines, never thicker ones
+const HPEN = { w: 0.0032, col: '#a0a0a0', dot: 0.0062 },
+  HATCH = '#b9b9b9',
   PAT = {
     mulch: { h: [[45, 0.06]] },
     lawn: { tuft: 0.17 },
@@ -21,7 +23,7 @@ const HATCH = '#b9b9b9',
     tufts: { tuft: 0.17 },
     stone: { pebble: 0.085 },
     earth: { earth: 0.17 },
-    concrete: { fleck: 0.085, w: 0.006 },
+    concrete: { fleck: 0.085 },
     ripple: { wave: 0.13 }
   },
   // on a plan the tone does the work, so the marks over it are few and pale
@@ -278,7 +280,7 @@ function hatch(out, R_, fill, A, along = 0, col = HATCH, m = PAT[fill]) {
         );
       if (p.every(in_)) S.push(p);
     });
-  if (S.length) out.push({ k: 'hatch', S, g, A, col, pen: 'fine', ...(m.w ? { w: m.w } : {}) });
+  if (S.length) out.push({ k: 'hatch', S, g, A, col, pen: 'fine', ...(m.w ? { w: m.w, dot: !!m.dots } : {}) });
 }
 const alongOf = p => {
     const e = segs(p, true)

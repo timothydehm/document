@@ -228,6 +228,9 @@ async function edits(browser, url) {
       NAT_.grain(o, R, k, 48, room);
       const q = o.flatMap(x => x.S || []).flat(),
         out = q.filter(p => !inR(p, R));
+      r.pen =
+        r.pen !== false &&
+        o.every(x => x.k !== 'hatch' || (x.col === HPEN.col && x.w === (x.dot ? HPEN.dot : HPEN.w)));
       r[k + ' spills'] = out.length > 0 && out.length < q.length * 0.45 && q.every(p => p[1] > -1.5);
     });
     // a step around the corner of a deck: every board as long as its side, none across

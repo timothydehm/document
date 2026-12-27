@@ -24,8 +24,6 @@ const JN = {
     flag: 'Stone size, about',
     boards: 'Board width'
   },
-  JCOL = '#a3a3a3',
-  JOINT_W = [0.0028, 0.0042, 0.006],
   isJ = t => !!t && !!JN[t.fill],
   sizeJ = (v, f) => {
     const l = String(v || '')
@@ -619,23 +617,7 @@ function jointPrims(out, R_, t, A, P, o) {
             ? boardsOf(R_, f, l, o && o.jt, an, Math.max(0.9 * real[0], 0.02 * A))
             : unitsOf(R_, f, l, o && o.jt, an, t.fill),
     S = mini ? make() : cached(k, make);
-  // a joint that runs across the sun is in shade and drawn heavier. Boards are not all quite alike
-  if (S && S.length) {
-    const s = V.unit(shadeV()),
-      by = JOINT_W.map(() => []);
-    S.forEach(x => {
-      const a = x[0],
-        e = x[x.length - 1],
-        n = Math.abs(cross2(V.unit(V.sub(e, a)), s)),
-        v =
-          n +
-          (t.fill === 'boards' ? NAT_.chance(Math.round(a[0] + e[0]), Math.round(a[1] + e[1]), 3) * 0.7 - 0.3 : 0);
-      by[v > 0.85 ? 2 : v > 0.5 ? 1 : 0].push(x);
-    });
-    by.forEach(
-      (S, i) => S.length && out.push({ k: 'hatch', S, g: l[0], A, col: JCOL, pen: 'fine', w: JOINT_W[i], cut: 1 })
-    );
-  }
+  if (S && S.length) out.push({ k: 'hatch', S, g: l[0], A, col: HPEN.col, pen: 'fine', w: HPEN.w, cut: 1 });
 }
 // a patch laid on a path runs the way the path does there. A round shape has no edge of its own to follow, so it takes the parcel's
 const jDir = o =>

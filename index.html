@@ -14311,7 +14311,9 @@ const INK = '#141414',
   path = (pts, pen, A, x = {}) => ({ k: 'path', pts, pen, A, ...x }),
   circ = (c, r, pen, A, x = {}) => ({ k: 'circ', c, r, pen, A, ...x }),
   text = (p, str, size, anchor = 'middle', x = {}) => ({ k: 'text', p, str: String(str), size, anchor, ...x });
-const HATCH = '#b9b9b9',
+// every hatch on a plan is drawn with one pen in one gray. Where it should look darker it has more lines, never thicker ones
+const HPEN = { w: 0.0032, col: '#a0a0a0', dot: 0.0062 },
+  HATCH = '#b9b9b9',
   PAT = {
     mulch: { h: [[45, 0.06]] },
     lawn: { tuft: 0.17 },
@@ -14327,7 +14329,7 @@ const HATCH = '#b9b9b9',
     tufts: { tuft: 0.17 },
     stone: { pebble: 0.085 },
     earth: { earth: 0.17 },
-    concrete: { fleck: 0.085, w: 0.006 },
+    concrete: { fleck: 0.085 },
     ripple: { wave: 0.13 }
   },
   // on a plan the tone does the work, so the marks over it are few and pale
@@ -14584,7 +14586,7 @@ function hatch(out, R_, fill, A, along = 0, col = HATCH, m = PAT[fill]) {
         );
       if (p.every(in_)) S.push(p);
     });
-  if (S.length) out.push({ k: 'hatch', S, g, A, col, pen: 'fine', ...(m.w ? { w: m.w } : {}) });
+  if (S.length) out.push({ k: 'hatch', S, g, A, col, pen: 'fine', ...(m.w ? { w: m.w, dot: !!m.dots } : {}) });
 }
 const alongOf = p => {
     const e = segs(p, true)
@@ -14787,8 +14789,7 @@ const NAT_ = (() => {
     [a[0] * 0.04 + b[0] * 0.32 + c[0] * 0.64, a[1] * 0.04 + b[1] * 0.32 + c[1] * 0.64],
     c
   ];
-  const HC = '#9a9a9a';
-  /* the marks of one material: [{S lines, w width on paper, col}] */
+  /* the marks of one material: [{S lines, dot: are they dots}] */
   function marks_(kind, R, A, up, W) {
     const m = M[kind],
       mp = m.s / A,
@@ -14816,7 +14817,6 @@ const NAT_ = (() => {
         });
     const S = [];
     if (kind === 'mulch') {
-      const heavy = [];
       if (mp > 0.07) {
         g((x, y, i, j) => {
           const p = chip(m, i, j);
@@ -14836,13 +14836,14 @@ const NAT_ = (() => {
           ].map(([a, d]) => [p.x + a * p.c - d * p.s, p.y + a * p.s + d * p.c]);
           if (!V_.every(ok)) return;
           S.push([...V_, V_[0]]);
-          // the long side away from the sun
-          heavy.push(V_[0][1] + V_[2][1] > V_[3][1] + V_[5][1] === shadeV()[1] > 0 ? V_.slice(0, 3) : V_.slice(3));
+          // now and then a line of grain along the chip
+          if (H(i, j, 66) < 0.4)
+            S.push([
+              [x - p.l * 0.6 * p.c, y - p.l * 0.6 * p.s],
+              [x + p.l * 0.65 * p.c, y + p.l * 0.65 * p.s]
+            ]);
         });
-        return [
-          { S, w: 0.0038, col: '#ababab' },
-          { S: heavy, w: 0.0075, col: '#a5a5a5' }
-        ];
+        return [{ S }];
       }
       const L = Math.max(m.s * 1.5, 0.022 * A);
       g((x, y, i, j) => {
@@ -14850,15 +14851,12 @@ const NAT_ = (() => {
           l = L * (0.35 + 0.35 * H(i, j, 62)),
           c = Math.cos(t) * l,
           s = Math.sin(t) * l;
-        (H(i, j, 65) < 0.4 ? heavy : S).push([
+        S.push([
           [x - c, y - s],
           [x + c, y + s]
         ]);
       });
-      return [
-        { S, w: 0.0045, col: '#a8a8a8' },
-        { S: heavy, w: 0.0085, col: '#a4a4a4' }
-      ];
+      return [{ S }];
     }
     const blade = (x, y, t, e, k) => {
       const c = [x + Math.cos(t) * e, y + Math.sin(t) * e];
@@ -14879,7 +14877,7 @@ const NAT_ = (() => {
             mp > 0.06
           );
       });
-      return [{ S, w: 0.005, col: mp > 0.06 ? HC : '#a6a6a6' }];
+      return [{ S }];
     }
     /* a meadow is drifts: long tapering bands that lean one way and lock together, each one kind of plant, over low grass. Plants stand up on the page however it is turned, and only whole ones are drawn */
     const ct = Math.cos(up),
@@ -14919,8 +14917,7 @@ const NAT_ = (() => {
         }
         return r;
       };
-    const S3 = [],
-      F = [],
+    const F = [],
       K = [],
       near = (x, y) => 1 - ss(0, 1, dE([x, y], R, band) / band),
       big = mp > 0.2,
@@ -14967,9 +14964,8 @@ const NAT_ = (() => {
           at = k => to(x, y, Math.sin(e * k) * r * k, -Math.cos(e * k) * r * k),
           c = at(1),
           d = to(0, 0, 0.0012 * A, 0);
-        S.push(cv_([x, y], at(0.5), sp ? at(0.55) : c));
-        if (sp) S3.push([at(0.55), c]);
-        else
+        S.push(cv_([x, y], at(0.5), c));
+        if (!sp)
           F.push([
             [c[0] - d[0], c[1] - d[1]],
             [c[0] + d[0], c[1] + d[1]]
@@ -14987,8 +14983,7 @@ const NAT_ = (() => {
         K.push([to(x, y, o, 0), to(x, y, o + Math.sin(e) * r, -Math.cos(e) * r)]);
       });
     };
-    const fine = ss(40, 200, A),
-      hg = Math.max(10, 0.058 * A),
+    const hg = Math.max(10, 0.058 * A),
       lg = Math.max(4.5, 0.03 * A);
     const sow = (z, f_, fn) =>
       each({ s: z[0], min: z[1], k: z[2] }, b, A, (x, y, u, i, j) => {
@@ -15011,14 +15006,7 @@ const NAT_ = (() => {
       (q, x, y) => (q.k === 3 ? 0.34 : 0.34 * ss(0.75, 1.1, q.d)) + 0.12 * near(x, y),
       (x, y, i, j) => low(x, y, lg * (0.8 + 0.4 * H(i, j, 62)), i, j)
     );
-    return [
-      { S, w: 0.0036, col: '#a6a6a6' },
-      // heavy at the root, where the plant shades itself
-      { S: S.map(l => l.slice(0, l.length > 4 ? 4 : 2)), w: 0.0058, col: '#a6a6a6' },
-      { S: S3, w: mix(0.0068, 0.0053, fine), col: '#a6a6a6' },
-      { S: F, w: mix(0.0125, 0.0105, fine), col: '#a2a2a2' },
-      { S: K, w: 0.0042, col: '#aeaeae' }
-    ];
+    return [{ S: [...S, ...K] }, { S: F, dot: 1 }];
   }
   /* worked out once for each shape and scale, then kept */
   const KEEP = new Map(),
@@ -15083,18 +15071,20 @@ const NAT_ = (() => {
         id = kind + Math.round(Math.atan2(v[1], v[0]) * 20) + up.toFixed(3) + sum(R) + (room ? sum(W) : '') + '|' + A,
         put = l =>
           l.forEach(q => {
-            if (q.S.length) out.push({ k: 'hatch', S: q.S, g: 0.06 * A, A, col: q.col, pen: 'fine', w: q.w });
+            if (!q.S.length) return;
+            const w = q.dot ? HPEN.dot : HPEN.w;
+            out.push({ k: 'hatch', S: q.S, g: 0.06 * A, A, col: HPEN.col, pen: 'fine', w, dot: q.dot });
           });
       if (STONES[kind] || LEAVES[kind]) {
         const q = keep('g' + id, () => (STONES[kind] ? stones(kind, R, A, W) : leaves(kind, R, W, A, up)));
         // a piece that crosses the line hides what it lies on
         if (q.veil.length) q.veil.forEach(P => out.push({ k: 'poly', R: [P], fill: '#ffffff' }));
-        return put(STONES[kind] ? q.l : q.S.map((S, i) => ({ S, w: LEAF_W[i], col: LEAF_C[i] })));
+        return put([{ S: q.S }, { S: q.dots || [], dot: 1 }]);
       }
       const l = keep('g' + id, () =>
         // only whole marks, none across the edge
         marks_(kind, R, A, up, W).map(q => {
-          const e = q.w * A * 0.6,
+          const e = (q.dot ? HPEN.dot : HPEN.w) * A * 0.6,
             round = [
               [e, 0],
               [-e, 0],
@@ -15252,35 +15242,59 @@ function stones(kind, R, A, W = R) {
         n = NAT_.drift(p, 0.9 * A, m.k);
       return H(i, j, m.k + 17) < Math.max(e, open * (n < 0.5 ? n * 1.2 : 0.6 + (n - 0.5) * 2.8));
     };
-  const S = [],
-    S2 = [],
+  const mid_ = P => [0, 1].map(k => P.reduce((u, p) => u + p[k], 0) / P.length),
+    S = [],
+    // dots
+    D_ = [],
     veil = [],
-    put = P => {
+    put = (P, c, i, j) => {
       S.push([...P, P[0]]);
-      dark(P);
+      shade(P, c, i, j);
       if (W !== R && P.some(q => !NAT_.within(q, R))) veil.push(P);
     },
     dot = (l, p) => l.push([p, [p[0] + 0.0008 * A, p[1]]]);
-  // the side of a stone away from the sun is drawn heavier, so it looks round
+  // now and then a stone is shaded: lines that follow its side away from the sun, one inside the other. Shaded stones gather in patches
   const sun = V.unit(shadeV()),
-    dark = P => {
-      const n = P.length;
-      let l = null;
-      const at_ = i => {
-        const a = P[i % n],
-          e = P[(i + 1) % n];
-        return (e[1] - a[1]) * sun[0] - (e[0] - a[0]) * sun[1] > 0.45 * dist(a, e);
-      };
-      let i0 = 0;
-      while (i0 < n && at_(i0)) i0++;
-      for (let i = i0; i < i0 + n; i++) {
-        if (at_(i)) (l = l || [P[i % n]]).push(P[(i + 1) % n]);
-        else if (l) {
-          if (l.length > 2) S2.push(l);
-          l = null;
-        }
+    step = Math.max(0.0068 * A, Math.min(0.0085 * A, s * 0.17)),
+    most = Math.max(1, Math.min(5, Math.floor((s * 0.42) / step))),
+    part = (l, t) => {
+      const d = l.slice(1).map((q, i) => dist(l[i], q)),
+        all = d.reduce((u, v) => u + v, 0),
+        at_ = x => {
+          for (let i = 0; i < d.length; i++) {
+            if (x <= d[i]) return V.add(l[i], V.sub(l[i + 1], l[i]), x / (d[i] || 1));
+            x -= d[i];
+          }
+          return l[l.length - 1];
+        };
+      let u = 0;
+      return [
+        at_(all * t),
+        ...l.slice(1, -1).filter((q, i) => (u += d[i]) > all * t && u < all * (1 - t)),
+        at_(all * (1 - t))
+      ];
+    },
+    shade = (P, c, i, j) => {
+      const k = H(i, j, m.k + 41);
+      if (k > 0.1 + 1.9 * Math.max(0, NAT_.drift(c, Math.max(0.55 * A, s * 7), m.k + 3) - 0.36)) return;
+      const n = P.length,
+        far = q =>
+          (P[(q + 1) % n][1] - P[q % n][1]) * sun[0] - (P[(q + 1) % n][0] - P[q % n][0]) * sun[1] >
+          0.3 * dist(P[q % n], P[(q + 1) % n]);
+      let a = 0;
+      while (a < n && far(a)) a++;
+      while (a < 2 * n && !far(a)) a++;
+      const l = [P[a % n]];
+      for (; far(a) && l.length <= n; a++) l.push(P[(a + 1) % n]);
+      if (l.length < 2) return;
+      for (let q = 1; q <= Math.max(1, Math.round(most * (0.6 + 0.5 * H(i, j, 43)))); q++) {
+        const o = part(l, 0.04 + 0.07 * q).map(e => {
+          const d = dist(e, c);
+          return d > step * (q + 0.8) ? V.add(e, V.sub(c, e), (step * q) / d) : null;
+        });
+        if (o.some(e => !e)) break;
+        S.push(o);
       }
-      if (l && l.length > 2) S2.push(l);
     };
   for (let j = Math.floor(b[1] / rise) - 1; j * rise < b[3] + s; j++)
     for (let i = Math.floor(b[0] / s) - 1; i * s < b[2] + s; i++) {
@@ -15289,7 +15303,7 @@ function stones(kind, R, A, W = R) {
       const h = H(i, j, m.k + 23);
       if (kind === 'fines') {
         // mostly sand, a grain here and there
-        if (h > 0.35) dot(h > 0.86 ? S2 : S, q.p);
+        if (h > 0.9 - 0.95 * NAT_.drift(q.p, 0.5 * A, 21)) dot(D_, q.p);
         continue;
       }
       let P = room_(i, j);
@@ -15297,7 +15311,7 @@ function stones(kind, R, A, W = R) {
       if (kind === 'gravel') {
         // broken stone: sharp corners, all sizes, chips lying between
         if (h < 0.5) {
-          dot(h < 0.2 ? S2 : S, q.p);
+          if (h < 0.34) dot(D_, q.p);
           continue;
         }
         const n = Math.min(P.length, 3 + Math.floor(H(i, j, 71) * 2.6)),
@@ -15307,48 +15321,28 @@ function stones(kind, R, A, W = R) {
           q.p[0] + (a[0] - q.p[0]) * f,
           q.p[1] + (a[1] - q.p[1]) * f
         ]);
-        put(P);
+        put(P, mid_(P), i, j);
         continue;
       }
-      put(worn(P, kind === 'river' ? 2 : 1));
+      put(worn(P, kind === 'river' ? 2 : 1), q.p, i, j);
     }
-  const l = {
-    fines: [
-      { S, w: 0.005, col: '#adadad' },
-      { S: S2, w: 0.0085, col: '#a9a9a9' }
-    ],
-    gravel: [
-      { S, w: 0.0035, col: '#a9a9a9' },
-      { S: S2, w: 0.0065, col: '#a9a9a9' }
-    ],
-    pea: [
-      { S, w: 0.003, col: '#bcbcbc' },
-      { S: S2, w: 0.005, col: '#b0b0b0' }
-    ],
-    river: [
-      { S, w: 0.0035, col: '#b2b2b2' },
-      { S: S2, w: 0.0075, col: '#ababab' }
-    ]
-  }[kind];
-  return { l, veil };
+  return { S, dots: D_, veil };
 }
 
 // Long grass and ferns, drawn plant by plant from the front to the back
-// A leaf hides what is behind it. Each one is drawn with several weights: heavy at the root and on the side away from the sun, fine at the tip
+// A leaf hides what is behind it. One pen draws them all, and shade is a few more lines
 const LEAVES = {
-    /* h: a blade or a frond, in inches. min: the shortest it is drawn, on paper. most: strokes in one bed */
-    long: { h: 20, min: 0.135, most: 26000 },
-    fern: { h: 15, min: 0.1, most: 42000 }
-  },
-  LEAF_W = [0.0022, 0.0034, 0.005, 0.0075],
-  LEAF_C = ['#bababa', '#b2b2b2', '#aaaaaa', '#a4a4a4'];
-/* R: where plants are rooted. W: how far their leaves may reach. Returns strokes by weight, and the leaves that hang over the edge */
+  /* h: a blade or a frond, in inches. min: the shortest it is drawn, on paper. most: strokes in one bed */
+  long: { h: 20, min: 0.135, most: 26000 },
+  fern: { h: 15, min: 0.1, most: 42000 }
+};
+/* R: where plants are rooted. W: how far their leaves may reach. Returns the strokes, and the leaves that hang over the edge */
 function leaves(kind, R, W, A, up) {
   const { chance: H, drift, within, dE } = NAT_,
     m = LEAVES[kind],
     h = Math.max(m.h, m.min * A),
     b = bbox(R.flat()),
-    S = LEAF_W.map(() => []),
+    S = [],
     veil = [],
     sun = V.unit(shadeV()),
     fern = kind === 'fern',
@@ -15381,12 +15375,12 @@ function leaves(kind, R, W, A, up) {
         return in_;
       }),
     // the parts of a stroke that show
-    show = (l, w) => {
+    show = l => {
       let o = null;
       const end = () => {
         // a scrap too short to read as a leaf is left out
         if (o && o.length > 1 && (o.length === l.length || dist(o[0], o[o.length - 1]) > h * (fern ? 0.05 : 0.16)))
-          S[w].push(o);
+          S.push(o);
         o = null;
       };
       for (let i = 0; i < l.length; i++) {
@@ -15456,16 +15450,12 @@ function leaves(kind, R, W, A, up) {
         tips.push(B[6]);
       }
       if (L.length < 3) continue;
-      L.forEach((B, q) => {
-        const d = q / (L.length - 1),
-          // the blades under the bend are in shade
-          dark = (wind > 0 ? d : 1 - d) > 0.6 ? 1 : 0,
-          // small on paper, every line is a size finer
-          w = q => Math.max(0, q + dark - (h < 0.2 * A ? 1 : 0));
-        show(B.slice(0, 4), w(2));
-        show(B.slice(3, 7), w(1));
-        show(B.slice(6), w(0));
-      });
+      L.forEach(show);
+      // some plants are fuller under the bend: a blade between each two there
+      if (h > 0.2 * A && r(50) < 0.35) {
+        const k = wind > 0 ? L.length - 3 : 0;
+        [k, k + 1].forEach(q => L[q + 1] && show(L[q].map((e, x) => mid(e, L[q + 1][x])).slice(0, 7)));
+      }
       const l0 = L[0],
         l1 = L[L.length - 1];
       cover([l0[0], l0[3], l0[5], ...tips, l1[5], l1[3], l1[0]]);
@@ -15503,10 +15493,14 @@ function leaves(kind, R, W, A, up) {
           pin.push([[B[s], V.add(V.add(B[s], v, g * f * 0.55), u, f * 0.2), e], cross2(sun, u) * g * -1]);
         });
       }
-      show(B.slice(0, Math.ceil(n / 2) + 1), 2);
-      show(B.slice(Math.ceil(n / 2)), 1);
-      // leaflets on the side away from the sun are the heavy ones
-      pin.forEach(([e, d]) => show(e, d > 0.2 ? (l > 0.22 * A ? 2 : 1) : 0));
+      show(B);
+      pin.forEach(([e]) => show(e));
+      // some fronds are shaded: twice the leaflets on the side away from the sun
+      if (l > 0.17 * A && r(q + 70) < 0.35)
+        pin.forEach(([e, d], x) => {
+          const f = pin[x + 2];
+          if (f && d > 0.2) show(e.map((o, y) => mid(o, f[0][y])));
+        });
       const P = [B[0], ...sides[0], B[n + 2], ...sides[1].reverse()];
       cover(P);
       over(P);
@@ -15541,8 +15535,6 @@ const JN = {
     flag: 'Stone size, about',
     boards: 'Board width'
   },
-  JCOL = '#a3a3a3',
-  JOINT_W = [0.0028, 0.0042, 0.006],
   isJ = t => !!t && !!JN[t.fill],
   sizeJ = (v, f) => {
     const l = String(v || '')
@@ -16136,23 +16128,7 @@ function jointPrims(out, R_, t, A, P, o) {
             ? boardsOf(R_, f, l, o && o.jt, an, Math.max(0.9 * real[0], 0.02 * A))
             : unitsOf(R_, f, l, o && o.jt, an, t.fill),
     S = mini ? make() : cached(k, make);
-  // a joint that runs across the sun is in shade and drawn heavier. Boards are not all quite alike
-  if (S && S.length) {
-    const s = V.unit(shadeV()),
-      by = JOINT_W.map(() => []);
-    S.forEach(x => {
-      const a = x[0],
-        e = x[x.length - 1],
-        n = Math.abs(cross2(V.unit(V.sub(e, a)), s)),
-        v =
-          n +
-          (t.fill === 'boards' ? NAT_.chance(Math.round(a[0] + e[0]), Math.round(a[1] + e[1]), 3) * 0.7 - 0.3 : 0);
-      by[v > 0.85 ? 2 : v > 0.5 ? 1 : 0].push(x);
-    });
-    by.forEach(
-      (S, i) => S.length && out.push({ k: 'hatch', S, g: l[0], A, col: JCOL, pen: 'fine', w: JOINT_W[i], cut: 1 })
-    );
-  }
+  if (S && S.length) out.push({ k: 'hatch', S, g: l[0], A, col: HPEN.col, pen: 'fine', w: HPEN.w, cut: 1 });
 }
 // a patch laid on a path runs the way the path does there. A round shape has no edge of its own to follow, so it takes the parcel's
 const jDir = o =>
@@ -22184,9 +22160,9 @@ function svg(l, Tf, z, raw, force, bump = 0) {
   for (let p of l) {
     const col = force || p.col || INK;
     if (p.k === 'hatch') {
-      // the same marks at every zoom, only bigger. Too thin for the screen, a line pales instead of thickening. Up close it thickens slowly, so it stays sharp
+      // the same marks at every zoom, only bigger. Too thin for the screen, a line pales instead of thickening. Up close it stays as thin as any other line
       const near = Math.min(158, p.A * z),
-        w0 = (p.w || PEN.fine[0]) * (raw ? p.A : p.w && !p.cut ? near * Math.sqrt((p.A * z) / near) : near),
+        w0 = (p.w || PEN.fine[0]) * (raw ? p.A : p.dot ? near * Math.sqrt((p.A * z) / near) : near),
         w = raw ? w0 : Math.max(0.45, w0);
       if (!raw && p.g * z < 1) continue;
       h += `<path d="${p.S.map(l => 'M' + l.map(q => Tf(q).map(f).join(' ')).join('L')).join('')}" fill="none" stroke="${p.col}" stroke-width="${r2(w)}"${p.w && !p.cut ? ' stroke-linecap="round" stroke-linejoin="round"' : ''}${w0 < w ? ` stroke-opacity="${r2(w0 / w)}"` : ''}/>`;

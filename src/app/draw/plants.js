@@ -1,19 +1,17 @@
 // Long grass and ferns, drawn plant by plant from the front to the back
-// A leaf hides what is behind it. Each one is drawn with several weights: heavy at the root and on the side away from the sun, fine at the tip
+// A leaf hides what is behind it. One pen draws them all, and shade is a few more lines
 const LEAVES = {
-    /* h: a blade or a frond, in inches. min: the shortest it is drawn, on paper. most: strokes in one bed */
-    long: { h: 20, min: 0.135, most: 26000 },
-    fern: { h: 15, min: 0.1, most: 42000 }
-  },
-  LEAF_W = [0.0022, 0.0034, 0.005, 0.0075],
-  LEAF_C = ['#bababa', '#b2b2b2', '#aaaaaa', '#a4a4a4'];
-/* R: where plants are rooted. W: how far their leaves may reach. Returns strokes by weight, and the leaves that hang over the edge */
+  /* h: a blade or a frond, in inches. min: the shortest it is drawn, on paper. most: strokes in one bed */
+  long: { h: 20, min: 0.135, most: 26000 },
+  fern: { h: 15, min: 0.1, most: 42000 }
+};
+/* R: where plants are rooted. W: how far their leaves may reach. Returns the strokes, and the leaves that hang over the edge */
 function leaves(kind, R, W, A, up) {
   const { chance: H, drift, within, dE } = NAT_,
     m = LEAVES[kind],
     h = Math.max(m.h, m.min * A),
     b = bbox(R.flat()),
-    S = LEAF_W.map(() => []),
+    S = [],
     veil = [],
     sun = V.unit(shadeV()),
     fern = kind === 'fern',
@@ -46,12 +44,12 @@ function leaves(kind, R, W, A, up) {
         return in_;
       }),
     // the parts of a stroke that show
-    show = (l, w) => {
+    show = l => {
       let o = null;
       const end = () => {
         // a scrap too short to read as a leaf is left out
         if (o && o.length > 1 && (o.length === l.length || dist(o[0], o[o.length - 1]) > h * (fern ? 0.05 : 0.16)))
-          S[w].push(o);
+          S.push(o);
         o = null;
       };
       for (let i = 0; i < l.length; i++) {
@@ -121,16 +119,12 @@ function leaves(kind, R, W, A, up) {
         tips.push(B[6]);
       }
       if (L.length < 3) continue;
-      L.forEach((B, q) => {
-        const d = q / (L.length - 1),
-          // the blades under the bend are in shade
-          dark = (wind > 0 ? d : 1 - d) > 0.6 ? 1 : 0,
-          // small on paper, every line is a size finer
-          w = q => Math.max(0, q + dark - (h < 0.2 * A ? 1 : 0));
-        show(B.slice(0, 4), w(2));
-        show(B.slice(3, 7), w(1));
-        show(B.slice(6), w(0));
-      });
+      L.forEach(show);
+      // some plants are fuller under the bend: a blade between each two there
+      if (h > 0.2 * A && r(50) < 0.35) {
+        const k = wind > 0 ? L.length - 3 : 0;
+        [k, k + 1].forEach(q => L[q + 1] && show(L[q].map((e, x) => mid(e, L[q + 1][x])).slice(0, 7)));
+      }
       const l0 = L[0],
         l1 = L[L.length - 1];
       cover([l0[0], l0[3], l0[5], ...tips, l1[5], l1[3], l1[0]]);
@@ -168,10 +162,14 @@ function leaves(kind, R, W, A, up) {
           pin.push([[B[s], V.add(V.add(B[s], v, g * f * 0.55), u, f * 0.2), e], cross2(sun, u) * g * -1]);
         });
       }
-      show(B.slice(0, Math.ceil(n / 2) + 1), 2);
-      show(B.slice(Math.ceil(n / 2)), 1);
-      // leaflets on the side away from the sun are the heavy ones
-      pin.forEach(([e, d]) => show(e, d > 0.2 ? (l > 0.22 * A ? 2 : 1) : 0));
+      show(B);
+      pin.forEach(([e]) => show(e));
+      // some fronds are shaded: twice the leaflets on the side away from the sun
+      if (l > 0.17 * A && r(q + 70) < 0.35)
+        pin.forEach(([e, d], x) => {
+          const f = pin[x + 2];
+          if (f && d > 0.2) show(e.map((o, y) => mid(o, f[0][y])));
+        });
       const P = [B[0], ...sides[0], B[n + 2], ...sides[1].reverse()];
       cover(P);
       over(P);

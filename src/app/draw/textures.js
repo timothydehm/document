@@ -173,8 +173,7 @@ const NAT_ = (() => {
     [a[0] * 0.04 + b[0] * 0.32 + c[0] * 0.64, a[1] * 0.04 + b[1] * 0.32 + c[1] * 0.64],
     c
   ];
-  const HC = '#9a9a9a';
-  /* the marks of one material: [{S lines, w width on paper, col}] */
+  /* the marks of one material: [{S lines, dot: are they dots}] */
   function marks_(kind, R, A, up, W) {
     const m = M[kind],
       mp = m.s / A,
@@ -202,7 +201,6 @@ const NAT_ = (() => {
         });
     const S = [];
     if (kind === 'mulch') {
-      const heavy = [];
       if (mp > 0.07) {
         g((x, y, i, j) => {
           const p = chip(m, i, j);
@@ -222,13 +220,14 @@ const NAT_ = (() => {
           ].map(([a, d]) => [p.x + a * p.c - d * p.s, p.y + a * p.s + d * p.c]);
           if (!V_.every(ok)) return;
           S.push([...V_, V_[0]]);
-          // the long side away from the sun
-          heavy.push(V_[0][1] + V_[2][1] > V_[3][1] + V_[5][1] === shadeV()[1] > 0 ? V_.slice(0, 3) : V_.slice(3));
+          // now and then a line of grain along the chip
+          if (H(i, j, 66) < 0.4)
+            S.push([
+              [x - p.l * 0.6 * p.c, y - p.l * 0.6 * p.s],
+              [x + p.l * 0.65 * p.c, y + p.l * 0.65 * p.s]
+            ]);
         });
-        return [
-          { S, w: 0.0038, col: '#ababab' },
-          { S: heavy, w: 0.0075, col: '#a5a5a5' }
-        ];
+        return [{ S }];
       }
       const L = Math.max(m.s * 1.5, 0.022 * A);
       g((x, y, i, j) => {
@@ -236,15 +235,12 @@ const NAT_ = (() => {
           l = L * (0.35 + 0.35 * H(i, j, 62)),
           c = Math.cos(t) * l,
           s = Math.sin(t) * l;
-        (H(i, j, 65) < 0.4 ? heavy : S).push([
+        S.push([
           [x - c, y - s],
           [x + c, y + s]
         ]);
       });
-      return [
-        { S, w: 0.0045, col: '#a8a8a8' },
-        { S: heavy, w: 0.0085, col: '#a4a4a4' }
-      ];
+      return [{ S }];
     }
     const blade = (x, y, t, e, k) => {
       const c = [x + Math.cos(t) * e, y + Math.sin(t) * e];
@@ -265,7 +261,7 @@ const NAT_ = (() => {
             mp > 0.06
           );
       });
-      return [{ S, w: 0.005, col: mp > 0.06 ? HC : '#a6a6a6' }];
+      return [{ S }];
     }
     /* a meadow is drifts: long tapering bands that lean one way and lock together, each one kind of plant, over low grass. Plants stand up on the page however it is turned, and only whole ones are drawn */
     const ct = Math.cos(up),
@@ -305,8 +301,7 @@ const NAT_ = (() => {
         }
         return r;
       };
-    const S3 = [],
-      F = [],
+    const F = [],
       K = [],
       near = (x, y) => 1 - ss(0, 1, dE([x, y], R, band) / band),
       big = mp > 0.2,
@@ -353,9 +348,8 @@ const NAT_ = (() => {
           at = k => to(x, y, Math.sin(e * k) * r * k, -Math.cos(e * k) * r * k),
           c = at(1),
           d = to(0, 0, 0.0012 * A, 0);
-        S.push(cv_([x, y], at(0.5), sp ? at(0.55) : c));
-        if (sp) S3.push([at(0.55), c]);
-        else
+        S.push(cv_([x, y], at(0.5), c));
+        if (!sp)
           F.push([
             [c[0] - d[0], c[1] - d[1]],
             [c[0] + d[0], c[1] + d[1]]
@@ -373,8 +367,7 @@ const NAT_ = (() => {
         K.push([to(x, y, o, 0), to(x, y, o + Math.sin(e) * r, -Math.cos(e) * r)]);
       });
     };
-    const fine = ss(40, 200, A),
-      hg = Math.max(10, 0.058 * A),
+    const hg = Math.max(10, 0.058 * A),
       lg = Math.max(4.5, 0.03 * A);
     const sow = (z, f_, fn) =>
       each({ s: z[0], min: z[1], k: z[2] }, b, A, (x, y, u, i, j) => {
@@ -397,14 +390,7 @@ const NAT_ = (() => {
       (q, x, y) => (q.k === 3 ? 0.34 : 0.34 * ss(0.75, 1.1, q.d)) + 0.12 * near(x, y),
       (x, y, i, j) => low(x, y, lg * (0.8 + 0.4 * H(i, j, 62)), i, j)
     );
-    return [
-      { S, w: 0.0036, col: '#a6a6a6' },
-      // heavy at the root, where the plant shades itself
-      { S: S.map(l => l.slice(0, l.length > 4 ? 4 : 2)), w: 0.0058, col: '#a6a6a6' },
-      { S: S3, w: mix(0.0068, 0.0053, fine), col: '#a6a6a6' },
-      { S: F, w: mix(0.0125, 0.0105, fine), col: '#a2a2a2' },
-      { S: K, w: 0.0042, col: '#aeaeae' }
-    ];
+    return [{ S: [...S, ...K] }, { S: F, dot: 1 }];
   }
   /* worked out once for each shape and scale, then kept */
   const KEEP = new Map(),
@@ -469,18 +455,20 @@ const NAT_ = (() => {
         id = kind + Math.round(Math.atan2(v[1], v[0]) * 20) + up.toFixed(3) + sum(R) + (room ? sum(W) : '') + '|' + A,
         put = l =>
           l.forEach(q => {
-            if (q.S.length) out.push({ k: 'hatch', S: q.S, g: 0.06 * A, A, col: q.col, pen: 'fine', w: q.w });
+            if (!q.S.length) return;
+            const w = q.dot ? HPEN.dot : HPEN.w;
+            out.push({ k: 'hatch', S: q.S, g: 0.06 * A, A, col: HPEN.col, pen: 'fine', w, dot: q.dot });
           });
       if (STONES[kind] || LEAVES[kind]) {
         const q = keep('g' + id, () => (STONES[kind] ? stones(kind, R, A, W) : leaves(kind, R, W, A, up)));
         // a piece that crosses the line hides what it lies on
         if (q.veil.length) q.veil.forEach(P => out.push({ k: 'poly', R: [P], fill: '#ffffff' }));
-        return put(STONES[kind] ? q.l : q.S.map((S, i) => ({ S, w: LEAF_W[i], col: LEAF_C[i] })));
+        return put([{ S: q.S }, { S: q.dots || [], dot: 1 }]);
       }
       const l = keep('g' + id, () =>
         // only whole marks, none across the edge
         marks_(kind, R, A, up, W).map(q => {
-          const e = q.w * A * 0.6,
+          const e = (q.dot ? HPEN.dot : HPEN.w) * A * 0.6,
             round = [
               [e, 0],
               [-e, 0],
