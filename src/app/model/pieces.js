@@ -6,7 +6,13 @@ const CL = ClipperLib,
     if (CL.Clipper.Area(q) < 0) q.reverse();
     return q;
   },
-  frC = p => p.map(a => [a.X / K, a.Y / K]);
+  frC = p => p.map(a => [a.X / K, a.Y / K]),
+  // a shape with its holes still holes, whichever way they were drawn
+  solidC = R =>
+    CL.Clipper.SimplifyPolygons(
+      R.map(r => r.map(a => ({ X: Math.round(a[0] * K), Y: Math.round(a[1] * K) }))),
+      0
+    );
 function op(kind, a, b) {
   const c = new CL.Clipper(),
     out = [];

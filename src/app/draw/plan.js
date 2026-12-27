@@ -14,9 +14,14 @@ function plan(A, v) {
   }
 }
 // how far the marks of one shape may go: past its line, but not onto a building or a raised deck, and not off the site. Plants hang over paving. Loose stone and mulch stop at it
-const SPILLS = new Set(['gravel', 'fines', 'pea', 'river', 'mulch', 'meadow', 'long', 'fern']),
-  HANGS = new Set(['meadow', 'long', 'fern']),
-  roomOf = (r, solid, A) => {
+const SPILLS = new Set(['gravel', 'fines', 'pea', 'river', 'riprap', 'mulch', 'meadow', 'long', 'fern', 'cover']),
+  HANGS = new Set(['meadow', 'long', 'fern', 'cover']),
+  // an edging, a curb or a wall along the line holds the stone in
+  holds = o =>
+    o.k === 'line' &&
+    ['edging', 'wall'].includes(ty(o.type).look) &&
+    !/pipe|conduit|cable|utility|swale/i.test(ty(o.type).name),
+  roomOf = (r, solid, A, lines) => {
     const b = bbox(r.ps.flatMap(frC)),
       m = Math.max(0.3 * A, 40),
       box_ = toC([
@@ -30,7 +35,24 @@ const SPILLS = new Set(['gravel', 'fines', 'pea', 'river', 'mulch', 'meadow', 'l
         .filter(s => s.o !== r.o && !(hangs && s.low) && meet(boxP(s.ps), boxP([box_]), 0))
         .flatMap(s => s.ps),
       near = op('ctIntersection', [box_], siteP());
-    return (off.length ? op('ctDifference', near, off) : near).map(frC);
+    if (!hangs && r.o.edging) return r.ps.map(frC);
+    // only where it runs along this shape
+    const near_ = Math.max(4, 0.03 * A),
+      along = o =>
+        segs(o.pts, o.closed).some(
+          e => [0.1, 0.3, 0.5, 0.7, 0.9].filter(t => NAT_.dE(at(e, t), rings, near_) < near_).length > 1
+        ),
+      rings = r.ps.map(frC),
+      held = hangs ? [] : lines.filter(along),
+      past = held.length
+        ? op(
+            'ctDifference',
+            held.flatMap(o => solidC(faces2(o, thickOf(ty(o.type), o) + 0.3 * A))),
+            r.ps
+          )
+        : [],
+      no = [...off, ...past];
+    return (no.length ? op('ctDifference', near, no) : near).map(frC);
   };
 function plan_(A, v) {
   const tp = pg(v.set ?? v.id),
@@ -70,6 +92,7 @@ function plan_(A, v) {
       .forEach(o => out.push({ k: 'poly', R: [flat(o.pts, true)], fill: '#ececec' }));
   // loose stone and plants cross their own line a little, over the ground next to them. The line stays on top
   const spilt = [],
+    lines = real(p).filter(o => o.type !== undefined && holds(o) && !hidden(o, v.hide)),
     solid = all.flatMap(r => {
       if (!r.ps.length || !r.o || hid(r)) return [];
       const t = ty(r.type),
@@ -80,7 +103,15 @@ function plan_(A, v) {
     if (!r.ps.length || hid(r) || r.band || D_ || Pl || !v.hatch) return;
     const R_ = r.ps.map(frC),
       t = ty(r.type);
-    paint(out, R_, t, A, r.o && r.pts, r.o, r.o && SPILLS.has(natOf(t)) && { out: spilt, room: roomOf(r, solid, A) });
+    paint(
+      out,
+      R_,
+      t,
+      A,
+      r.o && r.pts,
+      r.o,
+      r.o && SPILLS.has(natOf(t)) && { out: spilt, room: roomOf(r, solid, A, lines) }
+    );
   });
   out.push(...spilt);
   const MS_ = [],

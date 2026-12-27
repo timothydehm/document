@@ -1,8 +1,9 @@
-// Loose stone: gravel, fine gravel, pea gravel and river stone, each with its own look at every scale
+// Loose stone: gravel, fine gravel, pea gravel, river stone and riprap, each with its own look at every scale
 // Every stone is whole. On a plan the ones along the edge lie across the line. Where they may not, each takes the room there is, so the ground is filled right up to the line
 const STONES = {
     /* s: the stone, in inches. min: the smallest it is drawn, on paper. loose: how uneven the rows are. gap: the room between two */
     river: { s: 2.2, min: 0.043, loose: 0.75, gap: 0.05, k: 7 },
+    riprap: { s: 11, min: 0.085, loose: 0.85, gap: 0.03, k: 17 },
     pea: { s: 0.4, min: 0.026, loose: 0.42, gap: 0.07, k: 11 },
     gravel: { s: 1, min: 0.034, loose: 0.8, gap: 0.09, k: 1 },
     fines: { s: 0.2, min: 0.021, loose: 0.85, gap: 0, k: 8 }
@@ -99,10 +100,12 @@ function stones(kind, R, A, W = R) {
   const room_ = (i, j) => {
     const { p, w } = seat(i, j),
       r = s * 0.95;
-    let P = Array.from({ length: 8 }, (_, k) => [
-      p[0] + r * Math.cos(((k + 0.5) * Math.PI) / 4),
-      p[1] + r * Math.sin(((k + 0.5) * Math.PI) / 4)
-    ]);
+    let P = Array.from({ length: 8 }, (_, k) => {
+      // riprap is not round where nothing stops it
+      const a = ((k + 0.5) * Math.PI) / 4,
+        l = r * (kind === 'riprap' ? 0.62 + 0.38 * H(i * 11 + k, j, 91) : 1);
+      return [p[0] + l * Math.cos(a), p[1] + l * Math.sin(a)];
+    });
     for (let y = -2; y < 3; y++)
       for (let x = -2; x < 3; x++) {
         const q = (x || y) && seat(i + x, j + y);
@@ -223,7 +226,8 @@ function stones(kind, R, A, W = R) {
         put(P, mid_(P), i, j);
         continue;
       }
-      put(worn(P, kind === 'river' ? 2 : 1), q.p, i, j);
+      // riprap keeps the corners it broke with
+      put(kind === 'riprap' ? P : worn(P, kind === 'river' ? 2 : 1), q.p, i, j);
     }
   return { S, dots: D_, veil };
 }

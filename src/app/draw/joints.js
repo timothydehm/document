@@ -6,6 +6,7 @@ const JN = {
     herring: '4x8',
     basket: '4x8',
     flag: '24',
+    ashlar: '12',
     boards: '5 1/2'
   },
   // two sizes, and how they are laid
@@ -22,6 +23,7 @@ const JN = {
     herring: 'Paver size',
     basket: 'Paver size',
     flag: 'Stone size, about',
+    ashlar: 'Smallest stone',
     boards: 'Board width'
   },
   isJ = t => !!t && !!JN[t.fill],
@@ -45,7 +47,9 @@ const JN = {
       ? 'joints up to ' + s + ' apart'
       : t.fill === 'flag'
         ? 'irregular stones, about ' + s
-        : s + (LAID[t.fill] || ' boards');
+        : t.fill === 'ashlar'
+          ? 'rectangular stones of mixed sizes, ' + s + ' and up'
+          : s + (LAID[t.fill] || ' boards');
   };
 // the part of a straight cut that lands on the material
 function clipSeg(p, q, R_) {
@@ -517,6 +521,35 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
     b = l[1] || (laid === 'boards' ? 0 : a),
     bb = bbox(Q.flat()),
     put = (p, q) => clipSeg(p, q, Q).forEach(s => out.push(s.map(bk)));
+  if (laid === 'ashlar') {
+    // stones of mixed sizes, fitted row by row from one corner
+    const [i0, j0, i1, j1] = bb.map((v, i) => (i < 2 ? Math.floor(v / a) : Math.ceil(v / a))),
+      n = i1 - i0;
+    if (n * (j1 - j0) > 14000) return null;
+    const full = new Set(),
+      at_ = (i, j) => (j - j0) * n + i - i0,
+      SIZES = [
+        [2, 2],
+        [3, 2],
+        [2, 1],
+        [1, 2],
+        [2, 3],
+        [1, 1]
+      ];
+    for (let j = j0; j < j1; j++)
+      for (let i = i0; i < i1; i++) {
+        if (full.has(at_(i, j))) continue;
+        let room = 1;
+        while (room < 3 && i + room < i1 && !full.has(at_(i + room, j))) room++;
+        const h = Math.floor(NAT_.chance(i, j, 77) * 5),
+          [w, d] = [...SIZES.slice(h, 5), ...SIZES.slice(0, h), SIZES[5]].find(([w]) => w <= room);
+        for (let y = 0; y < d; y++) for (let x = 0; x < w; x++) full.add(at_(i + x, j + y));
+        // its top and its left. The stones after it draw the rest
+        put([i * a, j * a], [(i + w) * a, j * a]);
+        put([i * a, j * a], [i * a, (j + d) * a]);
+      }
+    return out;
+  }
   if (laid === 'herring' || laid === 'basket') {
     // a unit is n squares long
     const n = Math.max(2, Math.round(Math.max(a, b) / Math.min(a, b))),
@@ -577,15 +610,22 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
 function jointPrims(out, R_, t, A, P, o) {
   const mini = o && o.mini,
     real = mini
-      ? { joints: [12], pavers: [6, 12], stack: [8, 8], herring: [4, 8], basket: [4, 8], flag: [9], boards: [4] }[
-          t.fill
-        ]
+      ? {
+          joints: [12],
+          pavers: [6, 12],
+          stack: [8, 8],
+          herring: [4, 8],
+          basket: [4, 8],
+          flag: [9],
+          ashlar: [6],
+          boards: [4]
+        }[t.fill]
       : jSize(t, o),
     // too small to read at this scale, a pattern is drawn with bigger pieces. The schedule still gives the real size
     big =
       mini || t.fill === 'joints'
         ? 1
-        : Math.max(1, Math.round(((t.fill === 'flag' ? 0.12 : 0.05) * A) / Math.min(...real))),
+        : Math.max(1, Math.round((({ flag: 0.12, ashlar: 0.085 }[t.fill] || 0.05) * A) / Math.min(...real))),
     l = real.map(n => n * big),
     f = flat(P || R_[0], true).map(xy);
   const an = o && o.pts ? jDir(o) : alongOf(P || R_[0]),

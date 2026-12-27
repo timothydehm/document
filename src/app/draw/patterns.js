@@ -23,8 +23,7 @@ const HPEN = { w: 0.0032, col: '#a0a0a0', dot: 0.0062 },
     tufts: { tuft: 0.17 },
     stone: { pebble: 0.085 },
     earth: { earth: 0.17 },
-    concrete: { fleck: 0.085 },
-    ripple: { wave: 0.13 }
+    concrete: { fleck: 0.085 }
   },
   // on a plan the tone does the work, so the marks over it are few and pale
   QUIET = {
@@ -78,11 +77,15 @@ const NATF = {
     fines: 'fines',
     pea: 'pea',
     river: 'river',
+    riprap: 'riprap',
+    rock: 'rock',
+    ripple: 'water',
     chips: 'mulch',
     grass: 'lawn',
     drifts: 'meadow',
     long: 'long',
-    fern: 'fern'
+    fern: 'fern',
+    cover: 'cover'
   },
   natOf = t =>
     NATF[t.fill] || (t.plan === 'detail' && { dgravel: 'gravel', dstone: 'gravel', dmulch: 'mulch' }[t.id]) || '';
@@ -177,15 +180,8 @@ function hatch(out, R_, fill, A, along = 0, col = HATCH, m = PAT[fill]) {
   if (!m) return;
   const S = [],
     g =
-      Math.min(
-        ...(m.h || []).map(x => x[1]),
-        m.dots || 9,
-        m.tuft || 9,
-        m.pebble || 9,
-        m.earth || 9,
-        m.fleck || 9,
-        m.wave || 9
-      ) * A,
+      Math.min(...(m.h || []).map(x => x[1]), m.dots || 9, m.tuft || 9, m.pebble || 9, m.earth || 9, m.fleck || 9) *
+      A,
     rnd = n => (((Math.sin(n) * 43758.5) % 1) + 1) % 1;
   (m.h || []).forEach(([d, q]) =>
     scanR(R_, d === 'a' ? along + 90 : d, q * A, (a, b, y, back) => S.push([back([a, y]), back([b, y])]))
@@ -242,20 +238,6 @@ function hatch(out, R_, fill, A, along = 0, col = HATCH, m = PAT[fill]) {
         if (![0, 1, 2, 3].every(q => inR(V.add(c, V.rot([2 * r, 0], (q * Math.PI) / 2)), R_))) continue;
         if (n(3) > 0.2) S.push([c, [c[0] + 0.001 * A, c[1]]]);
         else S.push([0, 1, 2, 0].map(q => V.add(c, V.rot([r * (1 + n(q + 4)), 0], n(8) * 6 + q * 2.1))));
-      }
-    });
-  if (m.wave)
-    scanR(R_, 0, g * 0.6, (a, b, y, _, k) => {
-      const l = g * 0.42;
-      for (let x = Math.floor(a / g / 2.4) * g * 2.4; x < b; x += g * 2.4) {
-        const n = q => rnd(x * 2.3 + k * 57.7 + q * 5.3),
-          x0 = x + n(1) * g,
-          c = 2 + Math.floor(n(2) * 3),
-          p = Array.from({ length: c * 8 + 1 }, (_, i) => [
-            x0 + (i * l) / 8,
-            y + Math.sin((i * Math.PI) / 4) * 0.007 * A
-          ]);
-        if (n(3) > 0.12 && p.every(q => inR(q, R_))) S.push(p);
       }
     });
   if (m.earth)

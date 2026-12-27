@@ -58,15 +58,8 @@ function symbol(out, c, t, w, A, col, mini, rot = 0) {
           q = r * f(i, a);
         return [c[0] + q * Math.cos(a), c[1] + q * Math.sin(a)];
       }),
-    loop = p =>
-      out.push(
-        path(
-          p.map(q => V.add(c, V.rot(V.sub(q, c), (rot * Math.PI) / 180))),
-          pen,
-          A,
-          { closed: true, col }
-        )
-      );
+    turned = p => p.map(q => V.add(c, V.rot(V.sub(q, c), (rot * Math.PI) / 180))),
+    loop = p => out.push(path(turned(p), pen, A, { closed: true, col }));
   if (t.look === 'bench') {
     loop([
       [c[0] - r, c[1] - 9],
@@ -83,7 +76,13 @@ function symbol(out, c, t, w, A, col, mini, rot = 0) {
     );
     return;
   }
-  if (t.look === 'boulder') return loop(ring(7, i => [1, 0.8, 0.95, 0.75, 1, 0.85, 0.9][i]));
+  if (t.look === 'boulder') {
+    const P = turned(ring(7, i => [1, 0.8, 0.95, 0.75, 1, 0.85, 0.9][i])),
+      S = boulderMarks(P, c, A);
+    out.push({ k: 'poly', R: [P], fill: '#ffffff' });
+    if (S.length) out.push({ k: 'hatch', S, g: 0.06 * A, A, col: HPEN.col, pen: 'fine', w: HPEN.w });
+    return out.push(path(P, pen, A, { closed: true, col }));
+  }
   if (t.look === 'light') {
     out.push(
       circ(c, r, pen, A, { col }),

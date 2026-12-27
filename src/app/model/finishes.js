@@ -66,7 +66,7 @@ const OTHER = 'Other materials',
     ['Concrete', /concrete|\bcurb|\bslab|^(garden|low) wall$/i],
     ['Soil and mulch', /mulch|wood ?chip|compost|\bsoil|topsoil|\bsand\b/i],
     ['Brick', /brick|paver/i],
-    ['Stone', /stone|limestone|granite|slate|boulder|gravel/i],
+    ['Stone', /stone|limestone|granite|slate|boulder|gravel|rip ?-?rap/i],
     ['Wood', /wood|timber|cedar|lumber|\bdeck|^(bench|fence)$/i],
     ['Metal', /steel|chain.?link|metal|alumin|\biron|^bollard$/i]
   ],

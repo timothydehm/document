@@ -3,7 +3,8 @@
 const LEAVES = {
   /* h: a blade or a frond, in inches. min: the shortest it is drawn, on paper. most: strokes in one bed */
   long: { h: 20, min: 0.135, most: 26000 },
-  fern: { h: 15, min: 0.1, most: 42000 }
+  fern: { h: 15, min: 0.1, most: 42000 },
+  cover: { h: 4, min: 0.05, most: 5000 }
 };
 /* R: where plants are rooted. W: how far their leaves may reach. Returns the strokes, and the leaves that hang over the edge */
 function leaves(kind, R, W, A, up) {
@@ -19,6 +20,7 @@ function leaves(kind, R, W, A, up) {
     dy = h * (fern ? 1.12 : 0.52),
     area = Math.abs(R.reduce((t, r) => t + r.reduce((u, p, i) => u + cross2(p, r[(i + 1) % r.length]) / 2, 0), 0));
   if (!(area > 0)) return { S, veil };
+  if (kind === 'cover') return { S: sprigs(R, W, h, area, m.most, h > 0.07 * A), veil };
   // what is already in front
   const G = new Map(),
     c = h / 2,
@@ -176,4 +178,38 @@ function leaves(kind, R, W, A, up) {
     }
   }
   return { S, veil };
+}
+// groundcover: sprigs of a few small leaves, close together at the edges and in drifts, open between them
+function sprigs(R, W, h, area, most, vein) {
+  const { chance: H, drift, within, dE } = NAT_,
+    b = bbox(R.flat()),
+    S = [],
+    s = h * 1.05,
+    band = h * 4,
+    open = Math.min(1, most / (area / (s * s * 0.87)));
+  for (let j = Math.floor(b[1] / s / 0.87) - 1; j * s * 0.87 < b[3] + s; j++)
+    for (let i = Math.floor(b[0] / s) - 1; i * s < b[2] + s; i++) {
+      const p = [
+        (i + 0.5 + (j & 1 ? 0.5 : 0) + (H(i, j, 1) - 0.5) * 0.34) * s,
+        (j + 0.5 + (H(i, j, 2) - 0.5) * 0.34) * s * 0.87
+      ];
+      if (!within(p, R)) continue;
+      const n = drift(p, h * 9, 13),
+        edge = 1 - Math.min(1, dE(p, R, band) / band);
+      if (H(i, j, 3) > Math.max((0.62 + (n - 0.4) * 3) * open, 0.75 * edge * Math.min(1, open * 3))) continue;
+      const a0 = H(i, j, 4) * 6.283,
+        m = 3 + Math.floor(H(i, j, 8) * 3);
+      for (let q = 0; q < m; q++) {
+        const l = h * (0.34 + 0.24 * H(i * 5 + q, j, 5)),
+          a = a0 + ((q + (H(i * 5 + q, j, 6) - 0.5) * 0.6) * 6.283) / m,
+          w = m > 4 ? 0.22 : 0.3,
+          at_ = (x, y) => V.add(p, V.rot([x * l, y * l], a)),
+          L = [at_(0.16, 0), at_(0.42, w), at_(0.76, w * 0.9), at_(1.08, 0), at_(0.76, -w * 0.9), at_(0.42, -w)];
+        if (!L.every(e => within(e, W))) continue;
+        S.push([...L, L[0]]);
+        // where the page has room, some patches have the vein of each leaf
+        if (vein && n > 0.5 && H(i, j, 7) < 0.6) S.push([L[0], at_(0.78, 0)]);
+      }
+    }
+  return S;
 }

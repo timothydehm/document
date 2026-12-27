@@ -18,6 +18,7 @@
   "draw/textures",
   "draw/stones",
   "draw/plants",
+  "draw/rock",
   "draw/joints",
   "draw/objects",
   "draw/dimensions",

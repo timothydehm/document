@@ -450,7 +450,7 @@ const NAT_ = (() => {
     // room: how far marks may go past the line. Without it nothing crosses
     grain(out, R, kind, A, room) {
       const W = room || R,
-        up = kind === 'meadow' || LEAVES[kind] ? UPR : 0,
+        up = kind === 'meadow' || SOLID[kind] || LEAVES[kind] ? UPR : 0,
         v = shadeV(),
         id = kind + Math.round(Math.atan2(v[1], v[0]) * 20) + up.toFixed(3) + sum(R) + (room ? sum(W) : '') + '|' + A,
         put = l =>
@@ -464,6 +464,10 @@ const NAT_ = (() => {
         // a piece that crosses the line hides what it lies on
         if (q.veil.length) q.veil.forEach(P => out.push({ k: 'poly', R: [P], fill: '#ffffff' }));
         return put([{ S: q.S }, { S: q.dots || [], dot: 1 }]);
+      }
+      if (SOLID[kind]) {
+        const q = keep('g' + id, () => SOLID[kind](R, A, up));
+        return put([{ S: q.S }, { S: q.dots, dot: 1 }]);
       }
       const l = keep('g' + id, () =>
         // only whole marks, none across the edge

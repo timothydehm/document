@@ -9781,17 +9781,21 @@ const FILLS = {
     herring: 'Pavers, herringbone',
     basket: 'Pavers, basketweave',
     flag: 'Flagstone',
+    ashlar: 'Cut stone, mixed sizes',
+    rock: 'Natural stone',
     boards: 'Boards',
     concrete: 'Concrete',
     gravel: 'Gravel',
     fines: 'Fine gravel',
     pea: 'Pea gravel',
     river: 'River stone',
+    riprap: 'Riprap',
     chips: 'Mulch',
     grass: 'Grass',
     drifts: 'Meadow',
     long: 'Long grass',
     fern: 'Ferns',
+    cover: 'Groundcover',
     ripple: 'Water',
     stipple: 'Dots',
     tufts: 'Tufts',
@@ -9805,16 +9809,18 @@ const FILLS = {
   },
   // how the list of patterns is split up
   FILLG = {
-    Built: ['joints', 'pavers', 'stack', 'herring', 'basket', 'flag', 'boards', 'concrete'],
+    Built: ['joints', 'pavers', 'stack', 'herring', 'basket', 'flag', 'ashlar', 'rock', 'boards', 'concrete'],
     'Natural texture': [
       'gravel',
       'fines',
       'pea',
       'river',
+      'riprap',
       'chips',
       'grass',
       'long',
       'fern',
+      'cover',
       'drifts',
       'ripple',
       'earth'
@@ -11203,6 +11209,8 @@ function makeT(name, want) {
   if (m && !PLANTS.includes(t.look) && like !== 'building') builtOf(t, m[2]);
   if (t.kind === 'area' && t.fill === 'none' && looseOf(name)) t.fill = looseOf(name);
   if (t.look === 'mulch' && plantedOf(name)) t.fill = plantedOf(name);
+  if (t.kind === 'area' && t.fill === 'none') t.fill = solidOf(name) || (WATER.test(name) ? 'ripple' : 'none');
+  if (t.look === 'wall' && solidOf(name)) t.fill = solidOf(name);
   return t;
 }
 const LOOKF = [
@@ -11210,7 +11218,7 @@ const LOOKF = [
     [/concrete/i, 'joints'],
     [/asphalt|rubber/i, 'gray'],
     [/gravel|limestone|crushed|decomposed|dust|\bsand/i, 'gravel'],
-    [/granite|bluestone|flagstone|slate/i, 'none'],
+    [/granite|bluestone|sandstone|flagstone|slate/i, 'rock'],
     [/mulch|chip|compost|soil/i, 'mulch'],
     [/wood|deck|timber|cedar|board/i, 'boards'],
     [/stone/i, 'pavers']
@@ -11218,15 +11226,27 @@ const LOOKF = [
   // a bed is drawn as the plants its name says
   PLANTED = [
     [/\bferns?\b/i, 'fern'],
-    [/grass(es)?\b|\bsedges?\b|bluestem|dropseed/i, 'long']
+    [/grass(es)?\b|\bsedges?\b|bluestem|dropseed/i, 'long'],
+    [/ground ?cover|\bivy\b|pachysandra|\bvinca\b|\bsedums?\b|\bthyme\b|wild ginger/i, 'cover']
   ],
   plantedOf = n => (PLANTED.find(([r]) => r.test(n)) || ['', ''])[1],
   // loose stone is drawn as the kind its name says
   LOOSE = [
+    [/\brip ?-?rap\b/i, 'riprap'],
     [/\bpea\b/i, 'pea'],
     [/\briver ?(rock|stone|jack)|\bcobbles?\b|\bpebbles?\b/i, 'river'],
     [/\bfines?\b|decomposed|dust|screenings|\bsand\b/i, 'fines']
   ],
+  WATER = /\b(pond|pool|stream|creek|lake|rill|water|water feature)$/i,
+  // stone in one piece, or cut and laid. Neither ever crosses its line
+  solidOf = w => {
+    if (/crushed|decomposed|gravel|dust|screenings|paver|concrete|rip ?-?rap|river|\bpea\b/i.test(w)) return '';
+    if (/flagstone/i.test(w)) return 'flag';
+    if (/\b(boulders?|ledge|outcrop|bedrock)\b/i.test(w)) return 'rock';
+    const own = /granite|bluestone|sandstone|slate|natural stone/i.test(w);
+    if (!own && !(/stone/i.test(w) && /slab|wall|\bsteps?\b|tread|block|curb|coping/i.test(w))) return '';
+    return own && /pav(ed|ing)|patio|walk|terrace|path|plaza|tile|floor|court/i.test(w) ? 'ashlar' : 'rock';
+  },
   // set stone is not loose stone
   looseOf = w => {
     const f = !/paver|paving|tile|slab|wall|step|tread|block|curb/i.test(w) && LOOSE.find(([r]) => r.test(w));
@@ -11288,14 +11308,19 @@ function builtOf(t, v) {
     }
     t.layers = '';
     t.made = cap1(v);
+    if (t.kind === 'line' && t.look === 'wall')
+      t.fill = solidOf(t.name + ' ' + v) || (t.fill === 'rock' ? 'gray' : t.fill);
   }
   if (t.kind === 'area' && !['lawn', 'meadow', 'building', 'footprint'].includes(t.look)) {
     const words = t.name + ' ' + v,
       q = LOOKF.find(([r]) => r.test(v)),
       stone = q && (q[1] === 'gravel' || /^stones?$/i.test(v)),
-      set = stone && q[1] === 'gravel' && /slab|wall|step|tread|block|curb/i.test(t.name),
-      f = set ? ['', 'none'] : stone && looseOf(words) ? ['', looseOf(words)] : q;
-    if (f && f[1] !== t.fill && !(t.look === 'mulch' && ['fern', 'long'].includes(t.fill))) {
+      solid = /stone|granite|slate/i.test(v) && solidOf(words),
+      loose =
+        (stone || (q && q[1] === 'rock')) &&
+        (looseOf(words) || (/gravel|crushed|decomposed/i.test(words) && 'gravel')),
+      f = solid || loose ? ['', solid || loose] : q;
+    if (f && f[1] !== t.fill && !(t.look === 'mulch' && PLANTED.some(([, f]) => f === t.fill))) {
       t.fill = f[1];
       delete t.piece;
     }
@@ -11406,7 +11431,13 @@ const CL = ClipperLib,
     if (CL.Clipper.Area(q) < 0) q.reverse();
     return q;
   },
-  frC = p => p.map(a => [a.X / K, a.Y / K]);
+  frC = p => p.map(a => [a.X / K, a.Y / K]),
+  // a shape with its holes still holes, whichever way they were drawn
+  solidC = R =>
+    CL.Clipper.SimplifyPolygons(
+      R.map(r => r.map(a => ({ X: Math.round(a[0] * K), Y: Math.round(a[1] * K) }))),
+      0
+    );
 function op(kind, a, b) {
   const c = new CL.Clipper(),
     out = [];
@@ -11680,7 +11711,7 @@ const OTHER = 'Other materials',
     ['Concrete', /concrete|\bcurb|\bslab|^(garden|low) wall$/i],
     ['Soil and mulch', /mulch|wood ?chip|compost|\bsoil|topsoil|\bsand\b/i],
     ['Brick', /brick|paver/i],
-    ['Stone', /stone|limestone|granite|slate|boulder|gravel/i],
+    ['Stone', /stone|limestone|granite|slate|boulder|gravel|rip ?-?rap/i],
     ['Wood', /wood|timber|cedar|lumber|\bdeck|^(bench|fence)$/i],
     ['Metal', /steel|chain.?link|metal|alumin|\biron|^bollard$/i]
   ],
@@ -14329,8 +14360,7 @@ const HPEN = { w: 0.0032, col: '#a0a0a0', dot: 0.0062 },
     tufts: { tuft: 0.17 },
     stone: { pebble: 0.085 },
     earth: { earth: 0.17 },
-    concrete: { fleck: 0.085 },
-    ripple: { wave: 0.13 }
+    concrete: { fleck: 0.085 }
   },
   // on a plan the tone does the work, so the marks over it are few and pale
   QUIET = {
@@ -14384,11 +14414,15 @@ const NATF = {
     fines: 'fines',
     pea: 'pea',
     river: 'river',
+    riprap: 'riprap',
+    rock: 'rock',
+    ripple: 'water',
     chips: 'mulch',
     grass: 'lawn',
     drifts: 'meadow',
     long: 'long',
-    fern: 'fern'
+    fern: 'fern',
+    cover: 'cover'
   },
   natOf = t =>
     NATF[t.fill] || (t.plan === 'detail' && { dgravel: 'gravel', dstone: 'gravel', dmulch: 'mulch' }[t.id]) || '';
@@ -14483,15 +14517,8 @@ function hatch(out, R_, fill, A, along = 0, col = HATCH, m = PAT[fill]) {
   if (!m) return;
   const S = [],
     g =
-      Math.min(
-        ...(m.h || []).map(x => x[1]),
-        m.dots || 9,
-        m.tuft || 9,
-        m.pebble || 9,
-        m.earth || 9,
-        m.fleck || 9,
-        m.wave || 9
-      ) * A,
+      Math.min(...(m.h || []).map(x => x[1]), m.dots || 9, m.tuft || 9, m.pebble || 9, m.earth || 9, m.fleck || 9) *
+      A,
     rnd = n => (((Math.sin(n) * 43758.5) % 1) + 1) % 1;
   (m.h || []).forEach(([d, q]) =>
     scanR(R_, d === 'a' ? along + 90 : d, q * A, (a, b, y, back) => S.push([back([a, y]), back([b, y])]))
@@ -14548,20 +14575,6 @@ function hatch(out, R_, fill, A, along = 0, col = HATCH, m = PAT[fill]) {
         if (![0, 1, 2, 3].every(q => inR(V.add(c, V.rot([2 * r, 0], (q * Math.PI) / 2)), R_))) continue;
         if (n(3) > 0.2) S.push([c, [c[0] + 0.001 * A, c[1]]]);
         else S.push([0, 1, 2, 0].map(q => V.add(c, V.rot([r * (1 + n(q + 4)), 0], n(8) * 6 + q * 2.1))));
-      }
-    });
-  if (m.wave)
-    scanR(R_, 0, g * 0.6, (a, b, y, _, k) => {
-      const l = g * 0.42;
-      for (let x = Math.floor(a / g / 2.4) * g * 2.4; x < b; x += g * 2.4) {
-        const n = q => rnd(x * 2.3 + k * 57.7 + q * 5.3),
-          x0 = x + n(1) * g,
-          c = 2 + Math.floor(n(2) * 3),
-          p = Array.from({ length: c * 8 + 1 }, (_, i) => [
-            x0 + (i * l) / 8,
-            y + Math.sin((i * Math.PI) / 4) * 0.007 * A
-          ]);
-        if (n(3) > 0.12 && p.every(q => inR(q, R_))) S.push(p);
       }
     });
   if (m.earth)
@@ -15066,7 +15079,7 @@ const NAT_ = (() => {
     // room: how far marks may go past the line. Without it nothing crosses
     grain(out, R, kind, A, room) {
       const W = room || R,
-        up = kind === 'meadow' || LEAVES[kind] ? UPR : 0,
+        up = kind === 'meadow' || SOLID[kind] || LEAVES[kind] ? UPR : 0,
         v = shadeV(),
         id = kind + Math.round(Math.atan2(v[1], v[0]) * 20) + up.toFixed(3) + sum(R) + (room ? sum(W) : '') + '|' + A,
         put = l =>
@@ -15080,6 +15093,10 @@ const NAT_ = (() => {
         // a piece that crosses the line hides what it lies on
         if (q.veil.length) q.veil.forEach(P => out.push({ k: 'poly', R: [P], fill: '#ffffff' }));
         return put([{ S: q.S }, { S: q.dots || [], dot: 1 }]);
+      }
+      if (SOLID[kind]) {
+        const q = keep('g' + id, () => SOLID[kind](R, A, up));
+        return put([{ S: q.S }, { S: q.dots, dot: 1 }]);
       }
       const l = keep('g' + id, () =>
         // only whole marks, none across the edge
@@ -15099,11 +15116,12 @@ const NAT_ = (() => {
   };
 })();
 
-// Loose stone: gravel, fine gravel, pea gravel and river stone, each with its own look at every scale
+// Loose stone: gravel, fine gravel, pea gravel, river stone and riprap, each with its own look at every scale
 // Every stone is whole. On a plan the ones along the edge lie across the line. Where they may not, each takes the room there is, so the ground is filled right up to the line
 const STONES = {
     /* s: the stone, in inches. min: the smallest it is drawn, on paper. loose: how uneven the rows are. gap: the room between two */
     river: { s: 2.2, min: 0.043, loose: 0.75, gap: 0.05, k: 7 },
+    riprap: { s: 11, min: 0.085, loose: 0.85, gap: 0.03, k: 17 },
     pea: { s: 0.4, min: 0.026, loose: 0.42, gap: 0.07, k: 11 },
     gravel: { s: 1, min: 0.034, loose: 0.8, gap: 0.09, k: 1 },
     fines: { s: 0.2, min: 0.021, loose: 0.85, gap: 0, k: 8 }
@@ -15200,10 +15218,12 @@ function stones(kind, R, A, W = R) {
   const room_ = (i, j) => {
     const { p, w } = seat(i, j),
       r = s * 0.95;
-    let P = Array.from({ length: 8 }, (_, k) => [
-      p[0] + r * Math.cos(((k + 0.5) * Math.PI) / 4),
-      p[1] + r * Math.sin(((k + 0.5) * Math.PI) / 4)
-    ]);
+    let P = Array.from({ length: 8 }, (_, k) => {
+      // riprap is not round where nothing stops it
+      const a = ((k + 0.5) * Math.PI) / 4,
+        l = r * (kind === 'riprap' ? 0.62 + 0.38 * H(i * 11 + k, j, 91) : 1);
+      return [p[0] + l * Math.cos(a), p[1] + l * Math.sin(a)];
+    });
     for (let y = -2; y < 3; y++)
       for (let x = -2; x < 3; x++) {
         const q = (x || y) && seat(i + x, j + y);
@@ -15324,7 +15344,8 @@ function stones(kind, R, A, W = R) {
         put(P, mid_(P), i, j);
         continue;
       }
-      put(worn(P, kind === 'river' ? 2 : 1), q.p, i, j);
+      // riprap keeps the corners it broke with
+      put(kind === 'riprap' ? P : worn(P, kind === 'river' ? 2 : 1), q.p, i, j);
     }
   return { S, dots: D_, veil };
 }
@@ -15334,7 +15355,8 @@ function stones(kind, R, A, W = R) {
 const LEAVES = {
   /* h: a blade or a frond, in inches. min: the shortest it is drawn, on paper. most: strokes in one bed */
   long: { h: 20, min: 0.135, most: 26000 },
-  fern: { h: 15, min: 0.1, most: 42000 }
+  fern: { h: 15, min: 0.1, most: 42000 },
+  cover: { h: 4, min: 0.05, most: 5000 }
 };
 /* R: where plants are rooted. W: how far their leaves may reach. Returns the strokes, and the leaves that hang over the edge */
 function leaves(kind, R, W, A, up) {
@@ -15350,6 +15372,7 @@ function leaves(kind, R, W, A, up) {
     dy = h * (fern ? 1.12 : 0.52),
     area = Math.abs(R.reduce((t, r) => t + r.reduce((u, p, i) => u + cross2(p, r[(i + 1) % r.length]) / 2, 0), 0));
   if (!(area > 0)) return { S, veil };
+  if (kind === 'cover') return { S: sprigs(R, W, h, area, m.most, h > 0.07 * A), veil };
   // what is already in front
   const G = new Map(),
     c = h / 2,
@@ -15508,6 +15531,227 @@ function leaves(kind, R, W, A, up) {
   }
   return { S, veil };
 }
+// groundcover: sprigs of a few small leaves, close together at the edges and in drifts, open between them
+function sprigs(R, W, h, area, most, vein) {
+  const { chance: H, drift, within, dE } = NAT_,
+    b = bbox(R.flat()),
+    S = [],
+    s = h * 1.05,
+    band = h * 4,
+    open = Math.min(1, most / (area / (s * s * 0.87)));
+  for (let j = Math.floor(b[1] / s / 0.87) - 1; j * s * 0.87 < b[3] + s; j++)
+    for (let i = Math.floor(b[0] / s) - 1; i * s < b[2] + s; i++) {
+      const p = [
+        (i + 0.5 + (j & 1 ? 0.5 : 0) + (H(i, j, 1) - 0.5) * 0.34) * s,
+        (j + 0.5 + (H(i, j, 2) - 0.5) * 0.34) * s * 0.87
+      ];
+      if (!within(p, R)) continue;
+      const n = drift(p, h * 9, 13),
+        edge = 1 - Math.min(1, dE(p, R, band) / band);
+      if (H(i, j, 3) > Math.max((0.62 + (n - 0.4) * 3) * open, 0.75 * edge * Math.min(1, open * 3))) continue;
+      const a0 = H(i, j, 4) * 6.283,
+        m = 3 + Math.floor(H(i, j, 8) * 3);
+      for (let q = 0; q < m; q++) {
+        const l = h * (0.34 + 0.24 * H(i * 5 + q, j, 5)),
+          a = a0 + ((q + (H(i * 5 + q, j, 6) - 0.5) * 0.6) * 6.283) / m,
+          w = m > 4 ? 0.22 : 0.3,
+          at_ = (x, y) => V.add(p, V.rot([x * l, y * l], a)),
+          L = [at_(0.16, 0), at_(0.42, w), at_(0.76, w * 0.9), at_(1.08, 0), at_(0.76, -w * 0.9), at_(0.42, -w)];
+        if (!L.every(e => within(e, W))) continue;
+        S.push([...L, L[0]]);
+        // where the page has room, some patches have the vein of each leaf
+        if (vein && n > 0.5 && H(i, j, 7) < 0.6) S.push([L[0], at_(0.78, 0)]);
+      }
+    }
+  return S;
+}
+
+// Solid stone and water: one piece from edge to edge, so nothing in them ever crosses their line
+// The lines follow the shape's own sides. Shade is more of them on one side, broken up as they get farther from the edge
+const SOLID = { rock: rockMarks, water: waterMarks };
+// the shape, d inches in from its line
+const inset = (R, d) => grown(solidC(R), -d).map(frC),
+  thickness = R => {
+    const area = Math.abs(
+      R.reduce((t, r) => t + r.reduce((u, p, i) => u + cross2(p, r[(i + 1) % r.length]) / 2, 0), 0)
+    );
+    return (
+      (2 * area) / (R.reduce((t, r) => t + r.reduce((u, p, i) => u + dist(p, r[(i + 1) % r.length]), 0), 0) || 1)
+    );
+  },
+  // the parts of a ring whose sides pass a test on the way they face
+  sidesOf = (r, ok) => {
+    const n = r.length,
+      on = r.map((a, i) => {
+        const b = r[(i + 1) % n],
+          l = dist(a, b) || 1;
+        return ok([(b[1] - a[1]) / l, (a[0] - b[0]) / l]);
+      });
+    if (on.every(Boolean)) return [[...r, r[0]]];
+    const out = [],
+      s = on.findIndex((v, i) => v && !on[(i + n - 1) % n]);
+    let l = null;
+    for (let q = 0; s >= 0 && q < n; q++) {
+      const i = (s + q) % n;
+      if (!on[i]) l = null;
+      else {
+        if (!l) out.push((l = [r[i]]));
+        l.push(r[(i + 1) % n]);
+      }
+    }
+    return out;
+  },
+  lengthOf = l => l.slice(1).reduce((t, p, i) => t + dist(l[i], p), 0),
+  partOf = (l, a, b) => {
+    const o = [];
+    let x = 0;
+    for (let i = 1; i < l.length; i++) {
+      const d = dist(l[i - 1], l[i]),
+        at_ = v => V.add(l[i - 1], V.sub(l[i], l[i - 1]), (v - x) / d);
+      if (d && x + d > a && x < b) {
+        if (!o.length) o.push(at_(Math.max(a, x)));
+        o.push(at_(Math.min(b, x + d)));
+      }
+      x += d;
+    }
+    return o;
+  },
+  // a line lifted off the paper here and there. full: how much of it is drawn
+  broken = (S, l, full, A, k) => {
+    const H = NAT_.chance,
+      L = lengthOf(l),
+      gap = 0.02 * A,
+      id = Math.round(l[0][0]) * 31 + Math.round(l[0][1]);
+    for (let x = 0, i = 0; x < L - 0.02 * A; i++) {
+      const d = (0.09 + 0.34 * H(id, i, k)) * A,
+        e = Math.min(L, x + d);
+      if (H(id, i, k + 1) < full && e - x > 0.02 * A) S.push(partOf(l, x, e));
+      x = e + gap;
+    }
+  };
+function rockMarks(R, A, up) {
+  const { chance: H, drift, within } = NAT_,
+    sun = V.unit(shadeV()),
+    S = [],
+    dots = [],
+    step = 0.0095 * A,
+    thick = thickness(R),
+    away = u => V.dot(u, sun) > 0.3;
+  // the side away from the sun, and a little along the foot of the stone as it lies on the page
+  const foot = [Math.sin(up), Math.cos(up)];
+  [1, 2.1, 3.4, 5, 7, 9.5].forEach((d, q) => {
+    if (d * step > thick * 0.36) return;
+    const shade = (ok, full, k) =>
+      inset(R, d * step).forEach(r =>
+        sidesOf(r, ok).forEach(l => {
+          const L = lengthOf(l),
+            t = Math.min(L * 0.3, (0.012 + 0.02 * q) * A);
+          if (L > 0.05 * A) broken(S, partOf(l, t, L - t), full, A, k + q * 2);
+        })
+      );
+    shade(away, [1, 0.86, 0.66, 0.46, 0.3, 0.2][q], 50);
+    if (q < 3) shade(u => !away(u) && V.dot(u, foot) > 0.5, [0.75, 0.45, 0.2][q], 110);
+  });
+  // the face: a few clefts that run with the stone, and specks in patches
+  const face = inset(R, Math.min(0.035 * A, thick * 0.2)),
+    b = face.length ? bbox(face.flat()) : [0, 0, 0, 0],
+    size = Math.sqrt((b[2] - b[0]) * (b[3] - b[1])),
+    dir = rad(alongOf(R[0])),
+    big = Math.max(1, size / (12 * A)),
+    // a small piece still shows what it is
+    few = Math.max(0, 1 - size / (1.6 * A)),
+    grid = (g, fn) => {
+      for (let j = Math.floor(b[1] / g); j * g < b[3]; j++)
+        for (let i = Math.floor(b[0] / g); i * g < b[2]; i++)
+          fn([(i + 0.15 + 0.7 * H(i, j, 21)) * g, (j + 0.15 + 0.7 * H(i, j, 22)) * g], i, j);
+    };
+  if (!face.length) return { S, dots };
+  grid(0.23 * A * big, (p, i, j) => {
+    if (H(i, j, 23) > 0.18 + 0.75 * few + 1.1 * (drift(p, 0.9 * A * big, 24) - 0.25)) return;
+    const l = [p];
+    // straight runs with a sharp bend between them, the way stone breaks
+    let a = dir + (H(i, j, 25) - 0.5) * 0.9;
+    for (let q = 0, n = 2 + Math.floor(H(i, j, 26) * 2.4); q < n; q++) {
+      const e = l[l.length - 1],
+        d = (0.04 + 0.1 * H(i * 9 + q, j, 28)) * A,
+        z = [e[0] + Math.cos(a) * d, e[1] + Math.sin(a) * d];
+      if (!within(z, face) || !within([(e[0] + z[0]) / 2, (e[1] + z[1]) / 2], face)) break;
+      l.push(z);
+      a = dir + (H(i * 9 + q, j, 27) - 0.5) * 1.3;
+    }
+    if (l.length > 2 && within(p, face)) S.push(l);
+  });
+  grid(0.055 * A * big, (p, i, j) => {
+    if (H(i, j, 31) < 0.2 * few + 1.6 * (drift(p, 0.55 * A * big, 32) - 0.48) && within(p, face))
+      dots.push([p, [p[0] + 0.0008 * A, p[1]]]);
+  });
+  return { S, dots };
+}
+function waterMarks(R, A, up) {
+  const { chance: H, drift, within } = NAT_,
+    sun = V.unit(shadeV()),
+    S = [],
+    step = 0.013 * A,
+    thick = thickness(R);
+  // lines that follow the bank, farther apart as the water gets deeper
+  [1, 2.3, 4, 6.3, 9.4, 13.4].forEach((d, q) => {
+    if (d * step > thick * 0.45) return;
+    inset(R, d * step).forEach(r => broken(S, [...r, r[0]], [1, 0.92, 0.8, 0.66, 0.5, 0.36][q], A, 70 + q * 2));
+    // the bank shades the water on the side toward the sun
+    if (q < 3)
+      inset(R, (d + [0.65, 0.85, 1.1][q]) * step).forEach(r =>
+        sidesOf(r, u => V.dot(u, sun) < -0.3).forEach(l => broken(S, l, [0.95, 0.75, 0.5][q], A, 90 + q * 2))
+      );
+  });
+  // open water: a ripple here and there, level on the page
+  const mid_ = inset(R, 16 * step);
+  if (!mid_.length) return { S, dots: [] };
+  const b = bbox(mid_.flat()),
+    big = Math.max(1, Math.sqrt((b[2] - b[0]) * (b[3] - b[1])) / (11 * A)),
+    g = 0.13 * A * big,
+    c = Math.cos(up),
+    s = Math.sin(up);
+  for (let j = Math.floor(b[1] / g); j * g < b[3]; j++)
+    for (let i = Math.floor(b[0] / g); i * g < b[2]; i++) {
+      const p = [(i + H(i, j, 61)) * g, (j + 0.2 + 0.6 * H(i, j, 62)) * g];
+      if (H(i, j, 63) > 1.7 * (drift(p, 0.9 * A * big, 64) - 0.42)) continue;
+      const n = 2 + Math.floor(H(i, j, 65) * 3),
+        l = Array.from({ length: n * 6 + 1 }, (_, k) => {
+          const x = (k / 6) * 0.05 * A,
+            y = Math.sin((k * Math.PI) / 3) * 0.0055 * A;
+          return [p[0] + x * c + y * s, p[1] - x * s + y * c];
+        });
+      if (l.every(q => within(q, mid_))) S.push(l);
+    }
+  return { S, dots: [] };
+}
+// a boulder from above: its outline, the edges of its top, and shade on the side away from the sun
+function boulderMarks(P, c, A) {
+  const r = Math.max(...P.map(p => dist(p, c))),
+    S = [];
+  if (r < 0.055 * A) return S;
+  const n = P.length,
+    top = P.map((p, i) => V.add(c, V.sub(p, c), 0.42 + 0.2 * NAT_.chance(i, 5, 3))),
+    // the top is cut by a few edges, not one at every corner
+    at_ = [0, 2, 3, 5].filter(i => i < n);
+  S.push(
+    at_.map(i => top[i]),
+    ...at_.map(i => [top[i], P[i]])
+  );
+  S[0].push(S[0][0]);
+  if (r < 0.1 * A) return S;
+  const sun = V.unit(shadeV());
+  [1, 2.1, 3.3].forEach((d, q) => {
+    if (d * 0.0095 * A > r * 0.3) return;
+    inset([P], d * 0.0095 * A).forEach(e =>
+      sidesOf(e, u => V.dot(u, sun) > 0.3).forEach(l => {
+        const L = lengthOf(l);
+        S.push(partOf(l, L * (0.04 + 0.08 * q), L * (0.96 - 0.1 * q)));
+      })
+    );
+  });
+  return S.filter(l => l.length > 1);
+}
 
 // Joints: a pattern is the material's own pieces, at their real size
 const JN = {
@@ -15517,6 +15761,7 @@ const JN = {
     herring: '4x8',
     basket: '4x8',
     flag: '24',
+    ashlar: '12',
     boards: '5 1/2'
   },
   // two sizes, and how they are laid
@@ -15533,6 +15778,7 @@ const JN = {
     herring: 'Paver size',
     basket: 'Paver size',
     flag: 'Stone size, about',
+    ashlar: 'Smallest stone',
     boards: 'Board width'
   },
   isJ = t => !!t && !!JN[t.fill],
@@ -15556,7 +15802,9 @@ const JN = {
       ? 'joints up to ' + s + ' apart'
       : t.fill === 'flag'
         ? 'irregular stones, about ' + s
-        : s + (LAID[t.fill] || ' boards');
+        : t.fill === 'ashlar'
+          ? 'rectangular stones of mixed sizes, ' + s + ' and up'
+          : s + (LAID[t.fill] || ' boards');
   };
 // the part of a straight cut that lands on the material
 function clipSeg(p, q, R_) {
@@ -16028,6 +16276,35 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
     b = l[1] || (laid === 'boards' ? 0 : a),
     bb = bbox(Q.flat()),
     put = (p, q) => clipSeg(p, q, Q).forEach(s => out.push(s.map(bk)));
+  if (laid === 'ashlar') {
+    // stones of mixed sizes, fitted row by row from one corner
+    const [i0, j0, i1, j1] = bb.map((v, i) => (i < 2 ? Math.floor(v / a) : Math.ceil(v / a))),
+      n = i1 - i0;
+    if (n * (j1 - j0) > 14000) return null;
+    const full = new Set(),
+      at_ = (i, j) => (j - j0) * n + i - i0,
+      SIZES = [
+        [2, 2],
+        [3, 2],
+        [2, 1],
+        [1, 2],
+        [2, 3],
+        [1, 1]
+      ];
+    for (let j = j0; j < j1; j++)
+      for (let i = i0; i < i1; i++) {
+        if (full.has(at_(i, j))) continue;
+        let room = 1;
+        while (room < 3 && i + room < i1 && !full.has(at_(i + room, j))) room++;
+        const h = Math.floor(NAT_.chance(i, j, 77) * 5),
+          [w, d] = [...SIZES.slice(h, 5), ...SIZES.slice(0, h), SIZES[5]].find(([w]) => w <= room);
+        for (let y = 0; y < d; y++) for (let x = 0; x < w; x++) full.add(at_(i + x, j + y));
+        // its top and its left. The stones after it draw the rest
+        put([i * a, j * a], [(i + w) * a, j * a]);
+        put([i * a, j * a], [i * a, (j + d) * a]);
+      }
+    return out;
+  }
   if (laid === 'herring' || laid === 'basket') {
     // a unit is n squares long
     const n = Math.max(2, Math.round(Math.max(a, b) / Math.min(a, b))),
@@ -16088,15 +16365,22 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
 function jointPrims(out, R_, t, A, P, o) {
   const mini = o && o.mini,
     real = mini
-      ? { joints: [12], pavers: [6, 12], stack: [8, 8], herring: [4, 8], basket: [4, 8], flag: [9], boards: [4] }[
-          t.fill
-        ]
+      ? {
+          joints: [12],
+          pavers: [6, 12],
+          stack: [8, 8],
+          herring: [4, 8],
+          basket: [4, 8],
+          flag: [9],
+          ashlar: [6],
+          boards: [4]
+        }[t.fill]
       : jSize(t, o),
     // too small to read at this scale, a pattern is drawn with bigger pieces. The schedule still gives the real size
     big =
       mini || t.fill === 'joints'
         ? 1
-        : Math.max(1, Math.round(((t.fill === 'flag' ? 0.12 : 0.05) * A) / Math.min(...real))),
+        : Math.max(1, Math.round((({ flag: 0.12, ashlar: 0.085 }[t.fill] || 0.05) * A) / Math.min(...real))),
     l = real.map(n => n * big),
     f = flat(P || R_[0], true).map(xy);
   const an = o && o.pts ? jDir(o) : alongOf(P || R_[0]),
@@ -16221,15 +16505,8 @@ function symbol(out, c, t, w, A, col, mini, rot = 0) {
           q = r * f(i, a);
         return [c[0] + q * Math.cos(a), c[1] + q * Math.sin(a)];
       }),
-    loop = p =>
-      out.push(
-        path(
-          p.map(q => V.add(c, V.rot(V.sub(q, c), (rot * Math.PI) / 180))),
-          pen,
-          A,
-          { closed: true, col }
-        )
-      );
+    turned = p => p.map(q => V.add(c, V.rot(V.sub(q, c), (rot * Math.PI) / 180))),
+    loop = p => out.push(path(turned(p), pen, A, { closed: true, col }));
   if (t.look === 'bench') {
     loop([
       [c[0] - r, c[1] - 9],
@@ -16246,7 +16523,13 @@ function symbol(out, c, t, w, A, col, mini, rot = 0) {
     );
     return;
   }
-  if (t.look === 'boulder') return loop(ring(7, i => [1, 0.8, 0.95, 0.75, 1, 0.85, 0.9][i]));
+  if (t.look === 'boulder') {
+    const P = turned(ring(7, i => [1, 0.8, 0.95, 0.75, 1, 0.85, 0.9][i])),
+      S = boulderMarks(P, c, A);
+    out.push({ k: 'poly', R: [P], fill: '#ffffff' });
+    if (S.length) out.push({ k: 'hatch', S, g: 0.06 * A, A, col: HPEN.col, pen: 'fine', w: HPEN.w });
+    return out.push(path(P, pen, A, { closed: true, col }));
+  }
   if (t.look === 'light') {
     out.push(
       circ(c, r, pen, A, { col }),
@@ -18280,9 +18563,14 @@ function plan(A, v) {
   }
 }
 // how far the marks of one shape may go: past its line, but not onto a building or a raised deck, and not off the site. Plants hang over paving. Loose stone and mulch stop at it
-const SPILLS = new Set(['gravel', 'fines', 'pea', 'river', 'mulch', 'meadow', 'long', 'fern']),
-  HANGS = new Set(['meadow', 'long', 'fern']),
-  roomOf = (r, solid, A) => {
+const SPILLS = new Set(['gravel', 'fines', 'pea', 'river', 'riprap', 'mulch', 'meadow', 'long', 'fern', 'cover']),
+  HANGS = new Set(['meadow', 'long', 'fern', 'cover']),
+  // an edging, a curb or a wall along the line holds the stone in
+  holds = o =>
+    o.k === 'line' &&
+    ['edging', 'wall'].includes(ty(o.type).look) &&
+    !/pipe|conduit|cable|utility|swale/i.test(ty(o.type).name),
+  roomOf = (r, solid, A, lines) => {
     const b = bbox(r.ps.flatMap(frC)),
       m = Math.max(0.3 * A, 40),
       box_ = toC([
@@ -18296,7 +18584,24 @@ const SPILLS = new Set(['gravel', 'fines', 'pea', 'river', 'mulch', 'meadow', 'l
         .filter(s => s.o !== r.o && !(hangs && s.low) && meet(boxP(s.ps), boxP([box_]), 0))
         .flatMap(s => s.ps),
       near = op('ctIntersection', [box_], siteP());
-    return (off.length ? op('ctDifference', near, off) : near).map(frC);
+    if (!hangs && r.o.edging) return r.ps.map(frC);
+    // only where it runs along this shape
+    const near_ = Math.max(4, 0.03 * A),
+      along = o =>
+        segs(o.pts, o.closed).some(
+          e => [0.1, 0.3, 0.5, 0.7, 0.9].filter(t => NAT_.dE(at(e, t), rings, near_) < near_).length > 1
+        ),
+      rings = r.ps.map(frC),
+      held = hangs ? [] : lines.filter(along),
+      past = held.length
+        ? op(
+            'ctDifference',
+            held.flatMap(o => solidC(faces2(o, thickOf(ty(o.type), o) + 0.3 * A))),
+            r.ps
+          )
+        : [],
+      no = [...off, ...past];
+    return (no.length ? op('ctDifference', near, no) : near).map(frC);
   };
 function plan_(A, v) {
   const tp = pg(v.set ?? v.id),
@@ -18336,6 +18641,7 @@ function plan_(A, v) {
       .forEach(o => out.push({ k: 'poly', R: [flat(o.pts, true)], fill: '#ececec' }));
   // loose stone and plants cross their own line a little, over the ground next to them. The line stays on top
   const spilt = [],
+    lines = real(p).filter(o => o.type !== undefined && holds(o) && !hidden(o, v.hide)),
     solid = all.flatMap(r => {
       if (!r.ps.length || !r.o || hid(r)) return [];
       const t = ty(r.type),
@@ -18346,7 +18652,15 @@ function plan_(A, v) {
     if (!r.ps.length || hid(r) || r.band || D_ || Pl || !v.hatch) return;
     const R_ = r.ps.map(frC),
       t = ty(r.type);
-    paint(out, R_, t, A, r.o && r.pts, r.o, r.o && SPILLS.has(natOf(t)) && { out: spilt, room: roomOf(r, solid, A) });
+    paint(
+      out,
+      R_,
+      t,
+      A,
+      r.o && r.pts,
+      r.o,
+      r.o && SPILLS.has(natOf(t)) && { out: spilt, room: roomOf(r, solid, A, lines) }
+    );
   });
   out.push(...spilt);
   const MS_ = [],
@@ -35342,6 +35656,7 @@ function files() {
         issues: D.issues,
         blocks: lean(D).blocks,
         ...(D.sun ? { sun: D.sun } : {}),
+        ...(D.nat ? { patterns: D.nat } : {}),
         ...(D.iv ? { contours_every_ft: D.iv } : {}),
         ...(D.grid ? { grid: 1 } : {})
       },
@@ -35564,6 +35879,7 @@ function load(f) {
     blocks: J.blocks || {},
     ...(Array.isArray(J.issues) ? { issues: J.issues } : {}),
     ...(J.notes && !Array.isArray(J.notes) ? { kn: J.notes } : {}),
+    ...(+J.patterns ? { nat: +J.patterns } : {}),
     ...(J.sun && SEASONS[J.sun.season] && HOURS.includes(+J.sun.hour)
       ? { sun: { hour: +J.sun.hour, season: J.sun.season } }
       : {}),
@@ -35942,9 +36258,14 @@ function tidyD() {
     if (t.fill === 'stipple' && /granite/i.test(words) && !/gravel|crushed|decomposed|dust/i.test(words))
       t.fill = 'none';
     if (!D.nat && t.fill === 'diagonal' && t.look === 'mulch') t.fill = 'mulch';
+    // solid stone could only be given a loose one to look like. Now it has its own
+    if (!(D.nat > 1) && ['gravel', 'fines', 'pea', 'river'].includes(t.fill)) {
+      const top = (layersOf(t.layers)[0] || {}).name || '';
+      t.fill = solidOf([t.name, t.made, top].join(' ')) || t.fill;
+    }
     ownTone(t);
   });
-  D.nat = 1;
+  D.nat = 2;
   byHand();
 }
 

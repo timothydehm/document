@@ -223,7 +223,7 @@ async function edits(browser, url) {
     r.unlike = new Set(seen).size === seen.length;
     // with room around it a natural hatch crosses its line a little, and never gets into what is solid
     const room = [sq(-60, -1, 290, 171)];
-    ['river', 'gravel', 'pea', 'mulch', 'meadow', 'long', 'fern'].forEach(k => {
+    ['river', 'gravel', 'pea', 'riprap', 'mulch', 'meadow', 'long', 'fern', 'cover'].forEach(k => {
       const o = [];
       NAT_.grain(o, R, k, 48, room);
       const q = o.flatMap(x => x.S || []).flat(),
@@ -233,6 +233,28 @@ async function edits(browser, url) {
         o.every(x => x.k !== 'hatch' || (x.col === HPEN.col && x.w === (x.dot ? HPEN.dot : HPEN.w)));
       r[k + ' spills'] = out.length > 0 && out.length < q.length * 0.45 && q.every(p => p[1] > -1.5);
     });
+    // solid stone and water are never outside their line, room or no room
+    ['rock', 'water'].forEach(k => {
+      const o = [];
+      NAT_.grain(o, R, k, 48, room);
+      const q = o.flatMap(x => x.S || []);
+      r[k + ' stays'] =
+        q.length > 5 && q.every(l => l.every(p => inR(p, R))) && o.every(x => x.w === (x.dot ? HPEN.dot : HPEN.w));
+    });
+    r.names = [
+      ['Granite', 'rock'],
+      ['Granite step', 'rock'],
+      ['Stone steps', 'rock'],
+      ['Crushed granite', 'gravel'],
+      ['Granite gravel', 'gravel'],
+      ['Bluestone patio', 'ashlar'],
+      ['River stone', 'river'],
+      ['Riprap', 'riprap'],
+      ['Pond', 'ripple'],
+      ['Concrete slab', 'joints'],
+      ['Ivy groundcover', 'cover']
+    ].every(([n, f]) => (r[n] = makeT(n, 'area').fill) === f);
+    r.wall = makeT('Granite curb', 'line').fill === 'rock' && makeT('Concrete curb', 'line').fill === 'gray';
     // a step around the corner of a deck: every board as long as its side, none across
     const step = [
         [0, 100],
@@ -251,6 +273,48 @@ async function edits(browser, url) {
     'a natural hatch crosses its line only where there is room, and boards turn a corner',
     Object.values(h).every(Boolean),
     JSON.stringify(h)
+  );
+  const e = await p.evaluate(() => {
+    // stones cross the open side of a bed, and stop at the edging on the other
+    const pts = [
+        [5000, 0],
+        [5200, 0],
+        [5200, 100],
+        [5000, 100]
+      ],
+      was = JSON.stringify(D),
+      room = o => {
+        const l = D.items.filter(x => x.type !== undefined && holds(x));
+        return roomOf({ o, type: o.type, ps: [toC(pts)] }, [], 48, l);
+      };
+    D.sites = [{ id: -1, k: 'site', pts: pts.map(([x, y]) => [x + (x > 5100 ? 100 : -100), y + (y ? 100 : -100)]) }];
+    let o;
+    commit(() => (o = put({ k: 'area', type: 'gravel', pts })));
+    memo = new Map();
+    const open = inR([5203, 50], room(o));
+    commit(() => put({ k: 'line', type: 'edging', pts: [pts[1], pts[2]] }));
+    memo = new Map();
+    const shut = room(byId(o.id)),
+      r = { open, shut: !inR([5203, 50], shut), left: inR([4997, 50], shut), inside: inR([5197, 50], shut) };
+    // an old project with solid stone drawn as loose stone opens with the right one, once
+    const t = { ...clone(ty('paving')), id: 'gr', name: 'Granite', layers: '', made: 'Granite', fill: 'river' };
+    D.types.push(t);
+    D.nat = 1;
+    tidyD();
+    r.old = t.fill === 'rock' && ty('gravel').fill !== 'rock';
+    t.fill = 'river';
+    tidyD();
+    r.once = t.fill === 'river' && load(files()).nat === D.nat;
+    // put it all back
+    D = JSON.parse(was);
+    undo.length -= 2;
+    changed();
+    return r;
+  });
+  ok(
+    'loose stone stops at an edging along it, and granite is solid',
+    Object.values(e).every(x => x === true),
+    JSON.stringify(e)
   );
   const g = await p.evaluate(() => {
     const was = JSON.stringify(D.items),
