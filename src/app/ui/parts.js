@@ -12,10 +12,15 @@ const E = (t, p = {}, ...k) => {
       title,
       type: 'button'
     });
+// l: [value, words], or [heading, [value, words]...] for a part of a longer list
 const pickList = (l, v, f, label) => {
     const s = E('select');
     if (label) s.ariaLabel = label;
-    l.forEach(([k, n]) => s.add(new Option(n, k)));
+    l.forEach(([k, n, ...more]) =>
+      Array.isArray(n)
+        ? s.append(E('optgroup', { label: k }, ...[n, ...more].map(([k, n]) => new Option(n, k))))
+        : s.add(new Option(n, k))
+    );
     s.value = v;
     s.onchange = () => f(s.value);
     return s;

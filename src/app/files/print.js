@@ -90,11 +90,13 @@ function pageOf(d, s, W, H) {
       if (p.k === 'poly') {
         {
           const a = hex(p.fill),
-            o = p.op || 1;
+            o = p.clear ? 1 : p.op || 1;
+          if (p.clear) d.setGState(new d.GState({ opacity: p.op }));
           d.setFillColor(...a.map(c => Math.round(255 - (255 - c) * o)));
         }
         p.R.forEach(q => poly(q.map(Tf), null, true));
         d.fillEvenOdd();
+        if (p.clear) d.setGState(new d.GState({ opacity: 1 }));
         continue;
       }
       if (p.k === 'text') {

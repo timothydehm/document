@@ -20,7 +20,9 @@ const HATCH = '#b9b9b9',
     stipple: { dots: 0.055 },
     tufts: { tuft: 0.17 },
     stone: { pebble: 0.085 },
-    earth: { earth: 0.17 }
+    earth: { earth: 0.17 },
+    concrete: { fleck: 0.085, w: 0.006 },
+    ripple: { wave: 0.13 }
   },
   // on a plan the tone does the work, so the marks over it are few and pale
   QUIET = {
@@ -66,295 +68,11 @@ function ownTone(t, n = usualTone(t)) {
     free = [0, 1, -1, 2, -2, 3, -3, -4].map(d => n + d).find(v => v > 0 && v < 6 && !taken.has(look(v, t)));
   if (free !== undefined && free !== usualTone(t)) t.tone = String(free);
 }
-/* the pieces in a detail: each has a real size and one fixed place, and a drawing shows those big enough to read at its scale */
-const NAT_ = (() => {
-  const H = (a, b, c = 0) => {
-      let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 2147483647 - c * 77);
-      h = Math.imul(h ^ (h >>> 13), 1274126177);
-      h = Math.imul(h ^ (h >>> 16), 2246822519);
-      return ((h ^ (h >>> 14)) >>> 0) / 4294967296;
-    },
-    mix = (a, b, t) => a + (b - a) * t,
-    ss = (a, b, x) => {
-      x = Math.max(0, Math.min(1, (x - a) / (b - a)));
-      return x * x * (3 - 2 * x);
-    },
-    vn = (x, y, s, k) => {
-      x /= s;
-      y /= s;
-      const i = Math.floor(x),
-        j = Math.floor(y),
-        u = ss(0, 1, x - i),
-        v = ss(0, 1, y - j);
-      return mix(mix(H(i, j, k), H(i + 1, j, k), u), mix(H(i, j + 1, k), H(i + 1, j + 1, k), u), v);
-    };
-  const bb = R => {
-      const b = [1e9, 1e9, -1e9, -1e9];
-      for (const r of R)
-        for (const p of r) {
-          b[0] = Math.min(b[0], p[0]);
-          b[1] = Math.min(b[1], p[1]);
-          b[2] = Math.max(b[2], p[0]);
-          b[3] = Math.max(b[3], p[1]);
-        }
-      return b;
-    },
-    BX = new WeakMap(),
-    bx = r => {
-      let q = BX.get(r);
-      if (!q) BX.set(r, (q = bb([r])));
-      return q;
-    };
-  const inP = (p, R) => {
-    let c = false;
-    for (const r of R) {
-      const q = bx(r);
-      if (p[0] < q[0] || p[1] < q[1] || p[0] > q[2] || p[1] > q[3]) continue;
-      for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
-        const a = r[i],
-          b = r[j];
-        if (a[1] > p[1] !== b[1] > p[1] && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
-      }
-    }
-    return c;
-  };
-  const dE = (p, R, max) => {
-    let m = max * max;
-    for (const r of R) {
-      const q = bx(r);
-      if (p[0] < q[0] - max || p[1] < q[1] - max || p[0] > q[2] + max || p[1] > q[3] + max) continue;
-      for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
-        const a = r[j],
-          b = r[i];
-        if (
-          Math.min(a[0], b[0]) - max > p[0] ||
-          Math.max(a[0], b[0]) + max < p[0] ||
-          Math.min(a[1], b[1]) - max > p[1] ||
-          Math.max(a[1], b[1]) + max < p[1]
-        )
-          continue;
-        const x = b[0] - a[0],
-          y = b[1] - a[1],
-          l = x * x + y * y || 1,
-          t = Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / l)),
-          u = a[0] + x * t - p[0],
-          v = a[1] + y * t - p[1],
-          d = u * u + v * v;
-        if (d < m) m = d;
-      }
-    }
-    return Math.sqrt(m);
-  };
-  /* s: the piece, in inches. min: how close pieces may sit on paper. open: how much shows away from an edge */
-  const M = {
-    gravel: { s: 1.15, open: 0.2, edge: 0.7, k: 1, min: 0.044 },
-    mulch: { s: 1.7, open: 0.3, edge: 0.6, k: 2, min: 0.052 }
-  };
-  const seat = (m, i, j) => [
-    (i + 0.5 + (H(i, j, m.k) - 0.5) * 0.78) * m.s,
-    (j + 0.5 + (H(i, j, m.k + 9) - 0.5) * 0.78) * m.s
-  ];
-  const each = (m, b, A, fn) => {
-    const f = Math.max(0, Math.log2((m.min * A) / m.s)),
-      n = Math.floor(f),
-      t = f - n,
-      c = m.s * 2 ** n;
-    for (let j = Math.floor(b[1] / c) - 1; j * c < b[3] + c; j++)
-      for (let i = Math.floor(b[0] / c) - 1; i * c < b[2] + c; i++) {
-        if (
-          t > 0 &&
-          Math.floor(H(i >> 1, j >> 1, m.k * 31 + n) * 4) !== ((i & 1) | ((j & 1) << 1)) &&
-          H(i, j, m.k * 53 + n) < t
-        )
-          continue;
-        let a = i,
-          d = j;
-        for (let q = n - 1; q >= 0; q--) {
-          const h = Math.floor(H(a, d, m.k * 31 + q) * 4);
-          a = 2 * a + (h & 1);
-          d = 2 * d + (h >> 1);
-        }
-        const p = seat(m, a, d);
-        fn(p[0], p[1], H(a, d, m.k + 17), a, d);
-      }
-  };
-  /* a stone fills the room its neighbors leave it, with its corners worn off */
-  const pebble = (m, i, j, gap) => {
-      const c = seat(m, i, j),
-        w = m.s * 1.4;
-      let P = [
-        [c[0] - w, c[1] - w],
-        [c[0] + w, c[1] - w],
-        [c[0] + w, c[1] + w],
-        [c[0] - w, c[1] + w]
-      ];
-      for (let y = -2; y < 3; y++)
-        for (let x = -2; x < 3; x++) {
-          if (!x && !y) continue;
-          const q = seat(m, i + x, j + y),
-            dx = q[0] - c[0],
-            dy = q[1] - c[1],
-            l = Math.hypot(dx, dy);
-          if (l > m.s * 2.9) continue;
-          const h = l / 2 - gap,
-            o = [];
-          for (let k = 0; k < P.length; k++) {
-            const a = P[k],
-              b = P[(k + 1) % P.length],
-              da = ((a[0] - c[0]) * dx + (a[1] - c[1]) * dy) / l - h,
-              db = ((b[0] - c[0]) * dx + (b[1] - c[1]) * dy) / l - h;
-            if (da <= 0) o.push(a);
-            if (da < 0 !== db < 0) {
-              const t = da / (da - db);
-              o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
-            }
-          }
-          P = o;
-          if (P.length < 3) return null;
-        }
-      return P;
-    },
-    worn = (P, n) => {
-      for (; n--;) {
-        const o = [];
-        P.forEach((a, i) => {
-          const b = P[(i + 1) % P.length];
-          o.push(
-            [a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25],
-            [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]
-          );
-        });
-        P = o;
-      }
-      return [...P, P[0]];
-    };
-  const chip = (m, i, j) => {
-      const [x, y] = seat(m, i, j),
-        t = H(i, j, 61) * 3.14159,
-        l = m.s * (0.42 + 0.5 * H(i, j, 62)),
-        e = m.s * (0.12 + 0.13 * H(i, j, 63)),
-        c = Math.cos(t),
-        s = Math.sin(t);
-      return { a: [x - c * l, y - s * l], b: [x + c * l, y + s * l], e, x, y, c, s, l, r: H(i, j, 64) };
-    },
-    sg = (a, b, p) => {
-      const x = b[0] - a[0],
-        y = b[1] - a[1],
-        t = Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y || 1)));
-      return Math.hypot(a[0] + x * t - p[0], a[1] + y * t - p[1]);
-    },
-    cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]),
-    hits = (p, q) =>
-      (cr(p.a, p.b, q.a) * cr(p.a, p.b, q.b) < 0 && cr(q.a, q.b, p.a) * cr(q.a, q.b, p.b) < 0) ||
-      Math.min(sg(p.a, p.b, q.a), sg(p.a, p.b, q.b), sg(q.a, q.b, p.a), sg(q.a, q.b, p.b)) < (p.e + q.e) * 1.05;
-  const HC = '#9a9a9a';
-  /* worked out once for each shape and scale, then kept */
-  const KEEP = new Map(),
-    keep = (k, f) => {
-      let v = KEEP.get(k);
-      if (v) KEEP.delete(k);
-      else v = f();
-      KEEP.set(k, v);
-      if (KEEP.size > 240) KEEP.delete(KEEP.keys().next().value);
-      return v;
-    },
-    sum = R => {
-      let h = 7,
-        n = 0;
-      for (const r of R)
-        for (const p of r) {
-          h = Math.imul(h ^ Math.round(p[0] * 8), 16777619) ^ Math.round(p[1] * 8);
-          n++;
-        }
-      return h + '.' + n + '.' + R.length;
-    };
-  /* the marks of one material: [{S lines, w width on paper, col}] */
-  function marks_(kind, R, A) {
-    const m = M[kind],
-      mp = m.s / A,
-      b = bb(R),
-      band = Math.max(0.3 * A, m.s * 1.5),
-      full = ss(0.045, 0.12, mp),
-      S = [],
-      S2 = [];
-    if (b[0] >= b[2] || b[1] >= b[3]) return [];
-    const ok = p => inP(p, R),
-      on = (x, y, u) => {
-        if (!ok([x, y])) return false;
-        if (full >= 1) return true;
-        const e = (1 - ss(0, 1, dE([x, y], R, band) / band)) ** 2,
-          n = vn(x, y, 110, m.k + 40) * 0.65 + vn(x, y, 34, m.k + 41) * 0.35;
-        return u < mix(m.open * (0.25 + 1.6 * ss(0.3, 0.75, n)) + (1 - m.open) * e * m.edge, 1, full);
-      },
-      g = fn =>
-        each(m, b, A, (x, y, u, i, j) => {
-          if (on(x, y, u)) fn(x, y, i, j);
-        });
-    if (kind === 'gravel') {
-      if (mp > m.min * 0.92) {
-        g((x, y, i, j) => {
-          const p = pebble(m, i, j, m.s * (0.035 + 0.05 * H(i, j, 61)));
-          if (p && p.every(ok)) S.push(worn(p, mp > 0.3 ? 2 : 1));
-        });
-        return [{ S, w: mp > 0.2 ? 0.0062 : 0.005, col: HC }];
-      }
-      g((x, y, i, j) =>
-        (H(i, j, 61) > 0.62 ? S2 : S).push([
-          [x, y],
-          [x + 0.0012 * A, y]
-        ])
-      );
-      return [
-        { S, w: 0.0095, col: '#8f8f8f' },
-        { S: S2, w: 0.0145, col: '#8f8f8f' }
-      ];
-    }
-    if (mp > 0.07) {
-      g((x, y, i, j) => {
-        const p = chip(m, i, j);
-        for (let a = -2; a < 3; a++)
-          for (let d = -2; d < 3; d++) {
-            if (!a && !d) continue;
-            const q = chip(m, i + a, j + d);
-            if (q.r < p.r && hits(p, q) && on(q.x, q.y, H(i + a, j + d, m.k + 17))) return;
-          }
-        const V_ = [
-          [-p.l, -p.e * 0.7],
-          [-p.l * 0.2, -p.e],
-          [p.l, -p.e * 0.5],
-          [p.l * 0.9, p.e * 0.6],
-          [p.l * 0.1, p.e],
-          [-p.l * 0.9, p.e * 0.8]
-        ].map(([a, d]) => [p.x + a * p.c - d * p.s, p.y + a * p.s + d * p.c]);
-        if (V_.every(ok)) S.push([...V_, V_[0]]);
-      });
-      return [{ S, w: 0.0055, col: HC }];
-    }
-    const L = Math.max(m.s * 1.5, 0.022 * A);
-    g((x, y, i, j) => {
-      const t = H(i, j, 61) * 3.14159,
-        l = L * (0.35 + 0.35 * H(i, j, 62)),
-        c = Math.cos(t) * l,
-        s = Math.sin(t) * l;
-      S.push([
-        [x - c, y - s],
-        [x + c, y + s]
-      ]);
-    });
-    return [{ S, w: 0.0055, col: '#868686' }];
-  }
-  return {
-    dE,
-    keep,
-    sum,
-    grain(out, R, kind, A) {
-      keep('g' + kind + sum(R) + '|' + A, () => marks_(kind, R, A)).forEach(q => {
-        if (q.S.length) out.push({ k: 'hatch', S: q.S, g: 0.06 * A, A, col: q.col, pen: 'fine', w: q.w });
-      });
-    }
-  };
-})();
-const natOf = t => (t && t.plan === 'detail' && { dgravel: 'gravel', dstone: 'gravel', dmulch: 'mulch' }[t.id]) || '';
+// which texture a material is drawn with, if any
+const NATF = { gravel: 'gravel', fines: 'fines', river: 'river', chips: 'mulch', grass: 'lawn', drifts: 'meadow' },
+  natOf = t =>
+    NATF[t.fill] || (t.plan === 'detail' && { dgravel: 'gravel', dstone: 'gravel', dmulch: 'mulch' }[t.id]) || '';
+let UPR = 0;
 /* plants of one kind that touch become one mass. Every center stays */
 let JOIN = 0;
 const joins = o => isPlant(o) && !artOf(o) && (o.k === 'point' || o.k === 'fill'),
@@ -441,9 +159,19 @@ function cells(R_, g, fn) {
 }
 // a whole pattern is one stroke, so it stays light on the page and quick on the screen
 function hatch(out, R_, fill, A, along = 0, col = HATCH, m = PAT[fill]) {
+  if (NATF[fill]) return NAT_.grain(out, R_, NATF[fill], A);
   if (!m) return;
   const S = [],
-    g = Math.min(...(m.h || []).map(x => x[1]), m.dots || 9, m.tuft || 9, m.pebble || 9, m.earth || 9) * A,
+    g =
+      Math.min(
+        ...(m.h || []).map(x => x[1]),
+        m.dots || 9,
+        m.tuft || 9,
+        m.pebble || 9,
+        m.earth || 9,
+        m.fleck || 9,
+        m.wave || 9
+      ) * A,
     rnd = n => (((Math.sin(n) * 43758.5) % 1) + 1) % 1;
   (m.h || []).forEach(([d, q]) =>
     scanR(R_, d === 'a' ? along + 90 : d, q * A, (a, b, y, back) => S.push([back([a, y]), back([b, y])]))
@@ -488,6 +216,32 @@ function hatch(out, R_, fill, A, along = 0, col = HATCH, m = PAT[fill]) {
               [j + q[2] * u, v - q[3] * u]
             ])
           );
+      }
+    });
+  // aggregate: mostly sand, with a chip here and there
+  if (m.fleck)
+    scanR(R_, 0, g, (a, b, y, _, k) => {
+      for (let x = Math.ceil(a / g) * g; x < b; x += g) {
+        const n = q => rnd(x * 1.7 + k * 41.3 + q * 9.1),
+          c = [x + (n(1) - 0.5) * g, y + (n(2) - 0.5) * g],
+          r = 0.013 * A;
+        if (![0, 1, 2, 3].every(q => inR(V.add(c, V.rot([2 * r, 0], (q * Math.PI) / 2)), R_))) continue;
+        if (n(3) > 0.2) S.push([c, [c[0] + 0.001 * A, c[1]]]);
+        else S.push([0, 1, 2, 0].map(q => V.add(c, V.rot([r * (1 + n(q + 4)), 0], n(8) * 6 + q * 2.1))));
+      }
+    });
+  if (m.wave)
+    scanR(R_, 0, g * 0.6, (a, b, y, _, k) => {
+      const l = g * 0.42;
+      for (let x = Math.floor(a / g / 2.4) * g * 2.4; x < b; x += g * 2.4) {
+        const n = q => rnd(x * 2.3 + k * 57.7 + q * 5.3),
+          x0 = x + n(1) * g,
+          c = 2 + Math.floor(n(2) * 3),
+          p = Array.from({ length: c * 8 + 1 }, (_, i) => [
+            x0 + (i * l) / 8,
+            y + Math.sin((i * Math.PI) / 4) * 0.007 * A
+          ]);
+        if (n(3) > 0.12 && p.every(q => inR(q, R_))) S.push(p);
       }
     });
   if (m.earth)

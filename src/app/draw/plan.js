@@ -26,6 +26,7 @@ function plan_(A, v) {
     turn: v.turn,
     ins: v.on === v.set
   };
+  UPR = rad((v.src ? v.turn : layOf(pg(v.set)).turn) || 0);
   const out = [],
     c = v.set,
     P_ = pg(c),
@@ -92,11 +93,25 @@ function plan_(A, v) {
         JOIN = 0;
       }
     });
-  if (MS_.length) {
-    const tint = Pl && P_.focus.includes('plant') ? [] : null;
-    massPrims(out, MS_, A, tint);
-    if (tint) out.splice(under, 0, ...tint);
-  }
+  const flat_ = [];
+  if (MS_.length) massPrims(out, MS_, A, Pl && P_.focus.includes('plant') ? flat_ : null);
+  // on the tones and patterns, under every line
+  if (P_.shade !== false && !D_ && P_.focus.some(f => f !== 'grade'))
+    flat_.push(
+      ...shadowPrims(
+        st.filter(
+          o =>
+            o.type !== undefined && shownOn(o, P_) && !(W_ === 'after' && o.in && !P_.focus.includes(ty(o.type).plan))
+        ),
+        c,
+        // a shape cut in two casts as both parts
+        all.reduce(
+          (m, r) => (r.o && !r.band && !r.ring ? m.set(r.o.id, [...(m.get(r.o.id) || []), ...r.ps]) : m),
+          new Map()
+        )
+      )
+    );
+  out.splice(under, 0, ...flat_);
   if (D_ || (P_.rem && W_ === 'after' && (!v.src || v.ins)))
     items()
       .filter(o => o.out === 1 && !hidden(o, v.hide))

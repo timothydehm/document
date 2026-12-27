@@ -133,6 +133,54 @@ async function edits(browser, url) {
   });
   ok('two paved shapes that meet keep the line between them', u.line >= 2, JSON.stringify(u));
   ok('Make unique changes only what is selected', u.own && u.rest && u.gray && u.back, JSON.stringify(u));
+  const w = await p.evaluate(() => {
+    const was = JSON.stringify(D.items),
+      sheet = page(),
+      box = (x, h) => ({
+        id: D.next++,
+        k: 'area',
+        type: 'building',
+        in: 1,
+        h,
+        shade: 1,
+        pts: [
+          [x, 0],
+          [x + 120, 0],
+          [x + 120, 120],
+          [x, 120]
+        ]
+      }),
+      r = {};
+    commit(() => {
+      D.sun = { hour: 13, season: 'summer' };
+      D.items.push(box(9000, 10));
+    });
+    const [S] = shadowPrims(D.items.slice(-1), 'test'),
+      v = shadeV(),
+      b = bbox(S.R.flat());
+    // one o'clock by the summer clock is noon by the sun: due north, 0.3 of the height
+    r.north = Math.abs(v[0]) < 0.03 && v[1] < -0.25 && v[1] > -0.35;
+    r.reach = Math.abs(b[1] - v[1] * 120) < 1 && Math.abs(b[3]) < 1;
+    const back = load(files());
+    r.kept = back.items.filter(o => o.shade).length === 1 && back.sun.hour === 13;
+    flip(sheets().find(s => /Materials/.test(s.title)));
+    commit(() => (ty('gravel').fill = 'gravel'));
+    const l = plan_(siteA(), AS).filter(p => p.k === 'hatch'),
+      marks = z => (svg(l, q => q.map(n => n * z), z).match(/M/g) || []).length;
+    r.zoom = marks(0.5) > 50 && marks(0.5) === marks(4);
+    hist(undo, redo);
+    hist(undo, redo);
+    r.back = JSON.stringify(D.items) === was;
+    flip(sheet);
+    return r;
+  });
+  ok(
+    'a shadow points away from the sun and is as long as the height makes it',
+    w.north && w.reach,
+    JSON.stringify(w)
+  );
+  ok('shadows are saved with the project', w.kept && w.back, JSON.stringify(w));
+  ok('a pattern has the same marks at every zoom', w.zoom, JSON.stringify(w));
   await p.evaluate(() => stow());
   await note(p, 'meadow', 'last');
   await p.reload();

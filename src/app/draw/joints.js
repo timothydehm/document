@@ -1,6 +1,29 @@
 // Joints: a pattern is the material's own pieces, at their real size
-const JN = { joints: "5'", pavers: '12x24', boards: '5 1/2' },
-  JNAME = { joints: 'Joints, at most', pavers: 'Paver size', boards: 'Board width' },
+const JN = {
+    joints: "5'",
+    pavers: '12x24',
+    stack: '12x12',
+    herring: '4x8',
+    basket: '4x8',
+    flag: '24',
+    boards: '5 1/2'
+  },
+  // two sizes, and how they are laid
+  LAID = {
+    pavers: ' pavers',
+    stack: ' pavers in a grid',
+    herring: ' pavers, herringbone',
+    basket: ' pavers, basketweave'
+  },
+  JNAME = {
+    joints: 'Joints, at most',
+    pavers: 'Paver size',
+    stack: 'Paver size',
+    herring: 'Paver size',
+    basket: 'Paver size',
+    flag: 'Stone size, about',
+    boards: 'Board width'
+  },
   JCOL = '#8a8a8a',
   isJ = t => !!t && !!JN[t.fill],
   sizeJ = (v, f) => {
@@ -15,15 +38,16 @@ const JN = { joints: "5'", pavers: '12x24', boards: '5 1/2' },
     return l.length ? l : null;
   },
   jSize = (t, o) => (o && sizeJ(o.pc, t.fill)) || sizeJ(t.piece, t.fill) || sizeJ(JN[t.fill], t.fill),
-  sayJ = (l, f) =>
-    f === 'joints' ? fmt(l[0]) : f === 'pavers' ? inch(l[0]) + ' x ' + inch(l[1] || l[0]) : inch(l[0]),
-  jText = t =>
-    !isJ(t)
-      ? ''
-      : (s =>
-          t.fill === 'joints' ? 'joints up to ' + s + ' apart' : t.fill === 'pavers' ? s + ' pavers' : s + ' boards')(
-          sayJ(jSize(t), t.fill)
-        );
+  sayJ = (l, f) => (f === 'joints' ? fmt(l[0]) : LAID[f] ? inch(l[0]) + ' x ' + inch(l[1] || l[0]) : inch(l[0])),
+  jText = t => {
+    if (!isJ(t)) return '';
+    const s = sayJ(jSize(t), t.fill);
+    return t.fill === 'joints'
+      ? 'joints up to ' + s + ' apart'
+      : t.fill === 'flag'
+        ? 'irregular stones, about ' + s
+        : s + (LAID[t.fill] || ' boards');
+  };
 // the part of a straight cut that lands on the material
 function clipSeg(p, q, R_) {
   const d = V.sub(q, p),
@@ -353,34 +377,89 @@ function cutsOf(R_, P, sp, turn, ang = alongOf(P), hard = []) {
   return out;
 }
 // pavers and boards run with the longest edge, and start full against it
-function unitsOf(R_, P, l, turn, ang = alongOf(P)) {
+function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
   const e = segs(P, true).sort((a, b) => slen(b) - slen(a))[0],
     o = e ? e.a : P[0],
-    t = rad(ang + (turn ? 90 : 0)),
+    t = rad(ang + (turn ? 90 : 0) + (laid === 'herring' ? 45 : 0)),
     loc = p => V.rot(V.sub(p, o), -t),
     bk = p => V.add(o, V.rot(p, t)),
     Q = R_.map(r => r.map(loc)),
     out = [],
     a = l[0],
-    b = l[1];
-  scanR(Q, 0, a, (x, y, h, back) => out.push([bk([x, h]), bk([y, h])]));
+    b = l[1] || (laid === 'boards' ? 0 : a),
+    bb = bbox(Q.flat()),
+    put = (p, q) => clipSeg(p, q, Q).forEach(s => out.push(s.map(bk)));
+  if (laid === 'herring' || laid === 'basket') {
+    // a unit is n squares long
+    const n = Math.max(2, Math.round(Math.max(a, b) / Math.min(a, b))),
+      w = Math.min(a, b),
+      [i0, j0, i1, j1] = bb.map((v, i) => (i < 2 ? Math.floor(v / w) : Math.ceil(v / w)));
+    if ((i1 - i0) * (j1 - j0) > 40000) return null;
+    const m = (v, k) => ((v % k) + k) % k,
+      // is there a joint to the right of this square, and below it
+      right = (i, j) =>
+        laid === 'herring'
+          ? !(m(i - j, 2 * n) < n - 1)
+          : m(i + 1, n) === 0 || (Math.floor(i / n) + Math.floor(j / n)) % 2 !== 0,
+      below = (i, j) =>
+        laid === 'herring'
+          ? !(m(i - j, 2 * n) > n)
+          : m(j + 1, n) === 0 || (Math.floor(i / n) + Math.floor(j / n)) % 2 === 0,
+      // neighbors in a row make one line
+      runs = (u0, u1, on, seg) => {
+        let s = null;
+        for (let u = u0; u <= u1; u++) {
+          if (u < u1 && on(u)) s = s ?? u;
+          else if (s !== null) {
+            seg(s * w, u * w);
+            s = null;
+          }
+        }
+      };
+    for (let i = i0; i < i1; i++)
+      runs(
+        j0,
+        j1,
+        j => right(i, j),
+        (u, v) => put([(i + 1) * w, u], [(i + 1) * w, v])
+      );
+    for (let j = j0; j < j1; j++)
+      runs(
+        i0,
+        i1,
+        i => below(i, j),
+        (u, v) => put([u, (j + 1) * w], [v, (j + 1) * w])
+      );
+    return out;
+  }
+  scanR(Q, 0, a, (x, y, h) => out.push([bk([x, h]), bk([y, h])]));
   if (b) {
-    const bb = bbox(Q.flat()),
-      k0 = Math.floor(bb[1] / a),
-      k1 = Math.ceil(bb[3] / a);
+    if (laid === 'stack') {
+      for (let x = Math.floor(bb[0] / b) * b; x < bb[2]; x += b)
+        if (x > bb[0] + 0.2) put([x, bb[1] - 1], [x, bb[3] + 1]);
+      return out;
+    }
     if (((bb[2] - bb[0]) * (bb[3] - bb[1])) / a / b > 14000) return null;
-    for (let k = k0; k < k1; k++)
+    for (let k = Math.floor(bb[1] / a); k < Math.ceil(bb[3] / a); k++)
       for (let x = Math.floor(bb[0] / b) * b + (k & 1 ? b / 2 : 0); x < bb[2]; x += b)
-        if (x > bb[0] + 0.2) clipSeg([x, k * a], [x, k * a + a], Q).forEach(s => out.push(s.map(bk)));
+        if (x > bb[0] + 0.2) put([x, k * a], [x, k * a + a]);
   }
   return out;
 }
 function jointPrims(out, R_, t, A, P, o) {
   const mini = o && o.mini,
-    l = mini ? { joints: [12], pavers: [6, 12], boards: [4] }[t.fill] : jSize(t, o),
+    real = mini
+      ? { joints: [12], pavers: [6, 12], stack: [8, 8], herring: [4, 8], basket: [4, 8], flag: [9], boards: [4] }[
+          t.fill
+        ]
+      : jSize(t, o),
+    // too small to read at this scale, a pattern is drawn with bigger pieces. The schedule still gives the real size
+    big =
+      mini || t.fill === 'joints'
+        ? 1
+        : Math.max(1, Math.round(((t.fill === 'flag' ? 0.12 : 0.05) * A) / Math.min(...real))),
+    l = real.map(n => n * big),
     f = flat(P || R_[0], true).map(xy);
-  // too fine to draw at this scale: the tone says it
-  if (!mini && l[0] / A < 0.035) return;
   const an = o && o.pts ? jDir(o) : alongOf(P || R_[0]),
     hd = o && o.fins ? spansOf(o).flatMap(q => [q.a, q.b]) : [],
     k =
@@ -401,13 +480,13 @@ function jointPrims(out, R_, t, A, P, o) {
             .map(p => Math.round(p[0] * 3 + p[1] * 7))
             .join()
       ).join(';'),
-    S = mini
-      ? t.fill === 'joints'
-        ? cutsOf(R_, f, l[0])
-        : unitsOf(R_, f, l)
-      : cached(k, () =>
-          t.fill === 'joints' ? cutsOf(R_, f, l[0], o && o.jt, an, hd) : unitsOf(R_, f, l, o && o.jt, an)
-        );
+    make = () =>
+      t.fill === 'joints'
+        ? cutsOf(R_, f, l[0], o && o.jt, an, hd)
+        : t.fill === 'flag'
+          ? NAT_.flags(R_, l[0])
+          : unitsOf(R_, f, l, o && o.jt, an, t.fill),
+    S = mini ? make() : cached(k, make);
   if (S && S.length) out.push({ k: 'hatch', S, g: l[0], A, col: JCOL, pen: 'fine' });
 }
 // a patch laid on a path runs the way the path does there. A round shape has no edge of its own to follow, so it takes the parcel's

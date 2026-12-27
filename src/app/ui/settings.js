@@ -146,6 +146,20 @@ function planSettings(x) {
           else delete D.iv;
         })
     );
+  if (x.when !== 'remove') {
+    if (shaded()) {
+      box('Shadows', x.shade !== false, v => set('shade', v));
+      sunFields(pick);
+    }
+    rows.push(
+      E('button', {
+        type: 'button',
+        className: 'ac_',
+        textContent: shaded() ? 'Clear every shadow' : 'Shadow everything',
+        onclick: shadeAll
+      })
+    );
+  }
   if (x.when !== 'remove') box('Patterns', x.fills !== false, v => set('fills', v));
   unders().forEach(f =>
     pick(
@@ -169,7 +183,7 @@ function planSettings(x) {
   return rows;
 }
 // what one sheet can hand to the others like it
-const SHARED = ['side', 'labels', 'rem', 'fills', 'air'];
+const SHARED = ['side', 'labels', 'rem', 'fills', 'shade', 'air'];
 function sheetActs(x) {
   const plan_ = x.kind === 'plan',
     act = (textContent, onclick) => E('button', { type: 'button', className: 'ac_', textContent, onclick }),

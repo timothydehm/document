@@ -320,8 +320,7 @@ function tagPrims(l, A, col = INK) {
   if (l.chain.length > 1) out.push(path(l.chain, 'fine', A, { col }));
   out.push(
     path([[e[0], e[1], l.ids && l.chain.length > 1 ? 0.18 * (q[0] >= e[0] ? 1 : -1) : 0], q], 'fine', A, { col }),
-    { k: 'poly', R: [corners(l.box)], fill: '#ffffff' },
-    text([c[0], m + 0.0275 * A], l.tag[1] + ' ' + l.tag[0], S2 * A, 'middle', { col })
+    text([c[0], m + 0.0275 * A], l.tag[1] + ' ' + l.tag[0], S2 * A, 'middle', { col, halo: 1 })
   );
   return out;
 }
