@@ -44,7 +44,7 @@ Choosing a folder needs Chrome or Edge on a computer. In other browsers, use **E
 - **Label:** click a thing, then where its label goes. For plants, click several to put them on one tag.
 - **Section:** draw the cut on the plan, then draw boxes. Each box takes its space from what is under it.
 - **Details:** a new detail starts with the ground across its full width. Edges two pieces share are one edge: push it and one grows as the other shrinks. Move a curb and the layers beside it follow, and dimensions keep up. Hold `Ctrl` to move a piece alone. Drag a piece of a detail that comes from the list and it turns into shapes you can edit.
-- **Standard details:** paving, gravel, mulch bed, low wall, curb, fence, steel edging, tree and shrub planting draw themselves from the list. Change a depth or height in the panel and every place that uses it follows. Drag a piece to change only that drawing. They are plain construction for ordinary conditions, a starting point to take to a landscape architect or engineer, not a design. Each is marked typical, and a wall outside standard low wall sizes says it needs an engineer instead of giving a footing.
+- **Standard details:** paving, gravel, mulch bed, low wall, curb, fence, steel edging, tree and shrub planting draw themselves from the list. Change a depth or height and every place that uses it follows. Drag a piece to change only that drawing. They are plain construction for ordinary conditions, a starting point to take to a landscape architect or engineer, not a design. Each is marked typical, and a wall outside standard low wall sizes says it needs an engineer instead of giving a footing.
 - **Sheets:** the list is on the left. A box beside a sheet shows it lightly under the one you are on.
 - **Shortcuts:** press `?`.
 
@@ -53,7 +53,7 @@ Choosing a folder needs Chrome or Edge on a computer. In other browsers, use **E
 Everything is in `index.html`: styles first, then the included libraries, then the app, which starts at `const $ =`. Each part of the app opens with a line like `/* ---------- quantities ---------- */`, so searching for `----------` lists them all.
 
 - The whole project is one object, `D`. Every change goes through `commit(() => ...)`, which handles undo, redrawing and saving.
-- `render()` draws the page, `over()` draws what sits on top of it, `strip()` the page list and `panel()` the panel.
+- `render()` draws the page, `over()` draws what sits on top of it, `strip()` the page list and `panel()` the bar for what is selected.
 - `node dev/check.js` tries undo, saving and two open tabs. Give it an older `index.html` and it also compares every sample sheet pixel for pixel.
 - `node dev/format.js` lays the code out.
 
