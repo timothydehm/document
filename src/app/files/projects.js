@@ -200,7 +200,8 @@ addEventListener('focus', () => catchUp().catch(() => {}));
 document.addEventListener('visibilitychange', () => catchUp().catch(() => {}));
 function save() {
   dirty = dirtyP = true;
-  AT = Date.now();
+  // the fraction keeps two tabs that save in the same millisecond apart
+  AT = Date.now() + Math.random();
   clearTimeout(saveT);
   saveT = setTimeout(stow, 700);
 }
