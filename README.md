@@ -43,6 +43,7 @@ Choosing a folder needs Chrome or Edge on a computer. In other browsers, use **E
 - **Table:** click a name on the sheet to select it. Its material, size, price and note are in the table beside the page. The box in a column heading sets whether that column prints.
 - **Label:** click a thing, then where its label goes. For plants, click several to put them on one tag.
 - **Section:** draw the cut on the plan, then draw boxes. Each box takes its space from what is under it.
+- **Details:** a new detail starts with the ground across its full width. Edges two pieces share are one edge: push it and one grows as the other shrinks. Move a curb and the layers beside it follow, and dimensions keep up. Hold `Ctrl` to move a piece alone. Drag a piece of a detail that comes from the list and it turns into shapes you can edit.
 - **Sheets:** the list is on the left. A box beside a sheet shows it lightly under the one you are on.
 - **Shortcuts:** press `?`.
 
