@@ -742,6 +742,7 @@ button.bx.on:hover {
   border: 0;
   border-bottom: 1px solid var(--field);
   background: none;
+  line-height: 19px;
 }
 .fb select {
   -webkit-appearance: none;
@@ -829,6 +830,25 @@ button.bx.on:hover {
   border-top: 0;
   background: var(--desk);
   color: var(--ink);
+}
+
+/* more of the table, or back to the page */
+#more_ {
+  position: absolute;
+  z-index: 7;
+  right: 0;
+  top: calc(var(--bar, 30px) + 6px);
+  height: 26px;
+  padding: 0 12px;
+  border: 1px solid var(--ink);
+  border-right: 0;
+  background: var(--desk);
+}
+#more_.back {
+  right: auto;
+  left: 0;
+  border: 1px solid var(--ink);
+  border-left: 0;
 }
 
 /* ---------- typing a command: a box at the pointer, open while you type ---------- */
@@ -11299,6 +11319,7 @@ function makeT(name, want) {
   if (t.kind === 'area' && t.fill === 'none' && looseOf(name)) t.fill = looseOf(name);
   if (t.look === 'mulch' && plantedOf(name)) t.fill = plantedOf(name);
   if (t.kind === 'area' && t.fill === 'none') t.fill = solidOf(name) || (WATER.test(name) ? 'ripple' : 'none');
+  if (t.kind === 'area' && t.fill === 'none' && hardT(t)) t.fill = TEXTURE[guessM(t)] || 'none';
   if (t.look === 'wall' && solidOf(name)) t.fill = solidOf(name);
   return t;
 }
@@ -11310,8 +11331,17 @@ const LOOKF = [
     [/granite|bluestone|sandstone|flagstone|slate/i, 'rock'],
     [/mulch|chip|compost|soil/i, 'mulch'],
     [/wood|deck|timber|cedar|board/i, 'boards'],
-    [/stone/i, 'pavers']
+    [/stone/i, 'ashlar']
   ],
+  // the texture of each material. What is more particular, a kind of stone or gravel, is read from the words above and below
+  TEXTURE = {
+    Wood: 'boards',
+    Brick: 'pavers',
+    Concrete: 'joints',
+    Asphalt: 'gray',
+    Stone: 'ashlar',
+    'Soil and mulch': 'mulch'
+  },
   // a bed is drawn as the plants its name says
   PLANTED = [
     [/\bferns?\b/i, 'fern'],
@@ -11418,6 +11448,10 @@ function builtOf(t, v) {
 
 let NEWT = '';
 function newThing(n, want) {
+  if (NEWT) unname();
+  // asked for again, it is the same material
+  const had = !want && D.types.find(t => t.plan !== 'detail' && sameF(t.name, (trunkIn(n) || { n }).n.trim()));
+  if (had) return drawT(had);
   const t = makeT(n, want),
     q = trunkIn(n);
   D.types.push(t);
@@ -11434,6 +11468,17 @@ function newThing(n, want) {
         t.kind
       ]
   );
+}
+// a name that was typed and never drawn is not kept
+function unname() {
+  const id = NEWT,
+    i = D.types.findIndex(t => t.id === id);
+  NEWT = '';
+  if (i < 0 || D.items.some(o => o.type === id || o.starts === id)) return;
+  D.types.splice(i, 1);
+  memo = new Map();
+  Object.keys(LU).forEach(k => LU[k] === id && delete LU[k]);
+  if (opt.type === id) opt.type = 'paving';
 }
 function reKind(k) {
   const o = ty(opt.type),
@@ -11635,6 +11680,15 @@ const resolve = (p = ph, seen = false) =>
     });
     return out.reverse();
   });
+// what is drawn past the property line. It is not built and not counted, but it is there
+const beyond = p =>
+  cached('by' + p, () => {
+    const lots = inPar(null, siteP);
+    return real(p)
+      .filter(o => o.k === 'area' && o.type !== undefined && !isG(o) && !isFoot(o))
+      .map(o => ({ o, type: o.type, pts: o.pts, ps: op('ctDifference', [toC(flat(o.pts, true))], lots) }))
+      .filter(r => sf(r.ps) > 0.5);
+  });
 const changes = p =>
   cached('c' + p, () => {
     if (p < 1) return [];
@@ -11784,15 +11838,7 @@ const FSUG = [
         FSUG.flatMap(x => x[1])
       ])[1]
     ])
-  ],
-  drawF = n =>
-    /tin|rake|groov|comb/i.test(n)
-      ? 'across'
-      : /aggreg|sandblast|seed|pebble/i.test(n)
-        ? 'stipple'
-        : /trowel|broom|smooth/i.test(n)
-          ? 'none'
-          : 'gray';
+  ];
 // one order for every list: what a thing is made of, from the slab up. The sheet, the bid form, the table and the library all read it
 const OTHER = 'Other materials',
   MADEO = ['Concrete', 'Asphalt', 'Brick', 'Stone', 'Wood', 'Metal', 'Fixtures', 'Soil and mulch'],
@@ -11803,7 +11849,7 @@ const OTHER = 'Other materials',
     ['Soil and mulch', /mulch|wood ?chip|compost|\bsoil|topsoil|\bsand\b/i],
     ['Brick', /brick|paver/i],
     ['Stone', /stone|limestone|granite|slate|boulder|gravel|rip ?-?rap/i],
-    ['Wood', /wood|timber|cedar|lumber|\bdeck|^(bench|fence)$/i],
+    ['Wood', /wood|timber|cedar|lumber|\bdeck|boardwalk|^(bench|fence)$/i],
     ['Metal', /steel|chain.?link|metal|alumin|\biron|^bollard$/i]
   ],
   counts = t => !!t && t.look === 'footprint' && t.count === 'yes',
@@ -11857,7 +11903,7 @@ const OTHER = 'Other materials',
 const learnF = (t, n) => {
   const l = finsOf(t);
   if (!n || l.some(x => sameF(x.n, n))) return;
-  l.push({ n, f: hardT(t) ? drawF(n) : 'none' });
+  l.push({ n, f: 'none' });
   putFins(t, l);
 };
 // how far along a path something is. A run of finish is tied to the edge beside it, measured from the end nearer the start, so it keeps its place when a corner moves
@@ -12141,7 +12187,7 @@ const panNow = () => {
     if (!PAN.m.length) PAN = null;
     return true;
   };
-// the pattern of a finish turns with each panel
+// where one finish stops and the next begins. The texture is the material's, whatever its finish
 function finEdges(out, R_, t, A, o) {
   if (!o || !t.finish || o.id == null || !o.fins) return;
   const x = pathOf(o),
@@ -12157,60 +12203,6 @@ function finEdges(out, R_, t, A, o) {
   );
   B_.forEach(b => [b.ln, ...b.cap].forEach(l => l.slice(1).forEach((p, i) => S.push(...clipSeg(l[i], p, R_)))));
   if (S.length) out.push({ k: 'hatch', S, g: 60, A, col: INK, pen: 'fine' });
-}
-function finPrims(out, R_, t, A, o) {
-  if (!o || !t.finish || o.id == null) return;
-  {
-    const B_ = bandsOf(o);
-    if (B_.length) {
-      B_.forEach(b => {
-        const f = getF(t, b.n).f,
-          q = f !== 'none' && cutTo(R_, b.ring);
-        if (!q || !q.length) return;
-        const c = flatFill({ fill: f }),
-          u = V.sub(...[b.ln[b.ln.length - 1], b.ln[0]]);
-        if (c) out.push({ k: 'poly', R: q, fill: c });
-        else hatch(out, q, f, A, (Math.atan2(u[1], u[0]) * 180) / Math.PI);
-      });
-      R_ = lessBands(o, R_.map(toC)).map(frC);
-      if (!R_.length) return;
-    }
-  }
-  const x = pathOf(o),
-    sp = spansOf(o),
-    bf = getF(t, ownF(o) || usualF(t)).f,
-    put = (r, f, d) => {
-      const c = flatFill({ fill: f });
-      if (c) out.push({ k: 'poly', R: r, fill: c });
-      else hatch(out, r, f, A, d + turnO(o));
-    };
-  if (bf !== 'none') {
-    let r = R_;
-    if (sp.length)
-      r = op(
-        'ctDifference',
-        R_.map(toC),
-        sp.map(s => toC(ringAt(o, x, s.a, s.b)))
-      ).map(frC);
-    if (r.length) put(r, bf, jDir(o));
-  }
-  if (!sp.length) return;
-  const l = cached('fp' + o.id + '|' + R_.map(r => r.length + ':' + Math.round(r[0][0])).join(), () =>
-    sp.map(s => ({
-      s,
-      q: panelsOf(o)
-        .filter(p => p.a > s.a - 1 && p.b < s.b + 1)
-        .map(p => {
-          const c = crossAt(x, (p.a + p.b) / 2),
-            u = V.sub(c.b, c.a);
-          return { r: cutTo(R_, ringAt(o, x, p.a, p.b)), d: (Math.atan2(u[1], u[0]) * 180) / Math.PI + 90 };
-        })
-    }))
-  );
-  l.forEach(({ s, q }) => {
-    const f = getF(t, s.n).f;
-    if (f !== 'none') q.forEach(k => k.r.length && put(k.r, f, k.d));
-  });
 }
 // how much of each other finish there is, and where the biggest piece of it lies
 const finTally = () =>
@@ -12333,7 +12325,7 @@ const hostOf = o => {
       b = Math.max(...v),
       l = finsOf(t);
     if (!l.some(k => sameF(k.n, n))) {
-      l.push({ n, f: JN[q.fill] || q.fill === 'none' ? drawF(n) : q.fill });
+      l.push({ n, f: 'none' });
       putFins(t, l);
     }
     h.fins = [...(h.fins || []), { n, ...tiePair(h, x, a, b) }];
@@ -12445,22 +12437,6 @@ const addBand = (o, t) => {
   });
   say('Edge band added: 1\'-0" wide.');
 };
-// what one of the finishes looks like
-const finLook = (k, t, n) =>
-  hardT(t) &&
-  k.pick(
-    'Drawn as',
-    patternList(f => !JN[f]),
-    getF(t, n).f,
-    v =>
-      commit(() => {
-        const q = finsOf(t),
-          x = q.find(x => sameF(x.n, n));
-        if (!x) return;
-        x.f = v;
-        putFins(t, q);
-      })
-  );
 const finUI = (k, l) => {
   const t = ty(l[0].type);
   if (!canF(t)) return;
@@ -12504,7 +12480,6 @@ const bandUI = (k, P, t) => {
     },
     sugF(t)
   );
-  finLook(k, t, b.n);
   k.text('Width', fmt(b.w), v => {
     const n = inches(v);
     if (n >= 1) set({ w: Math.min(n, pathOf(o).w * 0.8) });
@@ -14746,7 +14721,6 @@ const alongOf = p => {
     const f = toneOf(t);
     if (f && f !== TONES[0]) out.push({ k: 'poly', R: R_, fill: f });
     if (JN[t.fill]) {
-      finPrims(out, R_, t, A, o);
       jointPrims(out, R_, t, A, pts, o);
       return finEdges(out, R_, t, A, o);
     }
@@ -14755,7 +14729,6 @@ const alongOf = p => {
       const along = o && o.pts && t.fill === 'across' ? jDir(o) + turnO(o) : pts ? alongOf(pts) : 0;
       hatch(out, R_, t.fill, A, along, HATCH, toned(t) && t.fill in QUIET ? QUIET[t.fill] : PAT[t.fill]);
     }
-    finPrims(out, R_, t, A, o);
     finEdges(out, R_, t, A, o);
   };
 
@@ -18782,6 +18755,16 @@ function plan_(A, v) {
           !(W_ === 'after' && o.in && !P_.focus.includes('furnish') && !lensHas(P_, 'furnish'))
       )
       .forEach(o => out.push({ k: 'poly', R: [flat(o.pts, true)], fill: '#ececec' }));
+  // on the screen only, faint
+  if (SCRN && !v.src && !WIRE)
+    beyond(p).forEach(r => {
+      if (hid(r) || (D_ && r.o.out)) return;
+      const l = [],
+        R_ = r.ps.map(frC);
+      if (!D_ && !Pl && v.hatch) paint(l, R_, ty(r.type), A, r.pts, r.o);
+      R_.forEach(q => l.push(path(q, penOf(ty(r.type), A, r.o), A, { closed: true, col: tone(r.o) })));
+      out.push(...l.map(q => ({ ...q, faint: 1 })));
+    });
   // loose stone and plants cross their own line a little, over the ground next to them. The line stays on top
   const spilt = [],
     lines = real(p).filter(o => o.type !== undefined && holds(o) && !unseen(o, v.hide)),
@@ -19649,6 +19632,17 @@ function hold(fn) {
     e = i ? WC : WO;
   off = [a[i][0] - e[0] * Z, a[i][1] - e[1] * Z];
 }
+// a sheet with nothing on it says how to begin
+function howTo(p) {
+  if (p.kind === 'detail') {
+    if (p.cover || drawingsOn(p).length) return '';
+    return p.secs ? 'Empty. Draw a section on a plan.' : 'Empty. Pick a detail under Add.';
+  }
+  if (p.when !== 'remove') return '';
+  const was = D.items.filter(o => !o.in && !o.only && canGo(o));
+  if (!was.length) return 'Empty. Draw what is there on the existing plan first.';
+  return was.some(o => o.out || moveOf(o)) ? '' : 'Click what comes out.';
+}
 function goto(s, f) {
   if (s.id !== ap) {
     LASTP = ap;
@@ -19691,7 +19685,9 @@ function goto(s, f) {
     opt.shape = d ? 'box' : 'path';
     opt.fill = false;
   }
-  if (d && !goto.told && !f) {
+  const start = f ? '' : howTo(page());
+  if (start) say(start);
+  else if (d && !goto.told && !f) {
     goto.told = 1;
     say((touch ? 'Double-tap' : 'Double-click') + ' to edit.');
   } else if (T.k === 'select') $('#hint').classList.remove('on');
@@ -22611,8 +22607,10 @@ function place_(p, Tf, z) {
 let LW = 1;
 function svg(l, Tf, z, raw, force, bump = 0) {
   const f = raw ? r2 : r1;
-  let h = '';
+  let h = '',
+    dim = false;
   for (let p of l) {
+    if (!!p.faint !== dim) h += (dim = !dim) ? '<g opacity=".3">' : '</g>';
     const col = force || p.col || INK;
     if (p.k === 'hatch') {
       // the same marks at every zoom, only bigger. Too thin for the screen, a line pales instead of thickening. Up close it stays as thin as any other line
@@ -22663,7 +22661,7 @@ function svg(l, Tf, z, raw, force, bump = 0) {
       h += `<circle cx="${f(c[0])}" cy="${f(c[1])}" r="${f(p.r * z)}" ${st}/>`;
     } else h += `<path d="${dOf(p.pts, p.closed, Tf, z, f)}" ${st}/>`;
   }
-  return h;
+  return dim ? h + '</g>' : h;
 }
 const rect = (b, x) => {
   const a = Sw(b);
@@ -24176,6 +24174,7 @@ function deskBar() {
     ...(n ? [top_(n + (n > 1 ? ' issues' : ' issue'), nextCheck, 'ck q')] : []),
     top_('Print', () => openPrint(!printing), 'pr')
   );
+  roomFor();
 }
 
 // The whole table, in place of the sheet
@@ -25202,20 +25201,44 @@ cv.addEventListener(
   e => {
     if (T.k !== 'select' || sel.size || lk || ds || !inDesk(e)) return;
     e.stopImmediatePropagation();
-    const r = stE.getBoundingClientRect(),
-      z0 = Z,
-      o0 = [...off],
-      b = sBox(page()),
-      k = Math.min((r.width - LW_() - 24) / (OT.w + 0.71), 15 / (S2 * 1.35)),
-      z = k / D.scale;
-    if (Math.abs(Z / z - 1) < 0.03) return jump(ap);
-    Z = z;
-    off = [LW_() + 12 - (b[2] - 0.12 * D.scale) * Z, BAR + 12 - b[1] * Z];
-    render();
-    fly(z0, o0);
+    offPage() ? jump(ap) : toDesk();
   },
   true
 );
+// the table filling the window, with a sliver of the page at the left
+function toDesk() {
+  const r = stE.getBoundingClientRect(),
+    z0 = Z,
+    o0 = [...off],
+    b = sBox(page());
+  Z = Math.min((r.width - LW_() - 24) / (OT.w + 0.71), 15 / (S2 * 1.35)) / D.scale;
+  off = [LW_() + 12 - (b[2] - 0.12 * D.scale) * Z, BAR + 12 - b[1] * Z];
+  render();
+  fly(z0, o0);
+}
+// the page is out of sight, or nearly
+function offPage() {
+  if (REFV || ds || phone() || !$('#home').hidden) return false;
+  const b = pageBox(),
+    r = stE.getBoundingClientRect(),
+    w = Math.min(b[2], r.width) - Math.max(b[0], 0),
+    h = Math.min(b[3], r.height) - Math.max(b[1], BAR);
+  return w < r.width * 0.12 || h < r.height * 0.12;
+}
+// a wide sheet leaves little room for the table, so one button goes to the rest of it and the same one comes back
+const moreE = E('button', { id: 'more_', type: 'button' });
+moreE.onclick = () => {
+  moreE.blur();
+  offPage() ? jump(ap) : toDesk();
+};
+stE.append(moreE);
+function seatMore(r, pb) {
+  const away = offPage(),
+    cut = !otE.hidden && OT.els.length && pb[2] + (OT.w + 0.56) * D.scale * Z > r.width + 40;
+  moreE.hidden = !(away || (cut && T.k === 'select' && pb[2] < r.width - 60));
+  moreE.textContent = away ? '\u2039 Back to the page' : 'More \u203a';
+  moreE.className = away ? 'back' : '';
+}
 addEventListener(
   'keydown',
   e => {
@@ -25418,6 +25441,11 @@ function under() {
     }),
     ...(MSET ? f.rows : [])
   );
+}
+function openSet() {
+  if (offPage()) jump(ap);
+  if (phone()) lpE.classList.add('open');
+  if (!MSET) setE.querySelector('.hd_').click();
 }
 function sheetFacts() {
   const x = page(),
@@ -25721,7 +25749,8 @@ function opts() {
 function optsTool() {
   const b = $('#opts');
   b.replaceChildren();
-  const re = () => {
+  const again = () => (loopOf() ? [loopBtn()] : []),
+    re = () => {
       dr = [];
       setTool('draw', T.par ? { par: 1 } : {});
     },
@@ -25833,7 +25862,7 @@ function optsTool() {
         ...(k === 'line' || rowNow() ? [B('Close', () => finish(true))] : []),
         B('Finish', () => finish(k === 'area'), true)
       );
-    else b.append(done);
+    else b.append(...again(), done);
     if (LENS.size)
       b.append(
         B(
@@ -25872,6 +25901,7 @@ function optsTool() {
         v => (opt.size = v),
         'Text size'
       ),
+      ...again(),
       done
     );
   else if (T.k === 'dim' || T.k === 'radius')
@@ -25885,6 +25915,7 @@ function optsTool() {
         v => setTool(v),
         'Kind'
       ),
+      ...again(),
       done
     );
   else if (D.edit && T.k === 'select')
@@ -25968,6 +25999,7 @@ function optsTool() {
               : [])
           ]
         : []),
+      ...again(),
       done
     );
   if (ptOn()) b.append(B('Delete this point', cutPt));
@@ -26062,6 +26094,15 @@ const runCmd = (n, a = '') => CM.find(c => c.n === n).run(a),
     return d;
   };
 withChoices.n = 0;
+// one click takes the whole value, so what is typed replaces it. A second click puts the cursor in it
+const wholeIn = i => {
+  i.onfocus = () => i.select();
+  i.onpointerdown = e => {
+    if (document.activeElement === i) return;
+    e.preventDefault();
+    i.focus({ preventScroll: true });
+  };
+};
 // what a bar is made with: settings, then actions. A setting's name is used once, so the first to claim it stays
 function barKit() {
   const fields = [],
@@ -26075,6 +26116,7 @@ function barKit() {
     },
     text = (name, v, set, choices) => {
       const i = E('input', { value: v, size: Math.max(4, Math.min(26, String(v).length + 1)) });
+      wholeIn(i);
       i.onchange = () => set(i.value);
       field(name, i, ...(choices ? [withChoices(i, choices)] : []));
     };
@@ -26247,13 +26289,13 @@ function frameBar(k, x) {
   if (isD(x) && !isIns(x)) k.box('Labels', x.labels !== false, v => set('labels', v));
   if (x.t === 'draw' && (x.key || x.typ !== undefined))
     k.box('Marked typical', x.typ !== 0, v => set('typ', v ? 1 : 0));
-  if (isD(x) && !x.map && !isIns(x)) aboutField(k, x);
+  if (isD(x) && !x.map && !isIns(x) && (thumbs() || !x.key)) aboutField(k, x);
   if (x.key) {
     const t = x.key[0] === '*' ? null : ty(x.key);
     if (t && layersOf(t.layers).length) layerFields(k, t);
     else if (t && edgeK(t) && t.look !== 'edging')
       k.feet('Height', t.height_ft, v => commit(() => (t.height_ft = v)));
-    k.act('Edit its shapes by hand', () => {
+    k.act('Edit its shapes', () => {
       unlock(x);
       goIn(byId(x.id));
     });
@@ -26274,6 +26316,8 @@ const aboutField = (k, x) =>
     v => commit(() => (x.about = v))
   );
 function frameActs(k, x) {
+  // with a mouse, a double-click opens it and the keys do the rest
+  if (!thumbs()) return;
   if (ds !== x.id) k.act('Edit', () => goIn(x), { on: true });
   k.act('Copy', () => {
     let c;
@@ -26342,7 +26386,7 @@ function sectionBar(k, x) {
       panel();
     };
   if (!x.own) {
-    aboutField(k, x);
+    if (thumbs()) aboutField(k, x);
     k.pick(
       'Show beyond',
       [['', 'Cut only'], ...[10, 20, 40, 80].map(v => [v, v + "' past the cut"])],
@@ -26359,14 +26403,14 @@ function sectionBar(k, x) {
       x.vx || 1,
       v => reSec(x, () => (x.vx = +v))
     );
-    k.act('Convert to shapes', () => toShapes(x));
+    if (thumbs()) k.act('Convert to shapes', () => toShapes(x));
     k.act('Flip view', () => commit(() => flipCut(x)));
   }
   if (!home) {
     k.act('Go to sheet', () => goSee(byId(x.on)));
     return k.act('Delete', del);
   }
-  k.act('Go to plan', () => goSee(pg(x.set)));
+  if (thumbs()) k.act('Go to plan', () => goSee(pg(x.set)));
   k.act('Add a person', () => {
     commit(() =>
       D.items.push({ id: D.next++, k: 'point', type: 'dman', in: 1, only: x.id, x: section(x).L * 0.4, y: 0 })
@@ -26909,7 +26953,7 @@ selE.addEventListener('keydown', e => {
 const barIn = (t, v, f) => {
   const i = E('input', { value: v, ariaLabel: t });
   i.size = Math.max(6, v.length + 1);
-  i.onfocus = () => i.select();
+  wholeIn(i);
   i.onkeydown = e => {
     e.stopPropagation();
     if (e.key === 'Enter') {
@@ -27152,14 +27196,8 @@ function seat() {
     home_ = !$('#home').hidden;
   mainE.classList.toggle('tool', tool);
   mainE.classList.toggle('up', ONTOP());
-  if (ONTOP()) {
-    // between the project's name and what is always at the right
-    const at = barE.querySelector('i');
-    if (at) {
-      stE.style.setProperty('--tl', at.offsetLeft + 'px');
-      stE.style.setProperty('--tr', r.width - at.offsetLeft - at.offsetWidth + 'px');
-    }
-  }
+  roomFor();
+  seatMore(r, pb);
   lpE.hidden = home_ || (ph_ && !lpE.classList.contains('open'));
   lpE.style.width = ph_ ? '' : NW + 'px';
   {
@@ -27202,22 +27240,33 @@ function seat() {
 
 // everything is in one bar across the top. A phone or a tablet keeps what is under the thumb at the bottom
 const ONTOP = () => !COARSE && !phone();
+// the tools go between the project's name and what is always at the right
+function roomFor() {
+  const at = ONTOP() && barE.querySelector('i');
+  if (!at) return;
+  stE.style.setProperty('--tl', at.offsetLeft + 'px');
+  stE.style.setProperty('--tr', stE.clientWidth - at.offsetLeft - at.offsetWidth + 'px');
+}
 // a word of help goes in the empty part of the bar, or just under it when the bar is full
 function seatHint() {
   const h = $('#hint');
   if (!ONTOP() || !h.classList.contains('on')) return;
   const b = [idleE, selE, $('#dock')].find(e => e.offsetParent),
     r = stE.getBoundingClientRect(),
-    last_ = b && [...(b.id === 'dock' ? $('#opts') : b).children].filter(e => e.offsetWidth).pop(),
+    kids = b ? [...(b.id === 'dock' ? $('#opts') : b).children].filter(e => e.offsetWidth) : [],
+    last_ = kids[kids.length - 1],
+    rows_ = last_ && last_.getBoundingClientRect().top >= kids[0].getBoundingClientRect().bottom, // the bar took two lines
     x = last_ ? last_.getBoundingClientRect().right - r.left + 22 : 0,
     end = r.width - parseFloat(stE.style.getPropertyValue('--tr') || 0) - 12;
   h.classList.remove('under');
+  h.style.top = '';
   h.style.left = x + 'px';
   h.style.right = r.width - end + 'px';
-  if (h.scrollWidth > h.clientWidth || x > end - 60) {
+  if (rows_ || h.scrollWidth > h.clientWidth || x > end - 60) {
     h.classList.add('under');
     h.style.left = LW_() + 'px'; // clear of the list of sheets
     h.style.right = '';
+    h.style.top = b.offsetHeight + 'px';
   }
 }
 
@@ -28363,7 +28412,7 @@ const CM = [
     }
   ],
   ['Move', 'mm', '', s => xyArg(s, false)],
-  ['Copy', 'cc', '', s => xyArg(s, true)],
+  ['Copy', 'cc', '', s => (one() && isD(one()) && !ds ? barAct('Copy') : xyArg(s, true))],
   [
     'Rotate',
     'rr',
@@ -28450,6 +28499,8 @@ const CM = [
     () => barAct('Set as finish', 'Select one shape that lies on a path or a slab.')
   ],
   ['Edge finish', '', 'a band along a path', () => barAct('Edge finish', 'Select one path first.')],
+  ['Convert to shapes', '', 'a section', () => barAct('Convert to shapes', 'Select a section first.')],
+  ['Go to plan', '', 'from a section', () => barAct('Go to plan', 'Select a section first.')],
   ['Make unique', '', 'Ctrl+U', () => makeUnique()],
   ['Make a block', '', 'Ctrl+B', () => makeBlock()],
   ['Group tag', '', 'plants', () => barAct('Group tag', 'Select plants that have separate tags.')],
@@ -28719,21 +28770,49 @@ const choose = (l, m) => {
 };
 
 // Typing a command: matching it, listing it, running it
+// what other programs call things, and where each one is here. Without these a word like "save" would name a material
+const OTHERS = [
+  ['save, export, pdf, dxf, zip, download, backup', 'Print, save or export', () => openPrint(true)],
+  ['fit, home, zoom in, zoom out, zoom fit, zoom extents, fit page, back, reset view', 'Zoom to the sheet'],
+  ['new sheet, new page, add page', 'Add sheet'],
+  ['text', 'Note'],
+  ['tag, callout', 'Label'],
+  [
+    'table, legend, schedule, price, cost, total, budget, quantities, color, finish, pattern, hatch, material',
+    'Open the table',
+    () => tabE.hidden && showTable()
+  ],
+  ['layer, layers, visibility', 'Hide'],
+  ['north', 'Rotate view'],
+  ['scale, settings, units, paper size, sheet size', 'Settings', () => openSet()],
+  ['help, keys', 'Shortcuts'],
+  ['demolish, demo', 'Remove'],
+  ['ungroup, explode', 'Break apart'],
+  ['duplicate', 'Copy'],
+  ['erase', 'Delete']
+].map(([w, t, go]) => ({ w: w.split(', '), t, go: go || (() => runCmd(t)) }));
 /* "holly 5'" says both at once */
 function suggest(q) {
-  const m = /^(.*\p{L}\S*)\s+(\d[\d.]*\s*(?:'|\u2019|ft\b|feet\b)[\d\s."\u201d-]*)$/iu.exec(q.trim()),
+  const m = /^(.*\p{L}\S*)\s+(\d[\d.]*\s*(?:'|\u2019|ft\b|feet\b)[\d\s."\u201d-]*|\d{1,3})$/iu.exec(q.trim()),
+    // "holly 5" is feet too, but only for a plant: "bench 2" may be a name
+    bare = m && /^\d+$/.test(m[2]),
     L = matching(q);
   if (!m) return L;
   const w = m[1].toLowerCase().split(' ')[0];
   if (CM.some(c => c.n.toLowerCase().split(' ')[0] === w || c.a === w)) return L;
-  const n = parseLen(m[2]);
+  const n = parseLen(m[2] + (bare ? "'" : ''));
   if (!(n > 0)) return L;
   const P_ = matching(m[1])
     .filter(s =>
       s.t.startsWith('New: ')
-        ? /^(tree|shrub|perennial|evergreen|object)$/.test(s.h)
+        ? (bare ? /^(tree|shrub|perennial|evergreen)$/ : /^(tree|shrub|perennial|evergreen|object)$/).test(s.h)
         : s.t.startsWith('Draw ') &&
-          D.types.some(t => t.kind === 'point' && 'draw ' + t.name.toLowerCase() === s.t.toLowerCase())
+          D.types.some(
+            t =>
+              t.kind === 'point' &&
+              (!bare || PLANTS.includes(t.look)) &&
+              'draw ' + t.name.toLowerCase() === s.t.toLowerCase()
+          )
     )
     .map(s => ({
       ...s,
@@ -28766,8 +28845,12 @@ function matching(q) {
       s = 99;
       a = q.slice(n.length);
     } else if (n.startsWith(l)) s = 80;
+    else if (n.split(' ').includes(l)) s = 59.8;
     else if (n.split(' ').some(w => w.startsWith(l))) s = 50;
     if (s) out.push({ s, t: c.n + (a.trim() ? ' ' + a.trim() : ''), h: c.h, c: k, go: () => c.run(a) });
+  });
+  OTHERS.forEach(o => {
+    if (o.w.includes(l) && !out.some(x => x.s >= 99)) out.push({ s: 99, t: o.t, h: '', c: '', go: o.go });
   });
   // "to gravel" makes what is selected gravel
   const to = l.match(/^(?:change )?to(?: (.*))?$/),
@@ -28809,8 +28892,10 @@ function matching(q) {
     .slice(0, 5)
     .forEach(t =>
       out.push({
-        s:
-          t.name.toLowerCase() === l
+        // what only a detail can hold never comes before what this sheet can
+        s: !fitsT(t)
+          ? 45
+          : t.name.toLowerCase() === l
             ? 97
             : t.name.toLowerCase().startsWith(l)
               ? 90
@@ -29227,8 +29312,8 @@ const canMode = k => {
 function modeKey(k) {
   if (T.k === 'select' || (T.k === 'draw' && ty(opt.type).kind === 'point' && !T.par)) return false;
   if (k === 'l' && ['draw', 'dim', 'radius'].includes(T.k)) {
-    opt.once = !opt.once;
-    say(opt.once ? 'Repeat off.' : 'Repeat on.');
+    setLoop(!LOOPS[loopOf()]);
+    say(LOOPS[loopOf()] ? 'Repeat.' : 'Once.');
     return true;
   }
   if (k === 'a' && T.k === 'text') {
@@ -29317,6 +29402,7 @@ function esc_() {
       redo_();
       return say('');
     }
+    if (offPage()) return jump(ap);
   }
   sel.clear();
   bend = false;
@@ -29742,7 +29828,9 @@ const HINT = {
 function setTool(k, ...a) {
   const p = NEWP;
   NEWP = '';
+  if (k !== 'select' && offPage()) jump(ap);
   const x = takeTool(k, ...a);
+  if (NEWT && (T.k !== 'draw' || opt.type !== NEWT)) unname();
   if (T.k === 'draw' && NEWT) NEWP = NEWT;
   else if (T.k === 'draw' && p === opt.type) NEWP = p;
   else if (k === 'select' && p && !sel.size && ty(p) && D.items.some(o => o.type === p)) {
@@ -30060,6 +30148,11 @@ function pick_(p) {
     const f_ = l.filter(isFoot).reverse(),
       fe = f_.find(o => near(o.pts, p, true).d < tol) || (!x && f_.find(o => inside(p, flat(o.pts, true))));
     if (!fe && x && locked(x.o)) return null;
+    const out_ =
+      !fe &&
+      !x &&
+      [...beyond(ph)].reverse().find(r => !unseen(r.o) && !locked(r.o) && l.includes(r.o) && inRings(p, r.ps));
+    if (out_) return out_.o;
     return fe || (x ? x.o : null) || sites().find(s => inside(p, flat(s.pts, true))) || null;
   });
 }
@@ -31234,32 +31327,58 @@ const dimNow = c => {
     [, n] = dimAxis(ax, a, b);
   return { k: 'dim', a, b, ...(ax != null ? { ax } : {}), off: V.dot(V.sub(c, a), n) };
 };
+// a tool does its job once and hands back what it made, or keeps going. Each kind of tool remembers which
+const LOOPS = { shape: false, plant: true, dim: true, label: true, note: false, copy: true };
+try {
+  Object.assign(LOOPS, JSON.parse(localStorage.getItem('repeat') || '{}'));
+} catch (e) {}
+const loopOf = () =>
+    T.par
+      ? ''
+      : T.k === 'draw'
+        ? ty(opt.type).kind === 'point'
+          ? 'plant'
+          : 'shape'
+        : { dim: 'dim', radius: 'dim', label: 'label', text: 'note', copy: 'copy' }[T.k] || '',
+  setLoop = on => {
+    LOOPS[loopOf()] = on;
+    try {
+      localStorage.setItem('repeat', JSON.stringify(LOOPS));
+    } catch (e) {}
+    opts();
+  },
+  loopBtn = () => {
+    const on = LOOPS[loopOf()],
+      b = B(
+        'Repeat',
+        () => setLoop(!on),
+        on,
+        on
+          ? 'On: keeps going until Esc. Key: L, once you have started'
+          : 'Off: does it once. Key: L, once you have started'
+      );
+    b.ariaPressed = on;
+    return b;
+  };
 const over1 = n => {
-  if (NEWT && edits > n && T.k === 'draw' && !dr.length && opt.type === NEWT) {
-    const o = D.items[D.items.length - 1];
-    if (o && o.k === 'point' && !isET(o)) {
-      NEWT = '';
-      return say('Pick next location. Enter to finish.');
-    }
-    NEWT = '';
-    if (o && !o.only) {
-      dr = [];
-      setTool('select');
-      if (!byId(o.id)) return;
-      sel = new Set([o.id]);
-      opts();
-      over();
-      panel();
-      const t = ty(o.type);
-      say(isET(o) ? '' : t.name + ' added.');
-      return;
-    }
+  const k = loopOf(),
+    drew = T.k === 'draw';
+  if (!k || edits <= n || (dr.length && !T.chain) || (drew && !D.items.some(o => o.type === opt.type))) return;
+  const first = drew && opt.type === NEWT;
+  if (first) NEWT = '';
+  if (LOOPS[k]) {
+    if (first) opts();
+    return first && k === 'plant' ? say('Pick next location. Enter to finish.') : undefined;
   }
-  if (opt.once && edits > n && ['draw', 'dim', 'radius'].includes(T.k) && (!dr.length || T.chain)) {
-    T.chain = null;
-    dr = [];
-    setTool('select');
-  }
+  const o = drew && D.items[D.items.length - 1];
+  T.chain = null;
+  dr = [];
+  setTool('select');
+  if (!o || isG(o) || !byId(o.id)) return;
+  sel = new Set([o.id]);
+  opts();
+  over();
+  panel();
 };
 function click(p) {
   const n = edits,
@@ -31534,7 +31653,10 @@ function click_(p) {
         setTool('select');
         return alignPhoto([xy(a), V.add(a, e)], [xy(c), V.add(c, e)]);
       }
-      return shiftBy(d, s === 'copy');
+      shiftBy(d, s === 'copy');
+      // the same base point again, so each click sets down another
+      if (T.k === 'copy') dr = [a];
+      return over();
     }
     if (s === 'mirror') {
       dr = [];
@@ -31593,9 +31715,12 @@ function setLay(fn) {
 function shiftBy(d, copy) {
   const l = copy ? need() : picked().filter(o => o.k !== 'site');
   if (!l.length) return setTool('select');
+  const again = copy && T.k === 'copy' && LOOPS.copy;
   commit(() => {
-    if (copy) sel = new Set(l.map(o => shiftItem(dupe(o), d).id));
-    else
+    if (copy) {
+      const c = l.map(o => shiftItem(dupe(o), d).id);
+      if (!again) sel = new Set(c);
+    } else
       link5(
         'move',
         l.map(o => o.id),
@@ -31607,8 +31732,8 @@ function shiftBy(d, copy) {
         }
       );
   });
-  if (!copy) setTool('select');
-  else say('Copied. Pick next base point, or Esc.');
+  if (again) say('Copied. Click for another, or Esc.');
+  else setTool('select');
 }
 function finish(close) {
   const n = edits;
@@ -31716,13 +31841,15 @@ function writeNote(p, to) {
             ...(to ? { to: xy(to) } : {}),
             ...(opt.cloud ? { cloud: 1 } : {})
           });
-          sel = new Set([o.id]);
+          if (!LOOPS.note) sel = new Set([o.id]);
         });
+      if (str && LOOPS.note) queueMicrotask(() => setTool('text'));
     },
     { name: 'Note', ph: 'note', size: TXT[opt.size], area: 1 }
   );
   T = { k: 'select' };
   dr = [];
+  say('');
   opts();
   over();
 }

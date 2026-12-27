@@ -29,6 +29,15 @@ const runCmd = (n, a = '') => CM.find(c => c.n === n).run(a),
     return d;
   };
 withChoices.n = 0;
+// one click takes the whole value, so what is typed replaces it. A second click puts the cursor in it
+const wholeIn = i => {
+  i.onfocus = () => i.select();
+  i.onpointerdown = e => {
+    if (document.activeElement === i) return;
+    e.preventDefault();
+    i.focus({ preventScroll: true });
+  };
+};
 // what a bar is made with: settings, then actions. A setting's name is used once, so the first to claim it stays
 function barKit() {
   const fields = [],
@@ -42,6 +51,7 @@ function barKit() {
     },
     text = (name, v, set, choices) => {
       const i = E('input', { value: v, size: Math.max(4, Math.min(26, String(v).length + 1)) });
+      wholeIn(i);
       i.onchange = () => set(i.value);
       field(name, i, ...(choices ? [withChoices(i, choices)] : []));
     };
@@ -214,13 +224,13 @@ function frameBar(k, x) {
   if (isD(x) && !isIns(x)) k.box('Labels', x.labels !== false, v => set('labels', v));
   if (x.t === 'draw' && (x.key || x.typ !== undefined))
     k.box('Marked typical', x.typ !== 0, v => set('typ', v ? 1 : 0));
-  if (isD(x) && !x.map && !isIns(x)) aboutField(k, x);
+  if (isD(x) && !x.map && !isIns(x) && (thumbs() || !x.key)) aboutField(k, x);
   if (x.key) {
     const t = x.key[0] === '*' ? null : ty(x.key);
     if (t && layersOf(t.layers).length) layerFields(k, t);
     else if (t && edgeK(t) && t.look !== 'edging')
       k.feet('Height', t.height_ft, v => commit(() => (t.height_ft = v)));
-    k.act('Edit its shapes by hand', () => {
+    k.act('Edit its shapes', () => {
       unlock(x);
       goIn(byId(x.id));
     });
@@ -241,6 +251,8 @@ const aboutField = (k, x) =>
     v => commit(() => (x.about = v))
   );
 function frameActs(k, x) {
+  // with a mouse, a double-click opens it and the keys do the rest
+  if (!thumbs()) return;
   if (ds !== x.id) k.act('Edit', () => goIn(x), { on: true });
   k.act('Copy', () => {
     let c;
@@ -309,7 +321,7 @@ function sectionBar(k, x) {
       panel();
     };
   if (!x.own) {
-    aboutField(k, x);
+    if (thumbs()) aboutField(k, x);
     k.pick(
       'Show beyond',
       [['', 'Cut only'], ...[10, 20, 40, 80].map(v => [v, v + "' past the cut"])],
@@ -326,14 +338,14 @@ function sectionBar(k, x) {
       x.vx || 1,
       v => reSec(x, () => (x.vx = +v))
     );
-    k.act('Convert to shapes', () => toShapes(x));
+    if (thumbs()) k.act('Convert to shapes', () => toShapes(x));
     k.act('Flip view', () => commit(() => flipCut(x)));
   }
   if (!home) {
     k.act('Go to sheet', () => goSee(byId(x.on)));
     return k.act('Delete', del);
   }
-  k.act('Go to plan', () => goSee(pg(x.set)));
+  if (thumbs()) k.act('Go to plan', () => goSee(pg(x.set)));
   k.act('Add a person', () => {
     commit(() =>
       D.items.push({ id: D.next++, k: 'point', type: 'dman', in: 1, only: x.id, x: section(x).L * 0.4, y: 0 })
@@ -876,7 +888,7 @@ selE.addEventListener('keydown', e => {
 const barIn = (t, v, f) => {
   const i = E('input', { value: v, ariaLabel: t });
   i.size = Math.max(6, v.length + 1);
-  i.onfocus = () => i.select();
+  wholeIn(i);
   i.onkeydown = e => {
     e.stopPropagation();
     if (e.key === 'Enter') {

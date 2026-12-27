@@ -1,19 +1,47 @@
 // Typing a command: matching it, listing it, running it
+// what other programs call things, and where each one is here. Without these a word like "save" would name a material
+const OTHERS = [
+  ['save, export, pdf, dxf, zip, download, backup', 'Print, save or export', () => openPrint(true)],
+  ['fit, home, zoom in, zoom out, zoom fit, zoom extents, fit page, back, reset view', 'Zoom to the sheet'],
+  ['new sheet, new page, add page', 'Add sheet'],
+  ['text', 'Note'],
+  ['tag, callout', 'Label'],
+  [
+    'table, legend, schedule, price, cost, total, budget, quantities, color, finish, pattern, hatch, material',
+    'Open the table',
+    () => tabE.hidden && showTable()
+  ],
+  ['layer, layers, visibility', 'Hide'],
+  ['north', 'Rotate view'],
+  ['scale, settings, units, paper size, sheet size', 'Settings', () => openSet()],
+  ['help, keys', 'Shortcuts'],
+  ['demolish, demo', 'Remove'],
+  ['ungroup, explode', 'Break apart'],
+  ['duplicate', 'Copy'],
+  ['erase', 'Delete']
+].map(([w, t, go]) => ({ w: w.split(', '), t, go: go || (() => runCmd(t)) }));
 /* "holly 5'" says both at once */
 function suggest(q) {
-  const m = /^(.*\p{L}\S*)\s+(\d[\d.]*\s*(?:'|\u2019|ft\b|feet\b)[\d\s."\u201d-]*)$/iu.exec(q.trim()),
+  const m = /^(.*\p{L}\S*)\s+(\d[\d.]*\s*(?:'|\u2019|ft\b|feet\b)[\d\s."\u201d-]*|\d{1,3})$/iu.exec(q.trim()),
+    // "holly 5" is feet too, but only for a plant: "bench 2" may be a name
+    bare = m && /^\d+$/.test(m[2]),
     L = matching(q);
   if (!m) return L;
   const w = m[1].toLowerCase().split(' ')[0];
   if (CM.some(c => c.n.toLowerCase().split(' ')[0] === w || c.a === w)) return L;
-  const n = parseLen(m[2]);
+  const n = parseLen(m[2] + (bare ? "'" : ''));
   if (!(n > 0)) return L;
   const P_ = matching(m[1])
     .filter(s =>
       s.t.startsWith('New: ')
-        ? /^(tree|shrub|perennial|evergreen|object)$/.test(s.h)
+        ? (bare ? /^(tree|shrub|perennial|evergreen)$/ : /^(tree|shrub|perennial|evergreen|object)$/).test(s.h)
         : s.t.startsWith('Draw ') &&
-          D.types.some(t => t.kind === 'point' && 'draw ' + t.name.toLowerCase() === s.t.toLowerCase())
+          D.types.some(
+            t =>
+              t.kind === 'point' &&
+              (!bare || PLANTS.includes(t.look)) &&
+              'draw ' + t.name.toLowerCase() === s.t.toLowerCase()
+          )
     )
     .map(s => ({
       ...s,
@@ -46,8 +74,12 @@ function matching(q) {
       s = 99;
       a = q.slice(n.length);
     } else if (n.startsWith(l)) s = 80;
+    else if (n.split(' ').includes(l)) s = 59.8;
     else if (n.split(' ').some(w => w.startsWith(l))) s = 50;
     if (s) out.push({ s, t: c.n + (a.trim() ? ' ' + a.trim() : ''), h: c.h, c: k, go: () => c.run(a) });
+  });
+  OTHERS.forEach(o => {
+    if (o.w.includes(l) && !out.some(x => x.s >= 99)) out.push({ s: 99, t: o.t, h: '', c: '', go: o.go });
   });
   // "to gravel" makes what is selected gravel
   const to = l.match(/^(?:change )?to(?: (.*))?$/),
@@ -89,8 +121,10 @@ function matching(q) {
     .slice(0, 5)
     .forEach(t =>
       out.push({
-        s:
-          t.name.toLowerCase() === l
+        // what only a detail can hold never comes before what this sheet can
+        s: !fitsT(t)
+          ? 45
+          : t.name.toLowerCase() === l
             ? 97
             : t.name.toLowerCase().startsWith(l)
               ? 90

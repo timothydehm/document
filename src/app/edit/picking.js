@@ -77,6 +77,11 @@ function pick_(p) {
     const f_ = l.filter(isFoot).reverse(),
       fe = f_.find(o => near(o.pts, p, true).d < tol) || (!x && f_.find(o => inside(p, flat(o.pts, true))));
     if (!fe && x && locked(x.o)) return null;
+    const out_ =
+      !fe &&
+      !x &&
+      [...beyond(ph)].reverse().find(r => !unseen(r.o) && !locked(r.o) && l.includes(r.o) && inRings(p, r.ps));
+    if (out_) return out_.o;
     return fe || (x ? x.o : null) || sites().find(s => inside(p, flat(s.pts, true))) || null;
   });
 }

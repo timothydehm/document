@@ -69,6 +69,11 @@ function under() {
     ...(MSET ? f.rows : [])
   );
 }
+function openSet() {
+  if (offPage()) jump(ap);
+  if (phone()) lpE.classList.add('open');
+  if (!MSET) setE.querySelector('.hd_').click();
+}
 function sheetFacts() {
   const x = page(),
     rows = x.kind === 'plan' ? planSettings(x) : [];

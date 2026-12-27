@@ -741,20 +741,44 @@ cv.addEventListener(
   e => {
     if (T.k !== 'select' || sel.size || lk || ds || !inDesk(e)) return;
     e.stopImmediatePropagation();
-    const r = stE.getBoundingClientRect(),
-      z0 = Z,
-      o0 = [...off],
-      b = sBox(page()),
-      k = Math.min((r.width - LW_() - 24) / (OT.w + 0.71), 15 / (S2 * 1.35)),
-      z = k / D.scale;
-    if (Math.abs(Z / z - 1) < 0.03) return jump(ap);
-    Z = z;
-    off = [LW_() + 12 - (b[2] - 0.12 * D.scale) * Z, BAR + 12 - b[1] * Z];
-    render();
-    fly(z0, o0);
+    offPage() ? jump(ap) : toDesk();
   },
   true
 );
+// the table filling the window, with a sliver of the page at the left
+function toDesk() {
+  const r = stE.getBoundingClientRect(),
+    z0 = Z,
+    o0 = [...off],
+    b = sBox(page());
+  Z = Math.min((r.width - LW_() - 24) / (OT.w + 0.71), 15 / (S2 * 1.35)) / D.scale;
+  off = [LW_() + 12 - (b[2] - 0.12 * D.scale) * Z, BAR + 12 - b[1] * Z];
+  render();
+  fly(z0, o0);
+}
+// the page is out of sight, or nearly
+function offPage() {
+  if (REFV || ds || phone() || !$('#home').hidden) return false;
+  const b = pageBox(),
+    r = stE.getBoundingClientRect(),
+    w = Math.min(b[2], r.width) - Math.max(b[0], 0),
+    h = Math.min(b[3], r.height) - Math.max(b[1], BAR);
+  return w < r.width * 0.12 || h < r.height * 0.12;
+}
+// a wide sheet leaves little room for the table, so one button goes to the rest of it and the same one comes back
+const moreE = E('button', { id: 'more_', type: 'button' });
+moreE.onclick = () => {
+  moreE.blur();
+  offPage() ? jump(ap) : toDesk();
+};
+stE.append(moreE);
+function seatMore(r, pb) {
+  const away = offPage(),
+    cut = !otE.hidden && OT.els.length && pb[2] + (OT.w + 0.56) * D.scale * Z > r.width + 40;
+  moreE.hidden = !(away || (cut && T.k === 'select' && pb[2] < r.width - 60));
+  moreE.textContent = away ? '\u2039 Back to the page' : 'More \u203a';
+  moreE.className = away ? 'back' : '';
+}
 addEventListener(
   'keydown',
   e => {

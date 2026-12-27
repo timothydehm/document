@@ -48,15 +48,7 @@ const FSUG = [
         FSUG.flatMap(x => x[1])
       ])[1]
     ])
-  ],
-  drawF = n =>
-    /tin|rake|groov|comb/i.test(n)
-      ? 'across'
-      : /aggreg|sandblast|seed|pebble/i.test(n)
-        ? 'stipple'
-        : /trowel|broom|smooth/i.test(n)
-          ? 'none'
-          : 'gray';
+  ];
 // one order for every list: what a thing is made of, from the slab up. The sheet, the bid form, the table and the library all read it
 const OTHER = 'Other materials',
   MADEO = ['Concrete', 'Asphalt', 'Brick', 'Stone', 'Wood', 'Metal', 'Fixtures', 'Soil and mulch'],
@@ -67,7 +59,7 @@ const OTHER = 'Other materials',
     ['Soil and mulch', /mulch|wood ?chip|compost|\bsoil|topsoil|\bsand\b/i],
     ['Brick', /brick|paver/i],
     ['Stone', /stone|limestone|granite|slate|boulder|gravel|rip ?-?rap/i],
-    ['Wood', /wood|timber|cedar|lumber|\bdeck|^(bench|fence)$/i],
+    ['Wood', /wood|timber|cedar|lumber|\bdeck|boardwalk|^(bench|fence)$/i],
     ['Metal', /steel|chain.?link|metal|alumin|\biron|^bollard$/i]
   ],
   counts = t => !!t && t.look === 'footprint' && t.count === 'yes',
@@ -121,7 +113,7 @@ const OTHER = 'Other materials',
 const learnF = (t, n) => {
   const l = finsOf(t);
   if (!n || l.some(x => sameF(x.n, n))) return;
-  l.push({ n, f: hardT(t) ? drawF(n) : 'none' });
+  l.push({ n, f: 'none' });
   putFins(t, l);
 };
 // how far along a path something is. A run of finish is tied to the edge beside it, measured from the end nearer the start, so it keeps its place when a corner moves
@@ -405,7 +397,7 @@ const panNow = () => {
     if (!PAN.m.length) PAN = null;
     return true;
   };
-// the pattern of a finish turns with each panel
+// where one finish stops and the next begins. The texture is the material's, whatever its finish
 function finEdges(out, R_, t, A, o) {
   if (!o || !t.finish || o.id == null || !o.fins) return;
   const x = pathOf(o),
@@ -421,60 +413,6 @@ function finEdges(out, R_, t, A, o) {
   );
   B_.forEach(b => [b.ln, ...b.cap].forEach(l => l.slice(1).forEach((p, i) => S.push(...clipSeg(l[i], p, R_)))));
   if (S.length) out.push({ k: 'hatch', S, g: 60, A, col: INK, pen: 'fine' });
-}
-function finPrims(out, R_, t, A, o) {
-  if (!o || !t.finish || o.id == null) return;
-  {
-    const B_ = bandsOf(o);
-    if (B_.length) {
-      B_.forEach(b => {
-        const f = getF(t, b.n).f,
-          q = f !== 'none' && cutTo(R_, b.ring);
-        if (!q || !q.length) return;
-        const c = flatFill({ fill: f }),
-          u = V.sub(...[b.ln[b.ln.length - 1], b.ln[0]]);
-        if (c) out.push({ k: 'poly', R: q, fill: c });
-        else hatch(out, q, f, A, (Math.atan2(u[1], u[0]) * 180) / Math.PI);
-      });
-      R_ = lessBands(o, R_.map(toC)).map(frC);
-      if (!R_.length) return;
-    }
-  }
-  const x = pathOf(o),
-    sp = spansOf(o),
-    bf = getF(t, ownF(o) || usualF(t)).f,
-    put = (r, f, d) => {
-      const c = flatFill({ fill: f });
-      if (c) out.push({ k: 'poly', R: r, fill: c });
-      else hatch(out, r, f, A, d + turnO(o));
-    };
-  if (bf !== 'none') {
-    let r = R_;
-    if (sp.length)
-      r = op(
-        'ctDifference',
-        R_.map(toC),
-        sp.map(s => toC(ringAt(o, x, s.a, s.b)))
-      ).map(frC);
-    if (r.length) put(r, bf, jDir(o));
-  }
-  if (!sp.length) return;
-  const l = cached('fp' + o.id + '|' + R_.map(r => r.length + ':' + Math.round(r[0][0])).join(), () =>
-    sp.map(s => ({
-      s,
-      q: panelsOf(o)
-        .filter(p => p.a > s.a - 1 && p.b < s.b + 1)
-        .map(p => {
-          const c = crossAt(x, (p.a + p.b) / 2),
-            u = V.sub(c.b, c.a);
-          return { r: cutTo(R_, ringAt(o, x, p.a, p.b)), d: (Math.atan2(u[1], u[0]) * 180) / Math.PI + 90 };
-        })
-    }))
-  );
-  l.forEach(({ s, q }) => {
-    const f = getF(t, s.n).f;
-    if (f !== 'none') q.forEach(k => k.r.length && put(k.r, f, k.d));
-  });
 }
 // how much of each other finish there is, and where the biggest piece of it lies
 const finTally = () =>
@@ -597,7 +535,7 @@ const hostOf = o => {
       b = Math.max(...v),
       l = finsOf(t);
     if (!l.some(k => sameF(k.n, n))) {
-      l.push({ n, f: JN[q.fill] || q.fill === 'none' ? drawF(n) : q.fill });
+      l.push({ n, f: 'none' });
       putFins(t, l);
     }
     h.fins = [...(h.fins || []), { n, ...tiePair(h, x, a, b) }];
@@ -709,22 +647,6 @@ const addBand = (o, t) => {
   });
   say('Edge band added: 1\'-0" wide.');
 };
-// what one of the finishes looks like
-const finLook = (k, t, n) =>
-  hardT(t) &&
-  k.pick(
-    'Drawn as',
-    patternList(f => !JN[f]),
-    getF(t, n).f,
-    v =>
-      commit(() => {
-        const q = finsOf(t),
-          x = q.find(x => sameF(x.n, n));
-        if (!x) return;
-        x.f = v;
-        putFins(t, q);
-      })
-  );
 const finUI = (k, l) => {
   const t = ty(l[0].type);
   if (!canF(t)) return;
@@ -768,7 +690,6 @@ const bandUI = (k, P, t) => {
     },
     sugF(t)
   );
-  finLook(k, t, b.n);
   k.text('Width', fmt(b.w), v => {
     const n = inches(v);
     if (n >= 1) set({ w: Math.min(n, pathOf(o).w * 0.8) });

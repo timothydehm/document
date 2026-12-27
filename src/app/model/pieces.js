@@ -121,6 +121,15 @@ const resolve = (p = ph, seen = false) =>
     });
     return out.reverse();
   });
+// what is drawn past the property line. It is not built and not counted, but it is there
+const beyond = p =>
+  cached('by' + p, () => {
+    const lots = inPar(null, siteP);
+    return real(p)
+      .filter(o => o.k === 'area' && o.type !== undefined && !isG(o) && !isFoot(o))
+      .map(o => ({ o, type: o.type, pts: o.pts, ps: op('ctDifference', [toC(flat(o.pts, true))], lots) }))
+      .filter(r => sf(r.ps) > 0.5);
+  });
 const changes = p =>
   cached('c' + p, () => {
     if (p < 1) return [];

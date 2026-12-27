@@ -32,8 +32,10 @@ function place_(p, Tf, z) {
 let LW = 1;
 function svg(l, Tf, z, raw, force, bump = 0) {
   const f = raw ? r2 : r1;
-  let h = '';
+  let h = '',
+    dim = false;
   for (let p of l) {
+    if (!!p.faint !== dim) h += (dim = !dim) ? '<g opacity=".3">' : '</g>';
     const col = force || p.col || INK;
     if (p.k === 'hatch') {
       // the same marks at every zoom, only bigger. Too thin for the screen, a line pales instead of thickening. Up close it stays as thin as any other line
@@ -84,7 +86,7 @@ function svg(l, Tf, z, raw, force, bump = 0) {
       h += `<circle cx="${f(c[0])}" cy="${f(c[1])}" r="${f(p.r * z)}" ${st}/>`;
     } else h += `<path d="${dOf(p.pts, p.closed, Tf, z, f)}" ${st}/>`;
   }
-  return h;
+  return dim ? h + '</g>' : h;
 }
 const rect = (b, x) => {
   const a = Sw(b);

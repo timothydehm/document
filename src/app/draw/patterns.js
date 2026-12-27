@@ -277,7 +277,6 @@ const alongOf = p => {
     const f = toneOf(t);
     if (f && f !== TONES[0]) out.push({ k: 'poly', R: R_, fill: f });
     if (JN[t.fill]) {
-      finPrims(out, R_, t, A, o);
       jointPrims(out, R_, t, A, pts, o);
       return finEdges(out, R_, t, A, o);
     }
@@ -286,6 +285,5 @@ const alongOf = p => {
       const along = o && o.pts && t.fill === 'across' ? jDir(o) + turnO(o) : pts ? alongOf(pts) : 0;
       hatch(out, R_, t.fill, A, along, HATCH, toned(t) && t.fill in QUIET ? QUIET[t.fill] : PAT[t.fill]);
     }
-    finPrims(out, R_, t, A, o);
     finEdges(out, R_, t, A, o);
   };

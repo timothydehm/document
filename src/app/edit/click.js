@@ -69,32 +69,58 @@ const dimNow = c => {
     [, n] = dimAxis(ax, a, b);
   return { k: 'dim', a, b, ...(ax != null ? { ax } : {}), off: V.dot(V.sub(c, a), n) };
 };
+// a tool does its job once and hands back what it made, or keeps going. Each kind of tool remembers which
+const LOOPS = { shape: false, plant: true, dim: true, label: true, note: false, copy: true };
+try {
+  Object.assign(LOOPS, JSON.parse(localStorage.getItem('repeat') || '{}'));
+} catch (e) {}
+const loopOf = () =>
+    T.par
+      ? ''
+      : T.k === 'draw'
+        ? ty(opt.type).kind === 'point'
+          ? 'plant'
+          : 'shape'
+        : { dim: 'dim', radius: 'dim', label: 'label', text: 'note', copy: 'copy' }[T.k] || '',
+  setLoop = on => {
+    LOOPS[loopOf()] = on;
+    try {
+      localStorage.setItem('repeat', JSON.stringify(LOOPS));
+    } catch (e) {}
+    opts();
+  },
+  loopBtn = () => {
+    const on = LOOPS[loopOf()],
+      b = B(
+        'Repeat',
+        () => setLoop(!on),
+        on,
+        on
+          ? 'On: keeps going until Esc. Key: L, once you have started'
+          : 'Off: does it once. Key: L, once you have started'
+      );
+    b.ariaPressed = on;
+    return b;
+  };
 const over1 = n => {
-  if (NEWT && edits > n && T.k === 'draw' && !dr.length && opt.type === NEWT) {
-    const o = D.items[D.items.length - 1];
-    if (o && o.k === 'point' && !isET(o)) {
-      NEWT = '';
-      return say('Pick next location. Enter to finish.');
-    }
-    NEWT = '';
-    if (o && !o.only) {
-      dr = [];
-      setTool('select');
-      if (!byId(o.id)) return;
-      sel = new Set([o.id]);
-      opts();
-      over();
-      panel();
-      const t = ty(o.type);
-      say(isET(o) ? '' : t.name + ' added.');
-      return;
-    }
+  const k = loopOf(),
+    drew = T.k === 'draw';
+  if (!k || edits <= n || (dr.length && !T.chain) || (drew && !D.items.some(o => o.type === opt.type))) return;
+  const first = drew && opt.type === NEWT;
+  if (first) NEWT = '';
+  if (LOOPS[k]) {
+    if (first) opts();
+    return first && k === 'plant' ? say('Pick next location. Enter to finish.') : undefined;
   }
-  if (opt.once && edits > n && ['draw', 'dim', 'radius'].includes(T.k) && (!dr.length || T.chain)) {
-    T.chain = null;
-    dr = [];
-    setTool('select');
-  }
+  const o = drew && D.items[D.items.length - 1];
+  T.chain = null;
+  dr = [];
+  setTool('select');
+  if (!o || isG(o) || !byId(o.id)) return;
+  sel = new Set([o.id]);
+  opts();
+  over();
+  panel();
 };
 function click(p) {
   const n = edits,
@@ -369,7 +395,10 @@ function click_(p) {
         setTool('select');
         return alignPhoto([xy(a), V.add(a, e)], [xy(c), V.add(c, e)]);
       }
-      return shiftBy(d, s === 'copy');
+      shiftBy(d, s === 'copy');
+      // the same base point again, so each click sets down another
+      if (T.k === 'copy') dr = [a];
+      return over();
     }
     if (s === 'mirror') {
       dr = [];
@@ -428,9 +457,12 @@ function setLay(fn) {
 function shiftBy(d, copy) {
   const l = copy ? need() : picked().filter(o => o.k !== 'site');
   if (!l.length) return setTool('select');
+  const again = copy && T.k === 'copy' && LOOPS.copy;
   commit(() => {
-    if (copy) sel = new Set(l.map(o => shiftItem(dupe(o), d).id));
-    else
+    if (copy) {
+      const c = l.map(o => shiftItem(dupe(o), d).id);
+      if (!again) sel = new Set(c);
+    } else
       link5(
         'move',
         l.map(o => o.id),
@@ -442,8 +474,8 @@ function shiftBy(d, copy) {
         }
       );
   });
-  if (!copy) setTool('select');
-  else say('Copied. Pick next base point, or Esc.');
+  if (again) say('Copied. Click for another, or Esc.');
+  else setTool('select');
 }
 function finish(close) {
   const n = edits;
