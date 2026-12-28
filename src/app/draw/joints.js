@@ -7,14 +7,17 @@ const JN = {
     basket: '4x8',
     flag: '24',
     ashlar: '12',
-    boards: '5 1/2'
+    boards: '5 1/2',
+    cobble: '5',
+    grid: '12x12'
   },
   // two sizes, and how they are laid
   LAID = {
     pavers: ' pavers',
     stack: ' pavers in a grid',
     herring: ' pavers, herringbone',
-    basket: ' pavers, basketweave'
+    basket: ' pavers, basketweave',
+    grid: ' open pavers'
   },
   JNAME = {
     joints: 'Joints, at most',
@@ -24,7 +27,9 @@ const JN = {
     basket: 'Paver size',
     flag: 'Stone size, about',
     ashlar: 'Smallest stone',
-    boards: 'Board width'
+    boards: 'Board width',
+    cobble: 'Stone size, about',
+    grid: 'Paver size'
   },
   isJ = t => !!t && !!JN[t.fill],
   sizeJ = (v, f) => {
@@ -49,7 +54,9 @@ const JN = {
         ? 'irregular stones, about ' + s
         : t.fill === 'ashlar'
           ? 'rectangular stones of mixed sizes, ' + s + ' and up'
-          : s + (LAID[t.fill] || ' boards');
+          : t.fill === 'cobble'
+            ? 'cobbles, about ' + s
+            : s + (t.fill === 'stack' && t.made === 'Tile' ? ' tiles in a grid' : LAID[t.fill] || ' boards');
   };
 // the part of a straight cut that lands on the material
 function clipSeg(p, q, R_) {
@@ -550,6 +557,58 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
       }
     return out;
   }
+  if (laid === 'cobble') {
+    // short rows of worn blocks, no two quite alike
+    const j0 = Math.floor(bb[1] / a);
+    if (((bb[2] - bb[0]) * (bb[3] - bb[1])) / a / a > 14000) return null;
+    for (let j = j0; j * a < bb[3]; j++) {
+      let x = Math.floor(bb[0] / a) * a - a * NAT_.chance(j, 3, 51);
+      for (let i = 0; x < bb[2]; i++) {
+        const w = a * (0.95 + 0.55 * NAT_.chance(i, j, 52)),
+          g = a * 0.07,
+          [x0, y0, x1, y1] = [x + g, j * a + g, x + w - g, (j + 1) * a - g],
+          r = a * 0.2,
+          e = k => (NAT_.chance(i * 5 + k, j, 53) - 0.5) * a * 0.09,
+          P = [
+            [x0 + r, y0 + e(1)],
+            [x1 - r, y0 + e(2)],
+            [x1 + e(3), y0 + r],
+            [x1 + e(4), y1 - r],
+            [x1 - r, y1 + e(5)],
+            [x0 + r, y1 + e(6)],
+            [x0 + e(7), y1 - r],
+            [x0 + e(8), y0 + r]
+          ];
+        x += w;
+        P.every(p => inR(p, Q)) ? out.push([...P, P[0]].map(bk)) : P.forEach((p, k) => put(p, P[(k + 1) % 8]));
+      }
+    }
+    return out;
+  }
+  if (laid === 'grid') {
+    // open blocks, with grass standing in every one
+    const h = b || a;
+    if (((bb[2] - bb[0]) * (bb[3] - bb[1])) / a / h > 9000) return null;
+    for (let y = Math.floor(bb[1] / a) * a; y < bb[3]; y += a) {
+      put([bb[0] - 1, y], [bb[2] + 1, y]);
+      for (let x = Math.floor(bb[0] / h) * h; x < bb[2]; x += h) {
+        const s = Math.min(a, h),
+          c = [x + h / 2, y + a / 2 + s * 0.2],
+          n = V.rot([0, -1], -t + UPR);
+        if (x > bb[0] + 0.2) put([x, y], [x, y + a]);
+        // a low tuft, its blades bending outward
+        const seed = Math.round(x / h) * 7 + Math.round(y / a);
+        [-0.8, -0.35, 0.05, 0.4, 0.85].forEach((q, k) => {
+          const l = s * (0.3 + 0.14 * NAT_.chance(seed, k, 54)) * (1 - 0.3 * Math.abs(q)),
+            p = V.add(c, V.n(n), q * s * 0.14),
+            m = V.add(p, V.rot(n, q * 0.5), l * 0.55),
+            e = V.add(m, V.rot(n, q * 1.2), l * 0.5);
+          if ([p, m, e].every(v => inR(v, Q))) out.push([p, m, e].map(bk));
+        });
+      }
+    }
+    return out;
+  }
   if (laid === 'herring' || laid === 'basket') {
     // a unit is n squares long
     const n = Math.max(2, Math.round(Math.max(a, b) / Math.min(a, b))),
@@ -620,14 +679,21 @@ function jointPrims(out, R_, t, A, P, o) {
           basket: [4, 8],
           flag: [9],
           ashlar: [6],
-          boards: [4]
+          boards: [4],
+          cobble: [6],
+          grid: [12, 12]
         }[t.fill]
       : jSize(t, o),
     // too small to read at this scale, a pattern is drawn with bigger pieces. The schedule still gives the real size
     big =
       mini || t.fill === 'joints'
         ? 1
-        : Math.max(1, Math.round((({ flag: 0.12, ashlar: 0.085 }[t.fill] || 0.05) * A) / Math.min(...real))),
+        : Math.max(
+            1,
+            Math.round(
+              (({ flag: 0.12, ashlar: 0.085, cobble: 0.062, grid: 0.1 }[t.fill] || 0.05) * A) / Math.min(...real)
+            )
+          ),
     l = real.map(n => n * big),
     f = flat(P || R_[0], true).map(xy);
   const tn = turnO(o),

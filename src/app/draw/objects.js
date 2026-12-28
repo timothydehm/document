@@ -343,7 +343,8 @@ function itemPrims(o, A, col, out = []) {
         const R_ = isBand(o) ? bandC(o).map(frC) : faces2(o, n);
         out.pop();
         out.push({ k: 'poly', R: R_, fill: '#ffffff' });
-        paint(out, R_, t, A, o.pts);
+        if (WALLF[t.fill]) wallPrims(out, R_, t.fill, A, segs(o.pts, o.closed));
+        else paint(out, R_, t, A, o.pts);
         R_.forEach(q => out.push(path(q, 'light', A, { closed: true, col })));
       }
     }
