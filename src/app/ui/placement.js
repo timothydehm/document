@@ -3,8 +3,8 @@ function seat() {
   if (!AS) return;
   const r = stE.getBoundingClientRect(),
     ph_ = phone(),
-    pb = pageBox(),
-    held = !!(sel.size || lk || lvOn()),
+    pb = REFV && D.field ? refPx() : pageBox(),
+    held = !!(sel.size || lk || lvOn() || gsOn()) && !REFV,
     tool = T.k !== 'select',
     home_ = !$('#home').hidden;
   mainE.classList.toggle('tool', tool);
@@ -15,11 +15,11 @@ function seat() {
   lpE.style.width = ph_ ? '' : NW + 'px';
   {
     const pin = LPIN(),
-      k = D.scale * Z;
+      k = REFV ? REFK * Z : D.scale * Z;
     lpE.classList.toggle('pin', !!pin);
     lpE.style.transform = pin
       ? ''
-      : `translate(${pb[0] - LIN() * k}px,${pb[1] + (MG - 0.027) * k}px) scale(${LK * k})`;
+      : `translate(${pb[0] - LIN() * k}px,${pb[1] + (REFV ? -0.03 : MG - 0.027) * k}px) scale(${LK * k})`;
   }
   $('#lead').innerHTML = home_ ? '' : otable(r, pb);
   selE.hidden = !held || tool;
@@ -77,7 +77,7 @@ function seatHint() {
   h.style.right = r.width - end + 'px';
   if (rows_ || h.scrollWidth > h.clientWidth || x > end - 60) {
     h.classList.add('under');
-    h.style.left = LW_() + 'px'; // clear of the list of sheets
+    h.style.left = '0px';
     h.style.right = '';
     h.style.top = b.offsetHeight + 'px';
   }
@@ -89,7 +89,8 @@ function rowMark() {
 /* the bar and the card, redrawn after every change */
 function panel() {
   endLens();
-  const held = !!(sel.size || lk || lvOn()),
+  if (REFV) sel.clear();
+  const held = !!(sel.size || lk || lvOn() || gsOn()) && !REFV,
     at = !touch && !phone() ? document.activeElement : null,
     was = at && selE.contains(at) ? at.ariaLabel : '';
   if (held) {

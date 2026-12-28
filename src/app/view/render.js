@@ -14,6 +14,7 @@ function onSheet(s, put_) {
       const a_ = site ? [] : pageAir(s);
       if (a_.length) put_('air', a_, g.out, g.k, g.box, A);
     }
+    if (SCRN && act && SEEN.size && !site) put_('through', through(s, A), g.out, g.k, g.box, A);
     put_('plan', plan(A, { ...s, set: s.id }), g.out, g.k, g.box, A);
     put_('marks', [...marks(A, s.id), ...inPar(scope(s), () => fallPrims(A, s.id))], g.out, g.k, g.box, A);
     if (D.sites.length > 1 && scope(s) === null && (s.labels || (s.id === ap && T.par)))
@@ -53,6 +54,12 @@ function onSheet(s, put_) {
     });
   put_('block', sheetPrims(s), id, 1, null, D.scale);
 }
+// while a sketch line is in hand the rest of the drawing steps back, all but the other sketch lines and the aerial
+const sketching = () => T.k === 'draw' && !T.par && opt.type === 'sketch' && !onDetail(),
+  sketches = (s, A) =>
+    inPar(scope(s), () => real())
+      .filter(o => o.type === 'sketch' && !unseen(o))
+      .flatMap(o => itemPrims(o, A, INK));
 let rT = 0;
 function render() {
   const t0_ = performance.now();
@@ -96,6 +103,8 @@ function paintAll() {
       if (box) {
         h += `<clipPath id="c${++n}">${rect(box, '')}</clipPath><g clip-path="url(#c${n})">`;
       }
+      const back = act && sketching() && ['through', 'plan', 'marks', 'names', 'labels', 'draw', 'edge'].includes(k);
+      if (back) h += '<g opacity=".3">';
       if (
         WIRE &&
         wirePaint &&
@@ -106,6 +115,7 @@ function paintAll() {
       else if (k === 'plan' && act && air && inSite())
         h += svg(aerial(), T_, Z * z) + `<g${inSite() ? ' opacity=".45"' : ''}>` + svg(l, T_, Z * z) + '</g>';
       else h += (k === 'plan' && refLit && refLit(s) ? casing(l, T_, Z * z) : '') + svg(l, T_, Z * z);
+      if (back) h += '</g>' + (k === 'plan' ? svg(sketches(s, A_), T_, Z * z) : '');
       if (box) h += '</g>';
     });
   });
@@ -337,7 +347,7 @@ function overMain() {
       q = G(cur),
       dn_ = dimNow(xy(cur));
     if (dn_) h += svg(itemPrims({ ...dn_, tr: AS.t }, siteA(), RED), S, Z, false, RED, 0.5);
-    else if (dr.length && T.k !== 'rotate' && T.k !== 'label' && T.k !== 'guide') {
+    else if (dr.length && !['rotate', 'label', 'guide', 'align'].includes(T.k)) {
       let pts = [...dr];
       const box = T.k === 'view' || T.k === 'frame' || (T.k === 'draw' && opt.shape === 'box' && shp());
       if (box) pts = pbox(dr[0], cur);
@@ -379,6 +389,7 @@ function overMain() {
     h += `<rect x="${Math.min(a[0], b[0])}" y="${Math.min(a[1], b[1])}" width="${Math.abs(a[0] - b[0])}" height="${Math.abs(a[1] - b[1])}" fill="${RED}" fill-opacity=".06" stroke="${RED}" stroke-dasharray="4 3"/>`;
   }
   $('#over').innerHTML = h;
+  if (REFV) matchLook();
 }
 const pbox = (a, b) => corners(bbox([AS.R(a), AS.R(b)])).map(AS.I),
   psize = (a, b) => {

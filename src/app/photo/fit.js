@@ -227,7 +227,8 @@ const fitOff = d => {
 };
 async function addPhoto(file) {
   say('Reading ' + file.name + '…');
-  let c = document.createElement('canvas');
+  let c = document.createElement('canvas'),
+    inch = 0; // how wide a PDF's sheet is
   const g = () => {
     const x = c.getContext('2d');
     x.fillStyle = '#fff';
@@ -245,6 +246,7 @@ async function addPhoto(file) {
       ).getPage(1),
       v = pg.getViewport({ scale: 1 }),
       w = pg.getViewport({ scale: 3000 / Math.max(v.width, v.height) });
+    inch = v.width / 72;
     c.width = w.width;
     c.height = w.height;
     await pg.render({ canvasContext: g(), viewport: w }).promise;
@@ -272,7 +274,19 @@ async function addPhoto(file) {
   }
   commit(() => {
     if (D.field) D.more = [D.field, ...(D.more || [])];
-    D.field = { ...NEWR, img: name, on: true, x: m[0] - w / 2, y: m[1] - h / 2, w, h, pts: [], d: [], adj: null };
+    D.field = {
+      ...NEWR,
+      ...(inch ? { per: w / inch } : {}),
+      img: name,
+      on: true,
+      x: m[0] - w / 2,
+      y: m[1] - h / 2,
+      w,
+      h,
+      pts: [],
+      d: [],
+      adj: null
+    };
   });
   sel.clear();
 }
@@ -341,7 +355,7 @@ cv.addEventListener(
       }
     }
     const p = page();
-    if (p.kind === 'plan' && D.sites.length > 1 && scope(p) === null) {
+    if (!REFV && p.kind === 'plan' && D.sites.length > 1 && scope(p) === null) {
       const u = AS.iu(Mw(q)),
         A = D.scale && layOf(p) ? siteA() : 1;
       for (const x of D.sites) {

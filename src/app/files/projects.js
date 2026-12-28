@@ -337,6 +337,7 @@ async function loadProject(pid, d, img, o = {}) {
   sel.clear();
   lk = LV = null;
   LENS.clear();
+  SEEN.clear();
   BACK = 0;
   ds = null;
   cs = ap = 0;

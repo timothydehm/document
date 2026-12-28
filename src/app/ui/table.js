@@ -434,12 +434,7 @@ function openCell(host, row, id, k, mv) {
   if (host === otE) {
     const a = n.getBoundingClientRect(),
       s = stE.getBoundingClientRect(),
-      d =
-        a.right > s.right - 14
-          ? s.right - 14 - a.right
-          : a.left < s.left + LW_() + 14
-            ? s.left + LW_() + 14 - a.left
-            : 0;
+      d = a.right > s.right - 14 ? s.right - 14 - a.right : a.left < s.left + 14 ? s.left + 14 - a.left : 0;
     if (d) {
       off = [off[0] + d, off[1]];
       render();
@@ -848,8 +843,8 @@ function toDesk() {
     z0 = Z,
     o0 = [...off],
     b = sBox(page());
-  Z = Math.min((r.width - LW_() - 24) / (OT.w + 0.71), 15 / (S2 * 1.35)) / D.scale;
-  off = [LW_() + 12 - (b[2] - 0.12 * D.scale) * Z, BAR + 12 - b[1] * Z];
+  Z = Math.min((r.width - 24) / (OT.w + 0.71), 15 / (S2 * 1.35)) / D.scale;
+  off = [12 - (b[2] - 0.12 * D.scale) * Z, BAR + 12 - b[1] * Z];
   render();
   fly(z0, o0);
 }

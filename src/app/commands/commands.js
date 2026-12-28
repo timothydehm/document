@@ -15,22 +15,24 @@ const LU = {},
     );
   };
 const shape = (k, sh, d, dd, x = {}) => {
-  const t = lu(k, onDetail() ? dd : d);
+  // with no material chosen it is a sketch line
+  const t = (!onDetail() && d === 'sketch' && D.types.find(t => t.id === d)) || lu(k, onDetail() ? dd : d);
   opt.type = t.id;
   opt.fill = false;
   opt.shape = sh;
   setTool('draw', x);
-  if (!onDetail() || ds) say((HINT[sh === 'path' ? t.kind : sh] || '') + ' ' + t.name + '.');
+  if (!onDetail() || ds)
+    say((HINT[sh === 'path' ? t.kind : sh] || '') + (t.id === 'sketch' ? '' : ' ' + t.name + '.'));
 };
 const CM = [
   ['Line', 'l', 'one segment', () => shape('line', 'path', 'sketch', 'dobj', { seg: 1 })],
   ['Polyline', 'pl', 'connected segments', () => shape('line', 'path', 'sketch', 'dobj')],
-  ['Rectangle', 're', '', () => shape('area', 'box', 'paving', 'dother')],
-  ['Circle', 'ci', '', () => shape('area', 'circle', 'paving', 'dother')],
+  ['Rectangle', 're', '', () => shape('area', 'box', 'sketch', 'dother')],
+  ['Circle', 'ci', '', () => shape('area', 'circle', 'sketch', 'dother')],
   ['Curve', 'cu', 'smooth line through points', () => shape('line', 'curve', 'sketch', 'dobj')],
   ['Curved area', 'ca', 'smooth outline', () => shape('area', 'curve', 'paving', 'dother')],
-  ['Freehand', 'fh', 'draw by hand', () => shape('area', 'free', 'paving', 'dother')],
-  ['Angled box', 'ab', 'side, then depth', () => shape('area', 'tilt', 'paving', 'dother')],
+  ['Freehand', 'fh', 'draw by hand', () => shape('area', 'free', 'sketch', 'dother')],
+  ['Angled box', 'ab', 'side, then depth', () => shape('area', 'tilt', 'sketch', 'dother')],
   ['Guide', 'g', 'endless line to draw against', () => setTool('guide')],
   ['Fill between guides', 'fg', 'click a space to fill it', () => fillG()],
   ['Show or hide guides', '', 'Shift+G', () => gdMode()],
@@ -227,7 +229,8 @@ const CM = [
   ['New detail', 'nd', '', () => addDrawing('')],
   ['Set view', '', '', () => needPlan('frame')],
   ['Site boundary', '', '', () => drawParcel()],
-  ['Rotate view', '', 'level to street', () => needRef_('level')],
+  ['Straighten', '', 'the aerial or survey', () => needRef_('level')],
+  ['Aerial on or off', '', 'Shift+A', () => airGo()],
   ['Survey', '', 'PDF or picture', () => needRef_('')],
   ['Remove', 'rm', 'demolition', () => status('remove')],
   ['Relocate', 'rl', 'move existing things on site', () => status('relocate')],

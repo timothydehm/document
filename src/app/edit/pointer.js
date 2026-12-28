@@ -146,6 +146,11 @@ cv.onpointerdown = e => {
     if (!touch) cur = aim(s);
     return;
   }
+  // on a picture's own page there is nothing to pick or change
+  if (REFV) {
+    drag = { k: 'pan', s };
+    return;
+  }
   // on the demolition plan things are marked, never reshaped
   const demo = onDemo(),
     o1 = demo && !(one() && one().t) ? null : one(),
@@ -332,6 +337,7 @@ cv.onpointermove = e => {
       return over();
     }
     cur = M(s);
+    if (REFV) return;
     const w = Mw(s),
       pgd = sheetAt(w),
       o = pgd && pgd.id === ap && rT < 200 ? (lbAt(w) ? null : frameHit(w) || pick(cur)) : null,

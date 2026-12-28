@@ -1,7 +1,6 @@
 // Showing one sheet lightly under another
 // A page shows some of the record. A lens lends it more for a moment, in gray, so a tool never has to take you somewhere else.
 let LENS = new Set(),
-  LENS_K = false,
   LNS = 0,
   LENS0 = 0,
   LV = null,
@@ -23,42 +22,24 @@ const cap_ = s => s[0].toUpperCase() + s.slice(1),
       .map(k => PLANS[k])
       .join(' and ')
       .toLowerCase();
-function setLens(l, keep) {
+function setLens(l) {
   LENS = new Set(l);
-  LENS_K = !!keep;
-  if (l.length && !keep) LENS0 = D.next;
+  if (l.length) LENS0 = D.next;
 }
-// what a page would add if it were laid over this one
-const adds = s =>
-  s.kind === 'plan' && s.when === 'after' && !onDetail() && pg(cs).when === 'after' && s.id !== ap
-    ? s.focus.filter(k => !pg(cs).focus.includes(k))
-    : [];
-// one button for each kind of thing, on the page that is most about it
-const addsBest = s => {
-  const l = adds(s);
-  return (
-    l.length > 0 &&
-    !plans().some(
-      p =>
-        p !== s &&
-        adds(p).join() === l.join() &&
-        (p.focus.length < s.focus.length ||
-          (p.focus.length === s.focus.length && plans().indexOf(p) < plans().indexOf(s)))
-    )
-  );
-};
-
-const redo_ = () => {
-  opts();
-  strip();
-  render();
-  panel();
-};
+// The eye beside a sheet in the list: that sheet shows through the one you are on, in gray. It is only to look at, and it never prints
+let SEEN = new Set();
+const SEEC = '#a4a4a4',
+  through = (s, A) =>
+    plans()
+      .filter(p => p !== s && SEEN.has(p.id))
+      .flatMap(p => plan(A, { ...p, set: p.id, fills: false }))
+      .filter(p => p.k === 'path' || p.k === 'circ')
+      .map(p => ({ ...p, col: SEEC, white: 0 }));
 // what you just drew stays in hand, and its layer with it. Let go, and the layer slips away.
 const lent = () => D.items.filter(o => o.id >= LENS0 && !o.only && o.type !== undefined && LENS.has(ty(o.type).plan)),
   holding = () => picked().some(o => o.type !== undefined && LENS.has(ty(o.type).plan));
 function endLens() {
-  if (!LENS.size || LENS_K || T.k !== 'select' || drag || holding()) return;
+  if (!LENS.size || T.k !== 'select' || drag || holding()) return;
   const n = lent(),
     k = [...LENS][0],
     q = plans()

@@ -6,14 +6,13 @@ const lwE = E('div', { id: 'lw' });
 lwE.append(lpE);
 stE.append(lwE);
 lpE.append(pagesE, hidE, setE);
-/* the list is fixed to the left edge of the sheet, in inches of paper, like the table on the right. On the aerial's own page, which has no sheet, and on a phone it stays at the edge of the window */
+/* the list is fixed to the left edge of the sheet, in inches of paper, like the table on the right, and to the edge of a picture on its own page. On a phone it stays at the edge of the window */
 const LT_ = 0.13,
   LG = 0.16,
   LK = LT_ / 11.5,
-  LPIN = () => phone() || REFV,
+  LPIN = () => phone(),
   LIN = () => NW * LK + LG;
 thru(lwE, LPIN);
-const LW_ = () => (REFV && !phone() ? NW : 0);
 let MSET = false;
 try {
   MSET = !!localStorage.getItem('desk-more');

@@ -76,6 +76,7 @@ const arrayDir = (l, p) => {
 // moving and copying slide one finished outline, so it keeps up however much is selected
 function ghostTool() {
   if (T.k === 'label') return labClick(null);
+  if (T.k === 'align') return matchGhost();
   if (T.k === 'fall') {
     if (!dr.length) return '';
     const a = S(xy(dr[0])),
@@ -90,14 +91,12 @@ function ghostTool() {
       return `<circle cx="${q[0]}" cy="${q[1]}" r="4" fill="${RED}"/><path d="M${q}L${e}" fill="none" stroke="${RED}" stroke-dasharray="4 3"/>`;
     }
     const w_ = T.w || whatFor(),
-      ph_ = w_ === 'photo' && photoOf(),
       ol = (p, i) => ({ id: -9e6 - i, k: 'line', type: 'sketch', pts: p, closed: true, in: 1 }),
       l = picked().filter(o => !isF(o)),
       c = xy(dr[0]),
       a = turnBy(c, xy(dr[1]), xy(cur)),
-      x = ph_
-        ? [ol(corners([ph_.x, ph_.y, ph_.x + ph_.w, ph_.y + ph_.h]), 0)]
-        : w_ === 'sheet'
+      x =
+        w_ === 'sheet'
           ? D.sites.map((s, i) => ol(s.pts, i))
           : l[0].k === 'site'
             ? [

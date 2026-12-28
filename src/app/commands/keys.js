@@ -242,7 +242,7 @@ function doneMain() {
 }
 function esc_() {
   if (D.edit && T.k === 'select' && !sel.size && !dr.length) return doneEdit();
-  if (dr.length && !T.chain) {
+  if (dr.length && !T.chain && !T.one) {
     dr = [];
     opts();
     return over();
@@ -250,11 +250,6 @@ function esc_() {
   if (T.k === 'select' && !sel.size && !lk && !bend) {
     if (lvOn()) return setLive(null);
     if (ds) return goOut();
-    if (LENS_K) {
-      setLens([]);
-      redo_();
-      return say('');
-    }
     if (offPage()) return jump(ap);
   }
   sel.clear();
@@ -394,7 +389,7 @@ addEventListener('keydown', e => {
       k === 'enter' &&
       T.k === 'select' &&
       !phone() &&
-      (sel.size || lk || lvOn()) &&
+      (sel.size || lk || lvOn() || gsOn()) &&
       !(!ds && one() && isD(one()) && (one().on === ap || one().t === 'view'))
     ) {
       const l = barFields();
@@ -425,8 +420,9 @@ addEventListener('keydown', e => {
     return bar.focus();
   }
   if (e.key.length !== 1 || e.altKey) return;
-  if (e.shiftKey && 'ozrfp'.includes(k)) {
+  if (e.shiftKey && 'ozrfpa'.includes(k)) {
     e.preventDefault();
+    if (k === 'a') return airGo();
     if (k === 'o') {
       ortho = !ortho;
       return say(ortho ? 'Ortho on.' : 'Ortho off.');

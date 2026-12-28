@@ -1,7 +1,7 @@
 // Guides: endless lines to draw against. They never print, and one drawn along puts itself away
 const GB = '#3f8fd2',
   gdOn = () => ds || 0,
-  gdAll = () => (onDetail() && !ds ? [] : (D.guides || []).filter(g => (g.on || 0) === gdOn()));
+  gdAll = () => (REFV || (onDetail() && !ds) ? [] : (D.guides || []).filter(g => (g.on || 0) === gdOn()));
 let GM = 'auto',
   TUK = new Set(),
   TOLD = 0,
@@ -9,6 +9,7 @@ let GM = 'auto',
   GD = null,
   GSK = 0,
   GDN = null,
+  GP = null, // the point a selected guide turns about
   CE = null;
 const cellOn = () =>
     T.k === 'draw' && !T.par && opt.shape === 'cell' && ['area', 'line'].includes(kindNow()) && (!onDetail() || ds),
@@ -207,6 +208,7 @@ const gdDel = id => {
   const t = T;
   commit(() => (D.guides = D.guides.filter(g => g.id !== id)));
   T = t;
+  panel();
   over();
   say('Guide deleted.');
 };
@@ -355,9 +357,71 @@ cv.addEventListener(
   },
   true
 );
+/* a selected guide has a dot either side of where you took hold of it. Dragging one turns it about that point */
+const gsOn = () => (GS && T.k === 'select' && gdAll().find(g => g.id === GS)) || null;
+const gdGrips = g => {
+  const b = gdBox(),
+    r = cv.getBoundingClientRect(),
+    l = b && gdLine(g, [Math.max(b[0], 0), Math.max(b[1], BAR), Math.min(b[2], r.width), Math.min(b[3], r.height)]);
+  if (!l || !GP) return [];
+  const c = S(GP);
+  return l
+    .map(e => [e, dist(c, e)])
+    .filter(x => x[1] > 34)
+    .map(([e, n]) => V.add(c, V.unit(V.sub(e, c)), Math.min(150, n - 14)));
+};
+// where it is held: the nearest corner or crossing along it, or just that spot
+const gdHold = (g, p) => {
+  GSK = g.id;
+  const q = snap(p),
+    at_ = gdPt() && Math.abs(off_(g, q)) < 0.1;
+  GSK = 0;
+  snapAt = null;
+  GL = [];
+  return at_ ? xy(q) : V.add(p, V.n(g.u), -off_(g, p));
+};
+const gdDeg = u => {
+  const v = AS.R(u),
+    a = (Math.atan2(-v[1], v[0]) * 180) / Math.PI;
+  return +((Math.round(a * 10) / 10 + 360) % 180).toFixed(1);
+};
+const gdTurnTo = (g, a) => {
+  g.u = V.unit(AS.I(V.rot([1, 0], (-a * Math.PI) / 180)));
+  g.a = xy(GP);
+  delete g.was;
+  const w = alongIt(g);
+  if (w.length) g.was = w;
+};
+// through a point if there is one, else to 15 degrees when it is close, else to half a degree
+const gdAngle = (g, p) => {
+  GSK = g.id;
+  const q = snap(p);
+  GSK = 0;
+  const on_ = gdPt() && dist(q, GP) * Z > 12;
+  if (!on_) snapAt = null;
+  GL = [];
+  const a = gdDeg(V.sub(on_ ? q : p, GP));
+  if (on_) return a;
+  const n = Math.round(a / 15) * 15;
+  return shift ? (Math.round(a / 45) * 45) % 180 : (Math.abs(a - n) < 2 && !free_ ? n : Math.round(a * 2) / 2) % 180;
+};
+function guideBar(k) {
+  const g = gsOn();
+  k.text('Angle', gdDeg(g.u) + '°', v => {
+    const a = parseFloat(v);
+    if (!isFinite(a)) return say('Type an angle, like 30.');
+    commit(() =>
+      gdTurnTo(
+        D.guides.find(x => x.id === g.id),
+        a
+      )
+    );
+  });
+  if (thumbs()) k.act('Delete', () => gdDel(g.id));
+}
 /* with nothing else under the pointer, a guide can be picked up and slid */
 const gdPick = s => {
-  if (T.k !== 'select' || bend || !inWin(s)) return null;
+  if (T.k !== 'select' || bend || REFV || !inWin(s)) return null;
   const w = Mw(s),
     p = M(s),
     g = gdNear(p);
@@ -371,10 +435,14 @@ const gdPick = s => {
 cv.addEventListener(
   'pointerdown',
   e => {
-    const g = !e.button && !e.shiftKey && !ptr.size && gdPick(loc(e));
+    const s = loc(e),
+      held = !e.button && !ptr.size && gsOn(),
+      rot = !!held && gdGrips(held).some(q => dist(q, s) < (e.pointerType === 'touch' ? 20 : 11)),
+      g = rot ? held : !e.button && !e.shiftKey && !ptr.size && gdPick(s);
     if (!g) {
-      if (GS) {
+      if (GS && !e.button) {
         GS = 0;
+        panel();
         over();
       }
       return;
@@ -387,11 +455,21 @@ cv.addEventListener(
     lk = null;
     EDG = PT = null;
     GS = g.id;
+    if (!rot) GP = gdHold(g, M(s));
     panel();
     cv.setPointerCapture(e.pointerId);
-    GD = { id: e.pointerId, s: loc(e), p: M(loc(e)), a: xy(g.a), before: JSON.stringify(D), dup: e.altKey };
+    GD = {
+      id: e.pointerId,
+      s,
+      p: M(s),
+      a: xy(g.a),
+      gp: xy(GP),
+      rot,
+      before: JSON.stringify(D),
+      dup: e.altKey && !rot
+    };
     over();
-    say('Guide. Drag to move it. Delete removes it.');
+    if (!rot) say('Drag to move it, or a dot to turn it.');
   },
   true
 );
@@ -417,6 +495,13 @@ cv.addEventListener(
     GD.mv = 1;
     const p = M(s),
       b = { a: GD.a, u: g.u };
+    if (GD.rot) {
+      const q = gdAngle(g, p);
+      gdTurnTo(g, q);
+      GD.q = p;
+      memo = new Map();
+      return over();
+    }
     GSK = GS;
     const q = snap(p);
     GSK = 0;
@@ -427,6 +512,7 @@ cv.addEventListener(
     GL = [];
     const d = hold ? off_(b, q) : free_ || noSnap ? v : Math.round(v / k) * k;
     g.a = V.add(GD.a, V.n(g.u), d);
+    GP = V.add(GD.gp, V.n(g.u), d);
     GD.q = p;
     memo = new Map();
     over();
@@ -448,6 +534,7 @@ const gdUp = e => {
     undoStep(d.before);
     changed();
   }
+  panel();
   over();
 };
 cv.addEventListener('pointerup', gdUp, true);
@@ -461,8 +548,10 @@ cv.addEventListener('pointermove', e => {
     GHOV = n;
     over();
   }
-  if (n) cv.style.cursor = 'move';
-  else if (cv.style.cursor === 'move') cv.style.cursor = '';
+  const on_ = gsOn();
+  if (on_ && gdGrips(on_).some(q => dist(q, loc(e)) < 11)) cv.style.cursor = 'grab';
+  else if (n) cv.style.cursor = 'move';
+  else if (['move', 'grab'].includes(cv.style.cursor)) cv.style.cursor = '';
 });
 // how far it sits from its neighbors, measured where the pointer is
 const gdGaps = (g, p) => {
@@ -517,7 +606,19 @@ function overGuides() {
   }
   if (h) $('#over').insertAdjacentHTML('afterbegin', h);
   const g = GD && GD.mv && D.guides.find(g => g.id === GS);
-  if (g) $('#over').insertAdjacentHTML('beforeend', gdGaps(g, GD.q));
+  if (g && !GD.rot) $('#over').insertAdjacentHTML('beforeend', gdGaps(g, GD.q));
+  const o = gsOn();
+  if (o && GP) {
+    const c = S(GP);
+    $('#over').insertAdjacentHTML(
+      'beforeend',
+      gdGrips(o)
+        .map(q => `<circle cx="${r1(q[0])}" cy="${r1(q[1])}" r="5" fill="${GB}" stroke="#fff" stroke-width="1.5"/>`)
+        .join('') +
+        `<rect x="${r1(c[0] - 4)}" y="${r1(c[1] - 4)}" width="8" height="8" fill="#fff" stroke="${GB}" stroke-width="1.5"/>` +
+        (g && GD.rot ? tag_(S(GD.q), gdDeg(o.u) + '°', 14, -12) : '')
+    );
+  }
 }
 
 const bbSay = r => {
@@ -582,7 +683,7 @@ function done_() {
     over();
     return say(HINT.guide);
   }
-  if (cellOn()) return setTool('select');
+  if (cellOn() || T.k === 'align') return setTool('select');
   return doneMain();
 }
 
@@ -611,6 +712,7 @@ addEventListener(
       if (GS && T.k === 'select') {
         eat();
         GS = 0;
+        panel();
         return over();
       }
       if (T.k === 'guide' && (T.base || dr.length)) {

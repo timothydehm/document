@@ -44,7 +44,8 @@ const SHORTCUTS = [
       ['Tab', 'Last sheet, and back again'],
       [['3', 'Space'], 'Go to sheet 3'],
       ['Shift', 'Hold to keep it straight'],
-      [['Shift', 'W'], 'Wireframe']
+      [['Shift', 'W'], 'Wireframe'],
+      [['Shift', 'A'], 'Aerial on or off']
     ]
   ]
 ];

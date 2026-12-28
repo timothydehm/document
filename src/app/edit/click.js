@@ -144,24 +144,7 @@ function click_(p) {
     return writeNote(p, dr[0]);
   }
   if (k === 'relocate') return relocate(xy(p));
-  if (k === 'align') {
-    dr.push(xy(p));
-    over();
-    if (dr.length === 4) {
-      const q = dr;
-      setTool('select');
-      alignPhoto([q[0], q[2]], [q[1], q[3]]).catch(e => say('Align failed. ' + e.message));
-      return;
-    }
-    return say(
-      [
-        '',
-        'Pick matching point on the drawing.',
-        'Pick second point on the picture.',
-        'Pick matching point on the drawing.'
-      ][dr.length]
-    );
-  }
+  if (k === 'align') return matchPt(p);
   if (k === 'two') return twoPt(p);
   if (k === 'pin') {
     const f = D.field;
@@ -390,11 +373,6 @@ function click_(p) {
     if (s === 'move' || s === 'copy') {
       const d = V.sub(c, a);
       dr = [];
-      if (T.w === 'photo') {
-        const e = [1200, 0];
-        setTool('select');
-        return alignPhoto([xy(a), V.add(a, e)], [xy(c), V.add(c, e)]);
-      }
       shiftBy(d, s === 'copy');
       // the same base point again, so each click sets down another
       if (T.k === 'copy') dr = [a];

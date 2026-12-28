@@ -217,6 +217,7 @@ function jump(v = 'site') {
 }
 
 /* the page holds still from sheet to sheet, with room for names on the left and notes on the right */
+let REFK = 1; // the list beside a picture, in proportion to it
 function fitTo(b) {
   const r = stE.getBoundingClientRect(),
     z0 = Z,
@@ -226,13 +227,17 @@ function fitTo(b) {
     ph_ = phone(),
     t = BAR + 12,
     H = r.height - t - (COARSE ? 100 : ONTOP() ? 14 : 48),
-    E0 = ph_ ? 8 : REFV ? NW + 16 : 12,
-    LI = LPIN() ? 0 : LIN() * D.scale;
-  let k = Math.min((r.width - E0 - (ph_ ? 8 : REFV ? 16 : 236)) / (w0 + LI), H / h0) || 0.3;
-  const L0 = E0 + LI * k;
-  const w = w0 * k,
-    left = REFV && !ph_ ? Math.max(L0, L0 + (r.width - L0 - w) / 2) : L0;
+    E0 = ph_ ? 8 : 12,
+    P_ = paperOf(),
+    // beside a picture the list is the size it is beside a sheet
+    lk_ = Math.min((r.width - 248) / (P_[0] + LIN()), H / P_[1]),
+    ref = REFV && !ph_,
+    LI = ph_ || ref ? 0 : LIN() * D.scale,
+    side = ref ? LIN() * lk_ : 0;
+  const k = Math.min((r.width - E0 - side - (ph_ || ref ? 8 : 236)) / (w0 + LI), H / h0) || 0.3,
+    left = E0 + side + LI * k;
   Z = k;
+  REFK = lk_ / k;
   off = [left - b[0] * Z, t + (ph_ ? 6 : Math.max(0, (H - h0 * Z) / 2)) - b[1] * Z];
   render();
   fly(z0, o0);

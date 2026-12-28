@@ -35,16 +35,16 @@ const spinP = (c, a) => p => V.add(c, V.rot(V.sub(xy(p), c), rad(a))),
 // degrees, clockwise on the sheet
 
 function startMove() {
-  if (spinFor() === 'photo' && !sel.size) {
-    setTool('move', { w: 'photo' });
-    return say('Pick base point, then destination.');
-  }
+  if (REFV) return matchPic();
+  if (gsOn()) return say('Drag the guide to move it, or a dot on it to turn it.');
   const w = whatFor();
   if (w === 'sheet') return onDetail() ? say('Select a drawing.') : setTool('slide');
   if (w === 'site') return setTool('movepar', { id: one().id });
   setTool('move');
 }
 function startSpin() {
+  if (REFV) return two('level');
+  if (gsOn()) return toField(barFields()[0]);
   const w = spinFor();
   if (w === 'sheet' && onDetail()) return say('Nothing selected.');
   setTool('rotate', { w: spinFor() });
@@ -75,13 +75,6 @@ const spinFor = () => whatFor(),
 function spinAll(a, c) {
   if (!isFinite(a) || !a) return setTool('select');
   const w = T.w || spinFor();
-  if (w === 'photo') {
-    const o = photoOf(),
-      q = c || [o.x + o.w / 2, o.y + o.h / 2],
-      p = V.add(q, [1200, 0]);
-    setTool('select');
-    return alignPhoto([q, p], [q, spinP(q, a)(p)]).catch(e => say('Rotate failed. ' + e.message));
-  }
   if (w === 'sheet') {
     setLay(l => {
       const t0 = +l.turn || 0,

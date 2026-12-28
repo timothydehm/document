@@ -24,7 +24,6 @@ function pageRow(s) {
       draggable: !phone(),
       onclick: () => goPage(s)
     }),
-    beside = addsBest(s) && !REFV ? adds(s) : [],
     row = E('div', { className: 'pw' }, name);
   name.append(
     E(
@@ -51,16 +50,29 @@ function pageRow(s) {
     dragP = 0;
     pageTo(d, s.id);
   };
-  if (beside.length)
+  // any plan can show through any other
+  if (s.kind === 'plan' && page().kind === 'plan' && s.id !== ap && !REFV)
     row.append(
-      boxE(LENS_K && beside.every(x => LENS.has(x)), 'Show ' + s.title + ' under this sheet', v => {
-        const L = new Set(LENS_K ? LENS : []);
-        beside.forEach(x => (v ? L.add(x) : L.delete(x)));
-        setLens([...L], L.size > 0);
-        redo_();
+      seeBtn(SEEN.has(s.id), s.title, v => {
+        v ? SEEN.add(s.id) : SEEN.delete(s.id);
+        render();
+        strip();
       })
     );
   return row;
+}
+// the eye at the end of a row. The same one as beside the table
+function seeBtn(on, name, f) {
+  const b = E('button', {
+    type: 'button',
+    className: 'see' + (on ? ' on' : ''),
+    ariaPressed: on,
+    ariaLabel: 'Show ' + name + ' under the sheet',
+    title: on ? 'Showing under the sheet. It never prints this way' : 'Show under the sheet'
+  });
+  b.innerHTML = `<svg viewBox="0 0 16 16"><path d="${EYE_[on ? 'eye' : 'eyeOff']}"/></svg>`;
+  b.onclick = () => f(!on);
+  return b;
 }
 const addPageRow = () =>
   E(

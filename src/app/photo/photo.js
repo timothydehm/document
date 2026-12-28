@@ -35,27 +35,27 @@ const pageAir = s => {
     ...(w ? inPar(scope(s), sites).map(x => ({ k: 'poly', R: [flat(x.pts, true)], fill: '#ffffff' })) : [])
   ];
 };
-async function alignPhoto(a, b) {
-  await turnPhoto(a, b);
-  if (D.field && !D.field.sc && REFV) {
-    D.field.sc = 1;
-    render();
-  }
-  under_();
-}
 // moves, sizes and turns the photo so two of its points land on two others
-async function turnPhoto(a, b) {
+async function turnPhoto(a, b, set = {}, north = null) {
   const f = D.field,
     o = photoOf(),
     k = dist(b[0], b[1]) / dist(a[0], a[1]),
     t = ang(V.sub(a[1], a[0]), V.sub(b[1], b[0])),
-    W = p => V.add(b[0], V.rot(V.sub(p, a[0]), t), k);
-  if (!isFinite(k) || k <= 0) return say('Points too close.');
+    W = p => V.add(b[0], V.rot(V.sub(p, a[0]), t), k),
+    // what it knows about itself: feet to a printed inch, and how far it has been turned
+    note_ = () => {
+      Object.assign(f, set);
+      if (f.per) f.per *= k;
+      if (t) f.t = r2((((+f.t || 0) + (t * 180) / Math.PI + 540) % 360) - 180);
+      if (north !== null) D.loc.north = r1(north);
+    };
+  if (!isFinite(k) || k <= 0) throw Error('The two points are too close.');
   if (Math.abs(t) < 0.0009) {
     commit(() => {
       const q = W([o.x, o.y]);
       Object.assign(o, { x: q[0], y: q[1], w: o.w * k, h: o.h * k });
       f.pts = f.pts.map(p => ({ id: p.id, ...W([p[0], p[1]]) }));
+      note_();
     });
   } else {
     const im = await pic(o.img),
@@ -83,7 +83,8 @@ async function turnPhoto(a, b) {
         adj: null,
         pts: f.pts.map(p => ({ id: p.id, ...W([p[0], p[1]]) }))
       });
+      note_();
     });
   }
-  say('Aligned.');
+  under_();
 }

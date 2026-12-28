@@ -229,6 +229,7 @@ function runSug(s) {
   s.go();
 }
 function typed(v) {
+  if (T.k === 'two') return typedTwo(v);
   if (T.k === 'guide') return typedG(v);
   if (edOn() || T.k === 'addpt') return typedEdge(v);
   if (canSize() && !dr.length && !/[,x@<]/i.test(v) && ty(opt.type).kind === 'point' && parseLen(v) > 0)
