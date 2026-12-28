@@ -35,6 +35,8 @@ const SHORTCUTS = [
       ['SP', 'Split'],
       ['ST', 'Straighten between two points'],
       ['OV', 'Trim overlaps: click what stays'],
+      ['MA', 'Match: click what it should be the same as'],
+      ['SH', 'Shadows on or off'],
       ['N', 'While dragging: bring neighbors along'],
       [[']', '['], 'Bring above, send below'],
       [['Ctrl', 'Z'], 'Undo']

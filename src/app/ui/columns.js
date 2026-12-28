@@ -66,7 +66,6 @@ const COLS = () => [
     put: (q, v) => {
       if (isEX(q.t)) return botTrees(someT(q), v);
       q.t.botanical = v;
-      reCode(q.t, q.t.name);
     },
     need: 1
   },
@@ -202,36 +201,34 @@ const COLS = () => [
     h: 'Width',
     n: 1,
     on: q => !!q.t && !q.demo && q.t.plan !== 'base' && (q.t.kind === 'point' || q.t.kind === 'line'),
-    get: q => (thin_(q.t) ? inch(thickOf(q.t)) : isEX(q.t) ? allSame(q, wide, ftS) : ftS(q.t.width_ft)),
-    raw: q => (thin_(q.t) ? inch(thickOf(q.t)) : isEX(q.t) ? ofTree(q, wide, ftS) : ftS(q.t.width_ft)),
+    // what is drawn, which can be different for some of them
+    get: q => (thin_(q.t) ? inch(thickOf(q.t)) : its(q).length ? allSame(q, wide, ftS) : ftS(q.t.width_ft)),
+    raw: q => (thin_(q.t) ? inch(thickOf(q.t)) : its(q).length ? ofTree(q, wide, ftS) : ftS(q.t.width_ft)),
     put: (q, v) => {
       if (thin_(q.t)) return (q.t.thick_in = Math.max(0, inches(v) || 0));
       const n = toFt(v);
       if (isEX(q.t))
         return n ? someT(q).forEach(o => (o.w = Math.max(1, n))) : say("Type how wide it spreads, like 20'.");
-      tieN(q.t, () => (q.t.width_ft = n));
+      if (n) sizeAll(q.t, 'w', n);
     }
   },
   {
     k: 'height',
     h: 'Height',
     n: 1,
-    // a deck or a bed has a height once it casts a shadow, each its own
-    on: q => !!q.t && !q.demo && q.t.plan !== 'base' && (q.t.kind !== 'area' || its(q).some(o => o.shade || o.h > 0)),
+    // a deck or a bed can have a height when there are shadows to cast, each its own
+    on: q =>
+      !!q.t && !q.demo && q.t.plan !== 'base' && (q.t.kind !== 'area' || shaded() || its(q).some(o => o.h > 0)),
     get: q => {
-      if (isEX(q.t)) return allSame(q, tall, ftS);
-      if (q.t.kind !== 'area') return ftS(q.t.height_ft);
-      const l = its(q).map(shadeH);
-      return l.every(h => h === l[0]) ? ftS(l[0]) : 'Mixed';
+      return its(q).length ? allSame(q, tall, ftS) : ftS(q.t.height_ft);
     },
     raw: q => {
-      if (isEX(q.t)) return ofTree(q, tall, ftS);
-      return q.t.kind === 'area' ? ofTree(q, shadeH, ftS) : ftS(q.t.height_ft);
+      return its(q).length ? ofTree(q, tall, ftS) : ftS(q.t.height_ft);
     },
     put: (q, v) => {
       if (isEX(q.t)) return toFt(v) ? someT(q).forEach(o => (o.h = toFt(v))) : say("Type how tall it is, like 35'.");
-      if (q.t.kind !== 'area') return tieN(q.t, () => (q.t.height_ft = toFt(v)));
-      if (toFt(v)) its(q).forEach(o => (o.h = toFt(v)));
+      if (q.t.kind !== 'area') return sizeAll(q.t, 'h', toFt(v));
+      its(q).forEach(o => (o.h = toFt(v)));
     }
   },
   {

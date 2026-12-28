@@ -83,7 +83,8 @@ const CM = [
     }
   ],
   ['Break apart', '', 'explode block', () => breakApart()],
-  ['Shadows', 'sh', 'on what is selected, or on everything', () => shadeCmd()],
+  ['Shadows', 'sh', 'on or off', () => shadeAll()],
+  ['Match', 'ma', 'make it the same as another', () => startMatch()],
   ['Make unique', 'mu', 'its own material or block. Ctrl+U', () => makeUnique()],
   ['Table row', 'ta', 'of what is selected. Shift+T', () => toRow()],
   ['Join', 'j', 'shapes or lines into one', () => knitStart('join')],

@@ -35,7 +35,6 @@ function tagOf(o) {
     'fa',
     'jt',
     'trunk',
-    'shade',
     'pc',
     'fin',
     'pen',
@@ -145,6 +144,7 @@ function files() {
         notes: D.kn,
         issues: D.issues,
         blocks: lean(D).blocks,
+        ...(D.shade ? { shadows: 1 } : {}),
         ...(D.sun ? { sun: D.sun } : {}),
         ...(D.nat ? { patterns: D.nat } : {}),
         ...(D.iv ? { contours_every_ft: D.iv } : {}),
@@ -380,6 +380,7 @@ function load(f) {
     ...(Array.isArray(J.issues) ? { issues: J.issues } : {}),
     ...(J.notes && !Array.isArray(J.notes) ? { kn: J.notes } : {}),
     ...(+J.patterns ? { nat: +J.patterns } : {}),
+    ...(J.shadows ? { shade: 1 } : {}),
     ...(J.sun && SEASONS[J.sun.season] && HOURS.includes(+J.sun.hour)
       ? { sun: { hour: +J.sun.hour, season: J.sun.season } }
       : {}),

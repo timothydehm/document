@@ -195,6 +195,19 @@ function drSay() {
 }
 let BOWS = '';
 // everything on top of the page: what is picked, handles, labels, guides. The page itself is render()
+// a thing lit up faintly, before anything is done to it
+const litUp = o =>
+  (o.pts && closed(o) ? `<path d="${dOf(o.pts, true, S, Z, r1)}" fill="${RED}" fill-opacity=".1"/>` : '') +
+  '<g opacity=".6">' +
+  svg(
+    itemPrims({ ...o, quiet: 1, tr: AS.t }, siteA(), RED).filter(p => p.k !== 'poly' && p.k !== 'hatch'),
+    S,
+    Z,
+    false,
+    RED,
+    0.5
+  ) +
+  '</g>';
 function over() {
   guidesTold();
   HAIR = WIRE ? 1 : 0;
@@ -227,19 +240,7 @@ function overMain() {
   // what "//" would select, faintly
   likeLit().forEach(id => {
     const o = !sel.has(id) && byId(id);
-    if (!o) return;
-    if (o.pts && closed(o)) h += `<path d="${dOf(o.pts, true, S, Z, r1)}" fill="${RED}" fill-opacity=".1"/>`;
-    h +=
-      '<g opacity=".6">' +
-      svg(
-        itemPrims({ ...o, quiet: 1, tr: AS.t }, siteA(), RED).filter(p => p.k !== 'poly' && p.k !== 'hatch'),
-        S,
-        Z,
-        false,
-        RED,
-        0.5
-      ) +
-      '</g>';
+    if (o) h += litUp(o);
   });
   if (ho && isF(ho) && isD(ho)) h += rect(fBox(ho), `fill="none" stroke="${RED}" stroke-width="1.2" opacity=".55"`);
   if (ds) {
@@ -410,7 +411,7 @@ function overMain() {
               .join('')
           : '');
     }
-    h += ['knit', 'addpt', 'space', 'straight', 'overlaps'].includes(T.k)
+    h += ['knit', 'addpt', 'space', 'straight', 'overlaps', 'match'].includes(T.k)
       ? ''
       : snapAt
         ? `<rect x="${q[0] - 5}" y="${q[1] - 5}" width="10" height="10" fill="none" stroke="${RED}" stroke-width="1.6"/><text x="${q[0] + 9}" y="${q[1] + 18}" font-size="11" fill="${RED}">${snapAt}</text>`

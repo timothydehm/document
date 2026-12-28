@@ -18,9 +18,31 @@ function tidyD() {
       D.prt = { ...D.prt, 'c:office note': 0 };
     }
   }
-  D.types
-    .filter(t => isPL(t) && t.botanical && !t.ownkey && D.items.some(o => o.type === t.id))
-    .forEach(t => reCode(t, t.name));
+  if (!(D.nat > 2)) {
+    const own = [...defTypes(), ...BASIC()].map(t => t.id);
+    D.types
+      .filter(t => isPL(t) && !isET({ type: t.id }))
+      .forEach(t => {
+        // a tag that somebody chose, or that went out on a sheet, stays
+        const id = t.id.replace(/\d+$/, '');
+        if (
+          !t.tag &&
+          (t.ownkey || D.issues?.length || ![...own, ...codesOf(t.botanical), ...codesOf(t.name)].includes(id))
+        )
+          t.tag = t.id.toUpperCase();
+        t.ownkey = '';
+        // any tree by name used to start out as big as a red maple
+        if (t.width_ft === 40 && t.height_ft === 50 && t.spacing_ft === 30) Object.assign(t, sizeFor(t.name));
+      });
+    // shadows were turned on one thing at a time. A deck or a bed that had one keeps the height it cast it from
+    D.items.forEach(o => {
+      if (!o.shade) return;
+      if (!o.only) D.shade = 1;
+      if (o.k === 'area' && !tall(o)) o.h = shadeH(o);
+      delete o.shade;
+    });
+    D.frames.forEach(f => delete f.shade);
+  }
   D.types.forEach(t => {
     // granite in blocks used to be drawn as gravel
     const words = t.name + ' ' + t.made + ' ' + t.layers;
@@ -34,7 +56,7 @@ function tidyD() {
     }
     ownTone(t);
   });
-  D.nat = 2;
+  D.nat = 3;
   // what comes out had two kinds of row. Notes kept on one move to the other
   Object.keys(D.kn || {})
     .filter(k => k.startsWith('x:'))

@@ -166,7 +166,7 @@ function plan_(A, v) {
   const flat_ = [];
   if (MS_.length) massPrims(out, MS_, A, Pl && P_.focus.includes('plant') ? flat_ : null);
   // on the tones and patterns, under every line
-  if (P_.shade !== false && !D_ && P_.focus.some(f => f !== 'grade'))
+  if (!D_ && P_.focus.some(f => f !== 'grade'))
     flat_.push(
       ...shadowPrims(
         st.filter(

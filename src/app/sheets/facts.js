@@ -105,8 +105,13 @@ const nameT = (t, v) => tieN(t, () => nameT_(t, v)),
   nameT_ = (t, v) => {
     const n0 = t.name;
     t.name = v.trim() || t.name;
-    reCode(t, n0);
-    if (isPL(t) && !t.botanical) t.botanical = latinOf(t.name);
+    if (!isPL(t)) return;
+    if (!t.botanical) t.botanical = latinOf(t.name);
+    // the size of the plant it was, unless somebody chose another
+    const was = sizeFor(n0),
+      now = sizeFor(t.name);
+    if (now && (plainT({ ...t, name: n0 }) || (was && was.width_ft === t.width_ft && was.height_ft === t.height_ft)))
+      Object.assign(t, now);
   },
   setFin = (t, i, v) => {
     const q = finsOf(t);
@@ -265,15 +270,7 @@ function editRow(h) {
   if (!h.fk || /^(q|drain|x:)/.test(h.fk) || isEX(q.t)) return;
   if (h.fk === 'note' && !q.t.notes) return;
   if (h.fk === 'tag' && isPL(q.t) && !isEX(q.t) && !q.pre)
-    return editAt(
-      h.fb,
-      q.t.id,
-      v => {
-        q.t.ownkey = 1;
-        rekey(q.t, v.trim().toUpperCase());
-      },
-      { name: 'Plant tag' }
-    );
+    return editAt(h.fb, tg(q.t.id), v => setTag(q.t, v), { name: 'Plant tag' });
   return typeInRow(h);
 }
 function typeInRow(h) {

@@ -12,15 +12,10 @@ const byKind = l => {
     const g = byKind(l).map(k => colsFor(rowOf(k)));
     return g.length ? g[0].filter(c => g.every(x => x.some(y => y.k === c.k))) : [];
   },
-  // how wide or tall each one is comes before what its kind says
   valueOf = (c, l) => {
     const t = ty(l[0].type);
     if (c.k === 'name' && isSk(t)) return '';
     if (c.k === 'note' && l.length === 1 && l[0].say) return l[0].say;
-    if (c.k === 'width' && !thin_(t)) {
-      const w = l.map(wide);
-      return w.every(x => Math.abs(x - w[0]) < 0.001) ? ftS(w[0]) : 'Mixed';
-    }
     return String(c.get(rowOf(l)) || '');
   },
   factNow = (k, l) => {
@@ -40,8 +35,7 @@ function openFact(k, at = SAY.at, v) {
   const l = tellOf(),
     c = toSay(l).find(c => c.k === k),
     now = c && factNow(k, l),
-    raw =
-      now === 'Mixed' ? '' : c.raw && byKind(l).length === 1 && k !== 'width' ? String(c.raw(rowOf(l)) || '') : now;
+    raw = now === 'Mixed' ? '' : c.raw && byKind(l).length === 1 ? String(c.raw(rowOf(l)) || '') : now;
   if (!c) return;
   SAY = { ...SAY, view: 'edit', key: k, at, raw };
   bar.value = v ?? raw;

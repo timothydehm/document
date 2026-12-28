@@ -92,6 +92,12 @@ function become(o, t, w) {
   if (t.kind !== 'line') delete o.w;
   delete o.pen;
 }
+// kinds with nothing left in the drawing go back on the shelf
+const putAway = was =>
+  was.forEach(id => {
+    const x = ty(id);
+    if (!isSk(x) && x.plan !== 'base' && !D.items.some(o => o.type === id)) x.project = 'no';
+  });
 /* these are now one of those. A name that is known is joined. The only ones of their kind are renamed. The rest of a kind
    stays what it was, and these become their own. w: how wide a line becomes. keep: only the name was meant, so what it is made of stays */
 function beIt(l, v, { w, keep } = {}) {
@@ -111,7 +117,7 @@ function beIt(l, v, { w, keep } = {}) {
     return nameT(t0, v);
   }
   if (!had) {
-    t = kin ? likeIt(t0, v, n) : n;
+    t = kin ? likeIt(t0, v) : n;
     D.types.splice(D.types.indexOf(t0) + 1, 0, t);
     memo = new Map();
     if (rest || !kin) ownTone(t);
@@ -126,10 +132,7 @@ function beIt(l, v, { w, keep } = {}) {
     if (o.note !== '-') delete o.note;
   });
   memo = new Map();
-  was.forEach(id => {
-    const x = ty(id);
-    if (!isSk(x) && x.plan !== 'base' && !D.items.some(o => o.type === id)) x.project = 'no';
-  });
+  putAway(was);
   if (no) queueMicrotask(() => say((no > 1 ? no + ' of them have' : 'It has') + ' no room to be that.'));
 }
 // whether a new name leaves it the same kind of thing. A tree stays a tree whatever it is called, unless the name is a kind of thing that it is not
@@ -147,7 +150,7 @@ function kinOf(t0, n, v, l, keep) {
   );
 }
 // a new kind that starts as this one. A plant takes the size and the botanical name of its new name
-function likeIt(t0, v, n) {
+function likeIt(t0, v) {
   const pl = PLANTS.includes(t0.look),
     t = {
       ...clone(t0),
@@ -160,7 +163,7 @@ function likeIt(t0, v, n) {
     };
   if (!pl) return t;
   if (sortOf(v)[0] === 'evergreen' && t0.look === 'tree') t.look = 'evergreen';
-  if (DEF_.some(d => SPECIES.has(d.id) && sameF(d.name, v))) ['width_ft', 'height_ft'].forEach(k => (t[k] = n[k]));
+  Object.assign(t, sizeFor(v));
   t.botanical = botOf(v);
   return t;
 }

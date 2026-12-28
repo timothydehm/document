@@ -35,46 +35,14 @@ const patternList = (ok = () => true) => [
     .map(([g, l]) => [g, ...l.filter(ok).map(f => [f, FILLS[f]])])
     .filter(l => l.length > 1)
 ];
-// anything that stands up can cast a shadow. The sun is the same for the whole project
-function shadowFields(k, l) {
-  const c = l.filter(canShade);
-  if (!c.length || ds) return;
-  const on = c.every(o => o.shade),
-    [x] = c,
-    same = c.every(o => o.type === x.type);
-  k.box('Shadow', on, v => setShade(c, v));
-  if (!on) return;
-  // what grows in a bed has heights of its own
-  if (same && !c.some(o => isBed(o) && growsIn(o).length))
-    k.feet('Height', c.every(o => shadeH(o) === shadeH(x)) ? shadeH(x) : 0, v => {
-      if (!v) return say('Type a height, like 18".');
-      commit(() => {
-        const t = ty(x.type);
-        // paving, beds and old trees differ one by one. Anything else is as tall as the rest of its kind
-        if (isET(x) || (x.k === 'area' && t.look !== 'building')) c.forEach(o => (o.h = v));
-        else {
-          c.forEach(o => delete o.h);
-          t.height_ft = v;
-        }
-      });
-    });
-  sunFields((name, ...a) => k.pick(name, ...a));
-}
-const sunFields = pick => {
-  const s = sunOf(),
-    set = x => commit(() => (D.sun = { ...s, ...x }));
-  pick(
-    'Sun at',
-    HOURS.map(h => [h, hourName(h)]),
-    s.hour,
-    v => set({ hour: +v })
-  );
-  pick(
-    'Season',
-    Object.entries(SEASONS).map(([k, [n]]) => [k, n]),
-    s.season,
-    v => set({ season: v })
-  );
+// where the sun is for the whole project. A time from an older project stays on the list
+const sunField = pick => {
+  const { hour, season } = sunOf(),
+    i = SUNS.findIndex(s => s[1] === hour && s[2] === season);
+  pick('Sun', [...(i < 0 ? [['', 'As it was']] : []), ...SUNS.map(([n], i) => [i, n])], i < 0 ? '' : i, v => {
+    const s = SUNS[+v];
+    if (v !== '' && s) commit(() => (D.sun = { hour: s[1], season: s[2] }));
+  });
 };
 // a flat gray, and marks over it if any
 function tonedFields(k, t) {

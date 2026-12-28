@@ -153,7 +153,6 @@ async function edits(browser, url) {
         type: 'building',
         in: 1,
         h,
-        shade: 1,
         pts: [
           [x, 0],
           [x + 120, 0],
@@ -163,6 +162,7 @@ async function edits(browser, url) {
       }),
       r = {};
     commit(() => {
+      D.shade = 1;
       D.sun = { hour: 13, season: 'summer' };
       D.items.push(box(9000, 10));
     });
@@ -173,7 +173,7 @@ async function edits(browser, url) {
     r.north = Math.abs(v[0]) < 0.03 && v[1] < -0.25 && v[1] > -0.35;
     r.reach = Math.abs(b[1] - v[1] * 120) < 1 && Math.abs(b[3]) < 1;
     const back = load(files());
-    r.kept = back.items.filter(o => o.shade).length === 1 && back.sun.hour === 13;
+    r.kept = back.shade === 1 && back.sun.hour === 13;
     flip(sheets().find(s => /Materials/.test(s.title)));
     commit(() => (ty('gravel').fill = 'fines'));
     const l = plan_(siteA(), AS).filter(p => p.k === 'hatch'),
@@ -1010,6 +1010,62 @@ async function edits(browser, url) {
       filled.join() === [...Array(5).fill('Inkberry45'), ...Array(5).fill('Other shrub0'), 'Price$45'].join() &&
       alone.join() === '60,45,45,45,45',
     JSON.stringify([like, filled, alone])
+  );
+  const plants = await p.evaluate(() => {
+    const r = {},
+      n0 = undo.length,
+      at = (type, x, more) => put({ in: 1, k: 'point', type, x, y: 1500, ...more }),
+      col = (o, k, v) => {
+        const c = COLS().find(c => c.k === k);
+        if (v !== undefined) commit(() => setFact([o], c, v, true));
+        return c.get(rowOf([byId(o.id)]));
+      };
+    let a, b, c, d;
+    commit(() => {
+      const t = makeT('Flowering dogwood', 'tree');
+      D.types.push(t);
+      a = at(t.id, 1000);
+      b = at(t.id, 1100, { w: 12 });
+    });
+    const t = () => ty(byId(a.id).type);
+    r['a dogwood is a small tree'] = t().width_ft === 25 && t().height_ft === 25;
+    r['its tag is from its botanical name'] = tg(t().id) === 'COFL';
+    r['the table says when they differ'] =
+      COLS()
+        .find(c => c.k === 'width')
+        .get(rowOf([a, b].map(o => byId(o.id)))) === 'Mixed';
+    col(a, 'width', "18'");
+    r['a width for all of them is how wide they all are'] =
+      wide(byId(a.id)) === 18 && wide(byId(b.id)) === 18 && byId(b.id).w === undefined;
+    commit(() => [a, b].forEach(o => (byId(o.id).w = 15)));
+    r['all given one size makes it the size of the kind'] = t().width_ft === 15 && byId(a.id).w === undefined;
+    commit(() => {
+      const x = { ...clone(t()), id: 'dogapart', name: 'Shrubby thing', botanical: '', width_ft: 40 };
+      D.types.push(x);
+      c = at(x.id, 1200);
+      d = at(x.id, 1300, { w: 9 });
+    });
+    matchTo([byId(c.id), byId(d.id)], byId(a.id));
+    r['match makes them the same'] = [c, d].every(o => byId(o.id).type === t().id && wide(byId(o.id)) === 15);
+    commit(() => {
+      const x = { ...clone(t()), id: 'dogtwo', name: 'Dogwood two', botanical: "Cornus florida 'Cherokee Princess'" };
+      D.types.push(x);
+      at(x.id, 1400);
+    });
+    r['no two share a tag'] = tg('dogtwo') === 'COFLCP';
+    shadeAll();
+    const on = shadowPrims([byId(a.id)], 'x').length;
+    shadeAll();
+    r['shadows are on or off for everything'] = on === 1 && !shadowPrims([byId(a.id)], 'x').length;
+    sel.clear();
+    while (undo.length > n0) hist(undo, redo);
+    panel();
+    return r;
+  });
+  ok(
+    'plants are the size they say, tagged by botanical name, and can be matched',
+    Object.values(plants).every(x => x === true),
+    JSON.stringify(plants)
   );
   const bricks = await p.evaluate(() => {
     const at = A => {

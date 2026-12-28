@@ -102,8 +102,51 @@ const tagMap = () =>
     });
     return M;
   });
+/* a plant is tagged with two letters of its genus and two of its species, COFL for Cornus florida, or four letters of its common name until
+   it has a botanical one. When two would get the same tag, a cultivar adds its initials and anything else a number */
+const plantCode = n => {
+    const w = lettersOf(n).filter(x => !/^(X|SP|SPP|VAR|SSP|SUBSP)$/.test(x)),
+      [a = 'PLANT', b] = w;
+    return b ? a.slice(0, 2) + b.slice(0, 2) : a.slice(0, 4);
+  },
+  cultivarOf = n => {
+    const m = /['‘"“]([^'’"”]+)['’"”]/.exec(String(n || ''));
+    return m
+      ? m[1]
+          .split(/\s+/)
+          .map(x => x[0])
+          .join('')
+          .toUpperCase()
+      : '';
+  },
+  plantCodes = () =>
+    cached('plantCodes', () => {
+      const M = new Map(),
+        l = D.types.filter(t => PLANTS.includes(t.look)),
+        had = new Set();
+      l.filter(t => t.tag || isET({ type: t.id })).forEach(t => {
+        const k = (t.tag || t.id).toUpperCase();
+        M.set(t.id, k);
+        had.add(k);
+      });
+      // the ones in the drawing choose first
+      [1, 0].forEach(used =>
+        l
+          .filter(t => !M.has(t.id) && +usedT().has(t.id) === used)
+          .forEach(t => {
+            const n = t.botanical || t.name,
+              b = plantCode(n);
+            let k = had.has(b) ? b + cultivarOf(n) : b;
+            for (let i = 2; had.has(k); i++) k = b + i;
+            had.add(k);
+            M.set(t.id, k);
+          })
+      );
+      return M;
+    });
 const tg = id =>
-    PLANTS.includes(ty(id).look) ? id : inPar(null, tagMap).get(id) || String(ty(id).name).toUpperCase(),
+    inPar(null, () => (PLANTS.includes(ty(id).look) ? plantCodes() : tagMap())).get(id) ||
+    String(ty(id).name).toUpperCase(),
   rowTag = k => {
     if (k === 'dig') return 'DIG';
     if (k.startsWith('f:')) return fName(fSplit(k)[1]).toUpperCase();

@@ -142,7 +142,7 @@ function tagsFor(set, A, t_, wb, busy) {
         key = set + ':t' + x.id,
         o = D.labs[key] || {},
         code = x.g[0].type,
-        w = (lw_(String(x.n || x.pts.length) + ' ' + code, S2) + 0.1) * A,
+        w = (lw_(String(x.n || x.pts.length) + ' ' + tg(code), S2) + 0.1) * A,
         ends = l.length > 1 ? [xy(l[0]), xy(l[l.length - 1])] : [xy(l[0])],
         mid_ = [0, 1].map(i => l.reduce((s, p) => s + p[i], 0) / l.length),
         t = {
@@ -151,7 +151,7 @@ function tagsFor(set, A, t_, wb, busy) {
           ids: x.g.map(o => o.id),
           u: mid_,
           chain: l,
-          tag: [code, String(x.n || x.pts.length)],
+          tag: [tg(code), String(x.n || x.pts.length)],
           o,
           l: [ty(code).name],
           w,
