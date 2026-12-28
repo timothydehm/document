@@ -225,7 +225,13 @@ function followPath(pts, cl, E_, tie, side, see, hard) {
   r.forEach((x, i) => {
     if (x.id !== undefined && idx[x.id] === undefined) idx[x.id] = i;
   });
-  return { pts: r.map(x => (x.k ? [...x.p.map(r4), x.k] : x.p.map(r4))), idx };
+  return {
+    pts: r.map(x => {
+      const h = x.id !== undefined && pts[x.id] ? pts[x.id].slice(3) : [];
+      return x.k || h.length ? [...x.p.map(r4), x.k || 0, ...h] : x.p.map(r4);
+    }),
+    idx
+  };
 }
 const r4 = n => +n.toFixed(4);
 /* was: every item as it was. live: the same items now, with the moved ones already in place. Everything else is worked out from was each time, so going back undoes it */
@@ -573,7 +579,7 @@ const deep5 = p => {
 let TOLD5 = false;
 const linkD = d => {
   const f = linkF();
-  if (!f || d.dup || !['move', 'h'].includes(d.k)) return;
+  if (!f || d.dup || !['move', 'h'].includes(d.k) || (d.h && d.h.k === 'c')) return;
   const w5 = d.was5 || (d.was5 = JSON.parse(d.before).items.filter(o => o.only === ds)),
     live = mine5(),
     ids = new Set(d.k === 'h' ? [d.o.id] : live.filter(o => sel.has(o.id)).map(o => o.id));

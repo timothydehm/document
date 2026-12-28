@@ -1260,6 +1260,9 @@ button.oc:hover {
   border-bottom: 1px solid rgba(22, 22, 22, 0.5);
   font-weight: 700;
 }
+#tabl .at_ td {
+  background: rgb(196 45 28 / 0.1);
+}
 #tabl .sum td {
   border-top: 1px solid var(--ink);
   font-weight: 700;

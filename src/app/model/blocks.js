@@ -160,6 +160,9 @@ const splitOff = () => {
 };
 // these become a thing of their own, so changing them leaves the others alone
 function makeUnique() {
+  const e = picked();
+  // an existing tree is its own already. All it needs is a name
+  if (e.length && e.every(isET) && !phone()) return toRow('name');
   const s = splitOff();
   if (!s) return say(picked().length ? 'Already the only one.' : 'Select something first.');
   const { l, t } = s,

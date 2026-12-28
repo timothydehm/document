@@ -109,7 +109,7 @@ const HINT = {
   area: 'Pick corners, drag a box, or type 10x20. Backspace takes back a point.',
   box: 'Pick two corners, or type 10,20.',
   circle: 'Pick center, then radius.',
-  curve: 'Pick points and the curve follows. Right-click to finish.',
+  curve: 'Pick points, or press and pull a handle. Right-click to finish.',
   tilt: 'Pick one side, then how deep.',
   free: 'Press and drag to draw by hand.',
   cell: 'Click a space between guides to fill it. Drag across several to make one shape.',
@@ -267,7 +267,8 @@ function mapItem(o, f, flip, turn = 0) {
     o.fa = r2(((Math.atan2(v[1], v[0]) * 180) / Math.PI + 360) % 360);
   }
   if (flip && o.jt > 1) o.jt = r2(180 - o.jt);
-  if (o.pts) o.pts = o.pts.map(p => [...f(p), ...(p[2] ? [flip ? -p[2] : p[2]] : [])]);
+  if (o.pts)
+    o.pts = o.pts.map(p => [...f(p), ...(p[2] || p.length > 3 ? [(flip ? -p[2] : p[2]) || 0] : []), ...p.slice(3)]);
   if (o.to) o.to = f(o.to);
   if (o.a) {
     o.a = f(o.a);

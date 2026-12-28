@@ -29,7 +29,7 @@ const CM = [
   ['Polyline', 'pl', 'connected segments', () => shape('line', 'path', 'sketch', 'dobj')],
   ['Rectangle', 're', '', () => shape('area', 'box', 'sketch', 'dother')],
   ['Circle', 'ci', '', () => shape('area', 'circle', 'sketch', 'dother')],
-  ['Curve', 'cu', 'smooth line through points', () => shape('line', 'curve', 'sketch', 'dobj')],
+  ['Curve', 'cu', 'click points, or pull handles', () => shape('line', 'curve', 'sketch', 'dobj')],
   ['Curved area', 'ca', 'smooth outline', () => shape('area', 'curve', 'paving', 'dother')],
   ['Freehand', 'fh', 'draw by hand', () => shape('area', 'free', 'sketch', 'dother')],
   ['Angled box', 'ab', 'side, then depth', () => shape('area', 'tilt', 'sketch', 'dother')],
@@ -84,6 +84,7 @@ const CM = [
   ['Break apart', '', 'explode block', () => breakApart()],
   ['Shadows', 'sh', 'on what is selected, or on everything', () => shadeCmd()],
   ['Make unique', 'mu', 'its own material or block', () => makeUnique()],
+  ['Table row', 'ta', 'of what is selected. Shift+T', () => toRow()],
   ['Join', 'j', 'shapes or lines into one', () => knitStart('join')],
   ['Subtract', 'su', 'cut one shape out of another', () => knitStart('take')],
   ['Common', '', 'keep only the overlap', () => knitStart('common')],
@@ -162,7 +163,10 @@ const CM = [
         commit(() =>
           l.forEach(o => {
             untie(o.id);
-            o.pts = smoothPath(o.pts, closed(o));
+            o.pts = curveVia(
+              nodesOf(o.pts).map(i => o.pts[i]),
+              closed(o)
+            );
           })
         );
     }

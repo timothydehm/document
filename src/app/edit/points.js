@@ -15,6 +15,7 @@ const eachRef = (id, f) =>
     })
   );
 function addPt(o, i, t) {
+  if (hasCv(o) && spanAt(o, i).cv) return cutCurve(o, i, t);
   const s = segs(o.pts, closed(o))[i],
     w = at(s, t),
     k1 = part(s, 0, t).k,
@@ -37,6 +38,7 @@ function addPt(o, i, t) {
   return i + 1;
 }
 function dropPt(o, i) {
+  if (hasCv(o)) return dropCurvePt(o, i);
   const c = closed(o),
     n = o.pts.length;
   if (n <= (c ? 3 : 2)) return false;
@@ -91,6 +93,7 @@ const cornerOf = (p, cl, i) => {
 let WIRE = false,
   HAIR = 0,
   BOW = null,
+  PULL = null, // a handle being pulled out of a new point
   VP = [];
 /* picking one point of a shape */
 let PT = null;
@@ -103,7 +106,7 @@ function cutPt() {
   if (!o) return false;
   const c = closed(o),
     min = c ? 3 : 2;
-  if (o.pts.length <= min) {
+  if (ptCount(o) <= min) {
     say(c ? 'Minimum 3 points.' : 'Minimum 2 points.');
     PT = null;
     opts();

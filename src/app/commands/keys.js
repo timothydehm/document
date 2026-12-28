@@ -29,7 +29,6 @@ const NOT_HERE = {
   cm: 'Comment',
   an: 'Annotate',
   aa: 'Area. Select a shape to see its size',
-  ta: 'Table. They come with each sheet',
   cw: 'Camera view',
   pn: 'Sheet number. Sheets number themselves'
 };
@@ -241,6 +240,7 @@ function doneMain() {
   if (last) last.go();
 }
 function esc_() {
+  if (ROWAT && !ROWAT.ids && offPage() && T.k === 'select') return offRow();
   if (D.edit && T.k === 'select' && !sel.size && !dr.length) return doneEdit();
   if (dr.length && !T.chain && !T.one) {
     dr = [];
@@ -385,6 +385,8 @@ addEventListener('keydown', e => {
       return toBar(v + (k === ' ' ? ' ' : ''));
     }
     if (k === ' ' && performance.now() - firedAt < 450) return;
+    if (k === 'enter' && T.k === 'select' && ROWAT && !ROWAT.ids && offPage() && activeK())
+      return openCell(otE, activeK(), (heldO() || {}).id, 'name');
     if (
       k === 'enter' &&
       T.k === 'select' &&
@@ -420,9 +422,10 @@ addEventListener('keydown', e => {
     return bar.focus();
   }
   if (e.key.length !== 1 || e.altKey) return;
-  if (e.shiftKey && 'ozrfpa'.includes(k)) {
+  if (e.shiftKey && 'ozrfpat'.includes(k)) {
     e.preventDefault();
     if (k === 'a') return airGo();
+    if (k === 't') return toRow();
     if (k === 'o') {
       ortho = !ortho;
       return say(ortho ? 'Ortho on.' : 'Ortho off.');

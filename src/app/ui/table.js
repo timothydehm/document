@@ -9,6 +9,22 @@ const isPL = t => !!t && PLANTS.includes(t.look),
   cash = n => '$' + (n % 1 ? (+n).toFixed(2) : (+n).toLocaleString()),
   its = q => q.ids.map(byId).filter(Boolean);
 let MB = true;
+/* the trees a change is for: the ones selected, or the whole row. TROW: what the table was opened for */
+let TROW = new Set();
+const someT = q => {
+    const l = its(q),
+      s = l.filter(o => sel.has(o.id) || (!tabE.hidden && TROW.has(o.id)));
+    return s.length ? s : l;
+  },
+  allSame = (q, f, say_) => {
+    const l = its(q).map(f);
+    return l.every(v => v === l[0]) ? say_(l[0]) : 'Mixed';
+  },
+  ofTree = (q, f, say_) => {
+    const l = someT(q).map(f);
+    return l.every(v => v === l[0]) ? say_(l[0]) : '';
+  },
+  inchS = v => (v ? inch(v) : '');
 // a finish or a size every one of them was given by itself is what the row says
 const shareO = (q, k) => {
     const l = its(q).map(o => o[k] || '');
@@ -28,7 +44,7 @@ const COLS = () => [
     ro: q => !!q.nm,
     put: (q, v) => {
       if (!v) return;
-      if (isEX(q.t)) return its(q).forEach(o => (o.sp = cap1(v)));
+      if (isEX(q.t)) return nameTrees(someT(q), v);
       nameT(q.t, v);
     },
     save: (q, v) => (!isEX(q.t) && (q.pre || q.demo) && q.ids.length ? nameO(its(q), v) : null)
@@ -36,9 +52,17 @@ const COLS = () => [
   {
     k: 'botanical',
     h: 'Botanical name',
-    on: q => !q.demo && ((isPL(q.t) && !isEX(q.t)) || (!!q.t && q.t.look === 'meadow' && MB)),
-    get: q => q.t.botanical || '',
+    on: q => !q.demo && (isPL(q.t) || (!!q.t && q.t.look === 'meadow' && MB)),
+    get: q =>
+      isEX(q.t)
+        ? allSame(
+            q,
+            o => o.bot || '',
+            v => v
+          )
+        : q.t.botanical || '',
     put: (q, v) => {
+      if (isEX(q.t)) return botTrees(someT(q), v);
       q.t.botanical = v;
       reCode(q.t, q.t.name);
     },
@@ -109,17 +133,27 @@ const COLS = () => [
   {
     k: 'size',
     h: 'Size',
-    on: q => isPL(q.t) && !q.demo,
-    get: q => (isEX(q.t) ? ((its(q)[0] || {}).trunk ? inch(its(q)[0].trunk) : '') : q.t.size || ''),
+    on: q => isPL(q.t) && !isEX(q.t) && !q.demo,
+    get: q => q.t.size || '',
+    put: (q, v) => (q.t.size = v),
+    need: 1
+  },
+  {
+    k: 'trunk',
+    h: 'Trunk',
+    n: 1,
+    np: 1,
+    on: q => isEX(q.t) && !q.demo,
+    get: q => allSame(q, o => o.trunk || 0, inchS),
+    raw: q => ofTree(q, o => o.trunk || 0, inchS),
     put: (q, v) => {
-      if (!isEX(q.t)) return (q.t.size = v);
       const n = inches(v);
-      its(q).forEach(o => {
+      if (v && !(n > 0)) return say('Type how thick the trunk is, like 14".');
+      someT(q).forEach(o => {
         if (n > 0) o.trunk = n;
         else delete o.trunk;
       });
-    },
-    need: 1
+    }
   },
   {
     k: 'root',
@@ -166,11 +200,13 @@ const COLS = () => [
     h: 'Width',
     n: 1,
     on: q => !!q.t && !q.demo && q.t.plan !== 'base' && (q.t.kind === 'point' || q.t.kind === 'line'),
-    get: q => (thin_(q.t) ? inch(thickOf(q.t)) : isEX(q.t) ? ftS(its(q)[0] && wide(its(q)[0])) : ftS(q.t.width_ft)),
+    get: q => (thin_(q.t) ? inch(thickOf(q.t)) : isEX(q.t) ? allSame(q, wide, ftS) : ftS(q.t.width_ft)),
+    raw: q => (thin_(q.t) ? inch(thickOf(q.t)) : isEX(q.t) ? ofTree(q, wide, ftS) : ftS(q.t.width_ft)),
     put: (q, v) => {
       if (thin_(q.t)) return (q.t.thick_in = Math.max(0, inches(v) || 0));
       const n = toFt(v);
-      if (isEX(q.t)) return its(q).forEach(o => (o.w = Math.max(1, n)));
+      if (isEX(q.t))
+        return n ? someT(q).forEach(o => (o.w = Math.max(1, n))) : say("Type how wide it spreads, like 20'.");
       tieN(q.t, () => (q.t.width_ft = n));
     }
   },
@@ -181,11 +217,17 @@ const COLS = () => [
     // a deck or a bed has a height once it casts a shadow, each its own
     on: q => !!q.t && !q.demo && q.t.plan !== 'base' && (q.t.kind !== 'area' || its(q).some(o => o.shade || o.h > 0)),
     get: q => {
+      if (isEX(q.t)) return allSame(q, tall, ftS);
       if (q.t.kind !== 'area') return ftS(q.t.height_ft);
       const l = its(q).map(shadeH);
       return l.every(h => h === l[0]) ? ftS(l[0]) : 'Mixed';
     },
+    raw: q => {
+      if (isEX(q.t)) return ofTree(q, tall, ftS);
+      return q.t.kind === 'area' ? ofTree(q, shadeH, ftS) : ftS(q.t.height_ft);
+    },
     put: (q, v) => {
+      if (isEX(q.t)) return toFt(v) ? someT(q).forEach(o => (o.h = toFt(v))) : say("Type how tall it is, like 35'.");
       if (q.t.kind !== 'area') return tieN(q.t, () => (q.t.height_ft = toFt(v)));
       if (toFt(v)) its(q).forEach(o => (o.h = toFt(v)));
     }
@@ -315,7 +357,10 @@ const printsC = (c, L) => {
   };
 /* a cell is typed in where it is. Tab goes along the row */
 const saveC = (q, c, v) => {
+  const l = isEX(q.t) ? someT(q) : [],
+    n = q.ids.length;
   if (!(c.save && c.save(q, v) !== null)) commit(() => c.put(q, v));
+  if (l.length && l.length < n && !q.demo) say('Changed ' + l.length + ' of ' + n + ' trees.');
 };
 function cellEdit(el, q, c, host) {
   if (dragging_ || (c.ro && c.ro(q))) return;
@@ -342,7 +387,7 @@ function cellEdit(el, q, c, host) {
         area: !!c.area,
         list: c.list ? c.list(q) : null,
         now: 1,
-        next: d => openCell(host, q.k, q.ids[0], c.k, d || 1)
+        next: d => openCell(host, q.k, id0(q), c.k, d || 1)
       }
     );
     if (ed) {
@@ -386,7 +431,7 @@ function cellEdit(el, q, c, host) {
     over_ = true;
     dragging_ = false;
     const v = i.value.trim(),
-      id = q.ids[0],
+      id = id0(q),
       row = q.k;
     i.remove();
     dl && dl.remove();
@@ -418,11 +463,12 @@ function cellEdit(el, q, c, host) {
   i.select();
   grow();
 }
+// the row follows the thing, whatever it is called now
+const id0 = q => (isEX(q.t) && someT(q)[0] ? someT(q)[0].id : q.ids[0]);
 function openCell(host, row, id, k, mv) {
-  const L = [...host.querySelectorAll('.oc[data-e]')].filter(
-      e =>
-        (host === otE || e.offsetParent) && (e.dataset.r === row || (id !== undefined && e.dataset.i === String(id)))
-    ),
+  const all = [...host.querySelectorAll('.oc[data-e]')].filter(e => host === otE || e.offsetParent),
+    of_ = id === undefined ? [] : all.filter(e => e.dataset.i.split(' ').includes(String(id))),
+    L = of_.length ? of_ : all.filter(e => e.dataset.r === row),
     K = host === otE ? OT.C.map(c => c.k) : COLS().map(c => c.k),
     at = K.indexOf(k),
     n = mv
@@ -464,7 +510,7 @@ const cellE = (q, c, host, miss) => {
     };
   b.dataset.c = c.k;
   b.dataset.r = q.k;
-  b.dataset.i = q.ids[0] ?? '';
+  b.dataset.i = q.ids.join(' ');
   return b;
 };
 /* beside the sheet, and fixed to it: laid out in inches of paper, so it moves and scales with the page like the rest of the drawing */
@@ -473,6 +519,7 @@ const UO = 200,
   otB = E('div', { id: 'otb' });
 otE.append(otB);
 stE.append(otE);
+let rowsNow_ = [];
 let OT = { sig: '', C: [], els: [] },
   RK = '',
   WASK = '',
@@ -485,6 +532,7 @@ const WCOL_ = {
     pattern: 1.15,
     piece: 0.8,
     size: 1.15,
+    trunk: 0.8,
     root: 1,
     price: 0.76,
     total: 0.76,
@@ -507,12 +555,12 @@ const colsOn = p => {
       p.when === 'remove'
         ? null
         : p.when === 'before'
-          ? ['finish', 'root', 'price', 'total', 'spacing']
+          ? ['finish', 'size', 'root', 'price', 'total', 'spacing']
           : !pl
-            ? ['botanical', 'size', 'root']
+            ? ['botanical', 'size', 'root', 'trunk']
             : !mt
-              ? ['material', 'finish', 'piece']
-              : [];
+              ? ['material', 'finish', 'piece', 'trunk']
+              : ['trunk'];
   return no ? all.filter(c => !c.full && !no.includes(c.k)) : all.filter(c => /^(name|note)$/.test(c.k));
 };
 const rowAt = (q, b) =>
@@ -658,6 +706,7 @@ function otable(r, pb) {
       !!COARSE
     ]);
   SPF = fits_;
+  rowsNow_ = R.map(q => q.k);
   if (sig !== OT.sig && !dragging_) {
     OT.sig = sig;
     OT.C = C;
@@ -856,6 +905,62 @@ function offPage() {
     w = Math.min(b[2], r.width) - Math.max(b[0], 0),
     h = Math.min(b[3], r.height) - Math.max(b[1], BAR);
   return w < r.width * 0.12 || h < r.height * 0.12;
+}
+/* from a thing to its row, and back again. col: a cell to open there */
+let ROWAT = null;
+function toRow(col) {
+  if (ROWAT && !col && (ROWAT.ids || offPage())) return offRow();
+  ROWAT = null;
+  const o = heldO();
+  if (!o || o.type === undefined || isF(o) || isG(o) || ds) return o ? say('Not in the table.') : showTable();
+  const q = !phone() && rowFor(o),
+    ids = picked()
+      .filter(x => x.type === o.type)
+      .map(x => x.id);
+  if (!q || otE.hidden) {
+    TROW = new Set(ids.length ? ids : [o.id]);
+    ROWAT = { ids: [...TROW] };
+    showTable();
+    const c = [...tabE.querySelectorAll('.oc[data-i]')].find(e => e.dataset.i.split(' ').includes(String(o.id)));
+    if (!c) {
+      ROWAT = null;
+      return say(ty(o.type).name + ' is not in the table.');
+    }
+    c.closest('tr').classList.add('at_');
+    c.closest('tr').scrollIntoView({ block: 'center' });
+    if (col) openCell(tabE, '', o.id, col);
+    else say('Shift+T goes back.');
+    return;
+  }
+  if (col) return openCell(otE, q.k, o.id, col);
+  ROWAT = { Z, off: [...off], ap };
+  toDesk();
+  const e = OT.els[rowsNow_.indexOf(q.k)],
+    a = e && e.getBoundingClientRect(),
+    r = stE.getBoundingClientRect();
+  if (a && (a.bottom > r.bottom - 30 || a.top < r.top + BAR + 20)) {
+    off = [off[0], off[1] + r.top + r.height / 2 - a.top];
+    render();
+  }
+  say('Enter to type in it. Shift+T goes back.');
+}
+function offRow() {
+  const w = ROWAT;
+  ROWAT = null;
+  if (w.ids) {
+    hideTable();
+    sel = new Set(w.ids.filter(byId));
+    TROW = new Set();
+    over();
+    return panel();
+  }
+  if (w.ap !== ap) return;
+  const z0 = Z,
+    o0 = [...off];
+  Z = w.Z;
+  off = w.off;
+  render();
+  fly(z0, o0);
 }
 // a wide sheet leaves little room for the table, so one button goes to the rest of it and the same one comes back
 const moreE = E('button', { id: 'more_', type: 'button' });

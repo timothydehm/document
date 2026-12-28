@@ -3,6 +3,8 @@ const tabE = E('div', { id: 'tabl', hidden: true });
 stE.append(tabE);
 const hideTable = () => {
     if (tabE.hidden) return;
+    TROW = new Set();
+    if (ROWAT && ROWAT.ids) ROWAT = null;
     tabE.hidden = true;
     barSig = '';
     deskBar();
@@ -29,10 +31,10 @@ addEventListener(
   'keydown',
   e => {
     if (tabE.hidden || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName || '')) return;
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' || (e.shiftKey && e.key.toLowerCase() === 't')) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      hideTable();
+      ROWAT && ROWAT.ids ? offRow() : hideTable();
     } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && !String(getSelection())) {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -46,6 +48,35 @@ const orderS = r =>
     .filter(y => y.cy > 0.005)
     .map(y => y.cy.toFixed(1) + ' CY ' + y.name.toLowerCase())
     .join(', ');
+// what was there before comes last: nothing to buy, so no price, but the place to write it all down
+const oldRows = J =>
+  inPar(null, () => tally(0))
+    .filter(r => r.plan !== 'base')
+    .flatMap(r => {
+      const l = r.ids.map(byId).filter(Boolean),
+        t = ty(r.id),
+        row = (ids, q, tag) =>
+          J(
+            {
+              key: 'ex:' + r.id + '|' + tag,
+              sec: 'Existing',
+              t,
+              ids,
+              nm: '',
+              q,
+              unit: r.unit,
+              cost: 0,
+              has: false,
+              order: '',
+              pre: 1
+            },
+            t
+          );
+      if (!l.some(isET)) return [row(r.ids, r.q, '')];
+      const m = new Map();
+      l.forEach(o => m.set(trN(o), [...(m.get(trN(o)) || []), o.id]));
+      return [...m].map(([n, ids]) => row(ids, ids.length, n));
+    });
 const tabRows = () => {
   const B_ = inPar(null, () => bid()),
     on = new Set(B_.map(r => r.key)),
@@ -94,7 +125,8 @@ const tabRows = () => {
           },
           t
         )
-      )
+      ),
+    ...oldRows(J)
   ];
 };
 const fullC = L =>
@@ -169,7 +201,7 @@ function pasteTab(txt) {
       if (
         !n ||
         n === 'Total' ||
-        /^(demolition|removals?|grading|earthwork)/i.test(r.section || '') ||
+        /^(demolition|removals?|grading|earthwork|existing)/i.test(r.section || '') ||
         / finish$/i.test(n)
       )
         return;
@@ -239,8 +271,25 @@ function drawTable() {
       E('th', { textContent: 'Order' })
     )
   );
+  // the total is for what is new, so it comes before what was there
+  let told = false;
+  const total = () => {
+    if (!sum || told) return;
+    told = true;
+    T_.append(
+      E(
+        'tr',
+        { className: 'sum' },
+        td('Total'),
+        td(''),
+        ...C.slice(1).map(c => td(c.k === 'total' ? usd(sum) : '', 'n')),
+        td('')
+      )
+    );
+  };
   let sec = '';
   L.forEach(q => {
+    if (q.pre) total();
     if (q.sec !== sec) {
       sec = q.sec;
       const h = E('td', { textContent: sec });
@@ -263,18 +312,8 @@ function drawTable() {
     h.colSpan = C.length + 2;
     T_.append(E('tr', {}, h));
   }
-  if (sum)
-    T_.append(
-      E(
-        'tr',
-        { className: 'sum' },
-        td('Total'),
-        td(''),
-        ...C.slice(1).map(c => td(c.k === 'total' ? usd(sum) : '', 'n')),
-        td('')
-      )
-    );
-  tabE.replaceChildren(H, T_, spareBox(false, 0, new Set(L.map(q => q.id))));
+  total();
+  tabE.replaceChildren(H, T_, spareBox(false, 0, new Set(L.filter(q => !q.pre).map(q => q.id))));
   tabE.scrollLeft = st[0];
   tabE.scrollTop = st[1];
 }

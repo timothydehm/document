@@ -1,10 +1,11 @@
 // Where everything sits, and redrawing it after a change
+const barUp = () => (REFV ? sel.size > 0 : !!(sel.size || lk || lvOn() || gsOn()));
 function seat() {
   if (!AS) return;
   const r = stE.getBoundingClientRect(),
     ph_ = phone(),
     pb = REFV && D.field ? refPx() : pageBox(),
-    held = !!(sel.size || lk || lvOn() || gsOn()) && !REFV,
+    held = barUp(),
     tool = T.k !== 'select',
     home_ = !$('#home').hidden;
   mainE.classList.toggle('tool', tool);
@@ -89,8 +90,8 @@ function rowMark() {
 /* the bar and the card, redrawn after every change */
 function panel() {
   endLens();
-  if (REFV) sel.clear();
-  const held = !!(sel.size || lk || lvOn() || gsOn()) && !REFV,
+  if (REFV) sel = new Set(picked().map(o => o.id));
+  const held = barUp(),
     at = !touch && !phone() ? document.activeElement : null,
     was = at && selE.contains(at) ? at.ariaLabel : '';
   if (held) {

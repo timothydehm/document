@@ -137,9 +137,15 @@ addEventListener(
       if (NUD && NUD.o === o.id + (p ? 'p' : 'e') + i && NUD.u === u && performance.now() - NUD.t < 800) was = 1;
       const f = () =>
         link5(p ? 'point' : 'edge', [o.id], i, () => {
-          const q = clone(o.pts);
-          (p ? [i] : [i, (i + 1) % q.length]).forEach(j => (q[j] = [...V.add(q[j], v), ...q[j].slice(2)]));
-          o.pts = q;
+          const l = p ? [i] : [i, (spanAt(o, i).i + spanAt(o, i).n) % o.pts.length];
+          setPath(
+            o,
+            movePts(
+              o.pts,
+              closed(o),
+              l.map(j => [j, V.add(xy(o.pts[j]), v)])
+            )
+          );
         });
       if (was) {
         f();
@@ -151,6 +157,10 @@ addEventListener(
     if (k === 'a' && !e.shiftKey) {
       eat();
       return p ? roundPt() : flipEdge();
+    }
+    if (k === 'h' && p && !e.shiftKey) {
+      eat();
+      return curvePt();
     }
     if (d && /^[\d.]$/.test(k)) {
       e.stopImmediatePropagation();

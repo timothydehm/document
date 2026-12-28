@@ -275,7 +275,7 @@ function deskBar() {
           'Sheet'
         )
       : '',
-    ...(!phone() && REFV ? [E('span', { className: 'm refsay', textContent: 'Reference only' })] : []),
+    ...(!phone() && REFV ? [E('span', { className: 'm refsay', textContent: 'Site outline only' })] : []),
     E('i'),
     ...(COARSE || phone()
       ? []

@@ -309,7 +309,12 @@ function colRows(s) {
                     tag: n.toUpperCase(),
                     name: cap1(o.sp || 'Tree'),
                     q: rq(k, 'EA'),
-                    lines: [o.trunk ? inch(o.trunk) + ' trunk' : 'Trunk not measured'],
+                    ...(P_ => ({ lines: P_.map(p => p[0]), lk: P_.map(p => p[1]) }))(
+                      [
+                        [(PRT('botanical') && o.bot) || '', 'botanical'],
+                        [o.trunk ? inch(o.trunk) + ' trunk' : 'Trunk not measured', 'trunk']
+                      ].filter(p => p[0])
+                    ),
                     hit: { k: 'type', id: r.id }
                   };
                 })

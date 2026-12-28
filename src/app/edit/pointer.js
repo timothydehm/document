@@ -105,6 +105,30 @@ const aim = s => snap(M(s));
 let hov = 0,
   guide = [],
   clipb = null;
+/* on a picture's own page the site outline is the one thing that can be changed: its points, its edges and their curves. Everything else is only to look at */
+const siteAt = s => {
+    const p = M(s),
+      l = sites()
+        .map(o => ({ o, d: near(o.pts, p, true).d * Z }))
+        .sort((a, b) => a.d - b.d)[0];
+    return l && l.d < (touch ? 16 : 9) ? l.o : null;
+  },
+  grabSite = s => {
+    const o = one(),
+      p = M(s),
+      base = { s, p, before: JSON.stringify(D) },
+      hs = o ? handles(o) : [],
+      pt0 = PT;
+    PT = null;
+    if (o) {
+      const h = hs.map(h => [h, dist(S(h.p), s)]).sort((a, b) => a[1] - b[1])[0];
+      if (h && h[1] < (touch ? 20 : 10)) {
+        if (h[0].k === 'c') PT = pt0;
+        return { ...base, k: 'h', h: h[0], o: clone(o) };
+      }
+    }
+    return { k: 'pan', s, p, tap: siteAt(s) || sites().find(x => inside(p, flat(x.pts, true))) };
+  };
 const lbAt = w => {
   const u = AS.iu(w);
   return curLabels().find(l => inBox(u, l.box, (touch ? 10 : 3) / Z));
@@ -148,7 +172,7 @@ cv.onpointerdown = e => {
   }
   // on a picture's own page there is nothing to pick or change
   if (REFV) {
-    drag = { k: 'pan', s };
+    drag = grabSite(s);
     return;
   }
   // on the demolition plan things are marked, never reshaped
@@ -166,15 +190,16 @@ cv.onpointerdown = e => {
       return;
     }
   }
+  const hs = o1 && !isF(o1) ? handles(o1) : [],
+    pt0 = PT;
   PT = null;
   if (o1 && !isF(o1)) {
     const l = o1.pts ? flat(o1.pts, closed(o1)) : null,
       b = l && bbox(l),
       small = l && closed(o1) && inside(p, l) ? 0.4 * Z * Math.min(b[2] - b[0], b[3] - b[1]) : 99,
-      h = handles(o1)
-        .map(h => [h, dist(S(h.p), s)])
-        .sort((a, b) => a[1] - b[1])[0];
-    if (h && h[1] < Math.min(Math.max(small, 5), touch ? 20 : 10)) {
+      h = hs.map(h => [h, dist(S(h.p), s)]).sort((a, b) => a[1] - b[1])[0];
+    if (h && h[1] < Math.min(h[0].k === 'c' ? 99 : Math.max(small, 5), touch ? 20 : 10)) {
+      if (h[0].k === 'c') PT = pt0;
       drag = { ...base, k: 'h', h: h[0], o: clone(o1) };
       return;
     }
@@ -337,7 +362,10 @@ cv.onpointermove = e => {
       return over();
     }
     cur = M(s);
-    if (REFV) return;
+    if (REFV) {
+      if (!HV) cv.style.cursor = siteAt(s) ? 'pointer' : '';
+      return;
+    }
     const w = Mw(s),
       pgd = sheetAt(w),
       o = pgd && pgd.id === ap && rT < 200 ? (lbAt(w) ? null : frameHit(w) || pick(cur)) : null,
@@ -353,7 +381,9 @@ cv.onpointermove = e => {
     return;
   }
   if (drag.k === 'tap') {
-    if (touch && dist(s, drag.s) > 9) drag = { k: 'pan', s };
+    const pen =
+      T.k === 'draw' && !T.par && !rowNow() && opt.shape === 'curve' && ['line', 'area'].includes(kindNow());
+    if (touch && dist(s, drag.s) > 9 && !pen) drag = { k: 'pan', s };
     else {
       if (
         !touch &&
@@ -371,6 +401,18 @@ cv.onpointermove = e => {
           opt.shape =
             opt.shape === 'path' && kindNow() === 'line' ? 'path' : opt.shape === 'path' ? 'box' : opt.shape;
         dr = [a];
+      } else if (pen && (PULL || dist(s, drag.s) > 8)) {
+        // press and pull: the point is where you pressed, and the curve leaves it toward the pointer
+        PULL = PULL || { at: xy(aim(drag.s)), h: [1, 0] };
+        PULL.h = V.sub(M(s), PULL.at);
+        if (shift || ortho) {
+          const v = AS.R(PULL.h);
+          PULL.h = AS.I(Math.abs(v[0]) > Math.abs(v[1]) ? [v[0], 0] : [0, v[1]]);
+        }
+        snapAt = null;
+        GL = [];
+        cur = PULL.at;
+        return over();
       } else if (
         !touch &&
         !drag.rub &&
@@ -549,14 +591,26 @@ cv.onpointermove = e => {
       i = drag.h.i,
       n = o.pts.length,
       pts = clone(o.pts);
+    if (drag.h.k === 'c') {
+      GL = [];
+      const say_ = pullHandle(t, o, drag.h, p, e.altKey),
+        h = cvHandles(t).find(q => q.w === drag.h.w && q.j === drag.h.j);
+      drag.say = say_;
+      drag.at = h && S(h.p);
+      memo = new Map();
+      return rT > 90 ? over() : render();
+    }
     if (drag.h.k === 'v') {
       const c = closed(o),
-        nb = [c || i ? (i + n - 1) % n : -1, c || i < n - 1 ? (i + 1) % n : -1].filter(j => j >= 0);
+        N_ = nodesOf(o.pts),
+        m_ = N_.length,
+        i_ = N_.indexOf(i),
+        nb = [c || i_ ? N_[(i_ + m_ - 1) % m_] : -1, c || i_ < m_ - 1 ? N_[(i_ + 1) % m_] : -1].filter(j => j >= 0);
       VP = o.pts.map((q, j) => ({ q: xy(q), r: AS.R(xy(q)), j })).filter(q => q.j !== i);
       let w = snap(p, t);
       VP = [];
       drag.say = snapAt && snapAt !== 'in line' ? snapAt : '';
-      const on_ = !drag.ins && !free_ && !noSnap && n > (c ? 3 : 2) && nb.find(j => dist(p, o.pts[j]) * Z < 9);
+      const on_ = !drag.ins && !free_ && !noSnap && m_ > (c ? 3 : 2) && nb.find(j => dist(p, o.pts[j]) * Z < 9);
       if (on_ !== undefined && on_ !== false) {
         w = xy(o.pts[on_]);
         GL = [];
@@ -581,6 +635,12 @@ cv.onpointermove = e => {
           GL = [[f, w]];
         }
       } else if (isRect(o)) drag.say = drag.say || 'Shift: stay square';
+      if (hasCv(o)) {
+        setPath(t, movePts(o.pts, c, [[i, w]]));
+        linkD(drag);
+        memo = new Map();
+        return rT > 90 ? over() : render();
+      }
       pts[i] = [...w, ...o.pts[i].slice(2)];
     } else {
       const sg = segs(o.pts, closed(o))[i],
@@ -595,7 +655,13 @@ cv.onpointermove = e => {
         const d = Math.round(V.dot(V.sub(p, drag.p), u) / fine()) * fine();
         drag.arc = 0;
         drag.say = '';
-        [i, (i + 1) % n].forEach(k => (pts[k] = [...V.add(o.pts[k], u, d), ...o.pts[k].slice(2)]));
+        const to = [i, (i + 1) % n].map(k => [k, V.add(xy(o.pts[k]), u, d)]);
+        if (hasCv(o)) {
+          setPath(t, movePts(o.pts, closed(o), to));
+          memo = new Map();
+          return rT > 90 ? over() : render();
+        }
+        to.forEach(([k, w]) => (pts[k] = [...w, ...o.pts[k].slice(2)]));
       }
     }
     t.pts = pts;
@@ -609,6 +675,7 @@ cv.onpointerup = cv.onpointercancel = e => {
   ptr.delete(e.pointerId);
   const d = drag;
   if (!ptr.size) drag = null;
+  if (e.type === 'pointercancel') PULL = null;
   if (!d || d.k === 'pinch') return;
   if (d.col && !d.moved && e.type === 'pointerup') return editRow(d.col);
   if (d.gone && !d.moved) {
@@ -627,6 +694,7 @@ cv.onpointerup = cv.onpointercancel = e => {
       return panel();
     }
   }
+  if (d.k === 'h' && !d.moved && d.h.k === 'c') return;
   if (d.k === 'h' && !d.moved && d.h.k === 'v' && !bend && e.type === 'pointerup' && one()) {
     if (d.ins) {
       undoStep(d.before);
@@ -638,12 +706,14 @@ cv.onpointerup = cv.onpointercancel = e => {
   }
   if (d.k === 'h' && d.moved && d.h.k === 'v' && one()) {
     const o = one(),
-      n = o.pts.length,
-      i = d.h.i,
+      N_ = nodesOf(o.pts),
+      n = N_.length,
+      // a curve can have more or fewer pieces now
+      i = nodesOf(d.o.pts).indexOf(d.h.i),
       j = [(i + 1) % n, (i + n - 1) % n].find(
-        j => j !== i && (closed(o) || Math.abs(i - j) === 1) && dist(o.pts[i], o.pts[j]) < 1e-6
+        j => j !== i && (closed(o) || Math.abs(i - j) === 1) && dist(o.pts[N_[i]], o.pts[N_[j]]) < 1e-6
       );
-    if (j !== undefined && dropPt(o, i)) say('Points merged.');
+    if (j !== undefined && dropPt(o, N_[i])) say('Points merged.');
   }
   if (
     !d.moved &&
@@ -651,7 +721,9 @@ cv.onpointerup = cv.onpointercancel = e => {
     !e.shiftKey &&
     !bend &&
     T.k === 'select' &&
-    ((d.k === 'h' && d.h.k === 'e') || (d.k === 'move' && d.again) || (d.k === 'box' && d.tap && d.tap === one())) &&
+    ((d.k === 'h' && d.h.k === 'e') ||
+      (d.k === 'move' && d.again) ||
+      (['box', 'pan'].includes(d.k) && d.p && d.tap && d.tap === one())) &&
     edgeTap(d.p)
   )
     return;
@@ -678,11 +750,14 @@ cv.onpointerup = cv.onpointercancel = e => {
   }
   if (d.rc && !d.moved) done_();
   else if (d.k === 'tap' && e.type === 'pointerup') {
-    cur = d.bow ? d.bow : rawTool(T.k) ? M(loc(e)) : aim(loc(e));
+    cur = PULL ? PULL.at : d.bow ? d.bow : rawTool(T.k) ? M(loc(e)) : aim(loc(e));
     click([...cur]);
     BOW = null;
     BOWS = '';
-    if (d.bow) over();
+    if (d.bow || PULL) {
+      PULL = null;
+      over();
+    }
     if (d.rub) {
       opt.shape = d.rub;
       if (T.k === 'draw' && dr.length > 1) finish(false);
@@ -737,7 +812,13 @@ cv.onpointerup = cv.onpointercancel = e => {
     if (sideOf(page()) && !ds) {
       const t = ty(o.type);
       if (o.type === undefined || (isG(o) && isShape(o))) return;
-      if (isET(o)) return;
+      if (isET(o)) {
+        sel = new Set(d.l.ids || [o.id]);
+        lk = null;
+        over();
+        panel();
+        return openCell(otE, '', o.id, 'name');
+      }
       return editAt(
         bbox(corners(d.l.box).map(AS.u)),
         t.name,
