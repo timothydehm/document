@@ -9,6 +9,7 @@ const SHORTCUTS = [
       ['RE', 'Rectangle'],
       ['Z', 'Outline'],
       ['G', 'Guide'],
+      ['FS', 'Fill an empty space'],
       ['A', 'Straight or curved, while drawing'],
       ["12'", 'That far, or that long']
     ]
@@ -32,6 +33,7 @@ const SHORTCUTS = [
       ['J', 'Join'],
       ['SU', 'Subtract'],
       ['SP', 'Split'],
+      ['ST', 'Straighten between two points'],
       [[']', '['], 'Bring above, send below'],
       [['Ctrl', 'Z'], 'Undo']
     ]

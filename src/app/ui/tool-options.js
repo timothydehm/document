@@ -220,7 +220,9 @@ function optsTool() {
             pin: 'Fit to measurements',
             align: 'Match',
             knit: { join: 'Join', take: 'Subtract', common: 'Common' }[T.op],
-            addpt: 'Add point'
+            addpt: 'Add point',
+            straight: 'Straighten',
+            space: 'Fill: ' + ty(opt.type).name
           }[T.k] || T.k[0].toUpperCase() + T.k.slice(1)
       }),
       ...(T.k === 'rotate'

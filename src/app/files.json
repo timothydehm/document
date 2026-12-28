@@ -93,6 +93,8 @@
   "edit/guides",
   "edit/inside",
   "edit/shared-edges",
+  "edit/neighbors",
+  "edit/edge-tools",
   "files/project-files",
   "files/spreadsheet",
   "files/older-projects",

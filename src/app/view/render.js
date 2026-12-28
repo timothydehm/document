@@ -360,7 +360,7 @@ function overMain() {
       q = G(cur),
       dn_ = dimNow(xy(cur));
     if (dn_) h += svg(itemPrims({ ...dn_, tr: AS.t }, siteA(), RED), S, Z, false, RED, 0.5);
-    else if (dr.length && !['rotate', 'label', 'guide', 'align'].includes(T.k)) {
+    else if (dr.length && !['rotate', 'label', 'guide', 'align', 'straight'].includes(T.k)) {
       let pts = [...dr];
       const box = T.k === 'view' || T.k === 'frame' || (T.k === 'draw' && opt.shape === 'box' && shp());
       if (box) pts = pbox(dr[0], cur);
@@ -377,7 +377,10 @@ function overMain() {
         const b = nextBulge(cur);
         pts = [...dr.slice(0, -1), b ? [...xy(dr[dr.length - 1]), b] : dr[dr.length - 1], cur];
       }
-      if (T.k === 'draw' && ['area', 'fill'].includes(kindNow()) && !rowNow() && !shp() && pts.length > 2)
+      const tb = traceNow(cur);
+      if (tb)
+        h += `<path d="${dOf(tb.pts, true, G, Z, r1)}" fill="${RED}" fill-opacity=".1"/><path d="${dOf(tb.back, false, G, Z, r1)}" fill="none" stroke="${RED}" stroke-width="4" opacity=".45"/>`;
+      else if (T.k === 'draw' && ['area', 'fill'].includes(kindNow()) && !rowNow() && !shp() && pts.length > 2)
         h += `<path d="${dOf(pts, false, G, Z, r1)}Z" fill="${RED}" fill-opacity=".07"/><path d="M${G(xy(pts[pts.length - 1]))}L${G(xy(pts[0]))}" stroke="${RED}" stroke-dasharray="3 4" opacity=".7"/>`;
       h +=
         `<path d="${dOf(pts, box || (opt.shape === 'circle' && T.k === 'draw' && shp()), G, Z, r1)}" fill="none" stroke="${RED}" stroke-width="1.6"/><text x="${q[0] + 12}" y="${q[1] - 10}" font-size="13" fill="${RED}" stroke="#fff" stroke-width="3" paint-order="stroke">${box ? psize(dr[0], cur).map(fmt).join(' x ') : drSay()}</text>` +
@@ -390,12 +393,11 @@ function overMain() {
               .join('')
           : '');
     }
-    h +=
-      T.k === 'knit' || T.k === 'addpt'
-        ? ''
-        : snapAt
-          ? `<rect x="${q[0] - 5}" y="${q[1] - 5}" width="10" height="10" fill="none" stroke="${RED}" stroke-width="1.6"/><text x="${q[0] + 9}" y="${q[1] + 18}" font-size="11" fill="${RED}">${snapAt}</text>`
-          : `<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="none" stroke="${RED}"/>`;
+    h += ['knit', 'addpt', 'space', 'straight'].includes(T.k)
+      ? ''
+      : snapAt
+        ? `<rect x="${q[0] - 5}" y="${q[1] - 5}" width="10" height="10" fill="none" stroke="${RED}" stroke-width="1.6"/><text x="${q[0] + 9}" y="${q[1] + 18}" font-size="11" fill="${RED}">${snapAt}</text>`
+        : `<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="none" stroke="${RED}"/>`;
   }
   if (T.box) {
     const a = T.box[0],

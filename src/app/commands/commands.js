@@ -34,6 +34,7 @@ const CM = [
   ['Freehand', 'fh', 'draw by hand', () => shape('area', 'free', 'sketch', 'dother')],
   ['Angled box', 'ab', 'side, then depth', () => shape('area', 'tilt', 'sketch', 'dother')],
   ['Guide', 'g', 'endless line to draw against', () => setTool('guide')],
+  ['Fill', 'fs', 'an empty space, up to its edges', s => startFill(s)],
   ['Fill between guides', 'fg', 'click a space to fill it', () => fillG()],
   ['Show or hide guides', '', 'Shift+G', () => gdMode()],
   ['Clear guides', '', '', () => gdClear(false)],
@@ -101,6 +102,7 @@ const CM = [
       say('Offset ' + fmt(T.d) + (t ? ' as ' + t.name.toLowerCase() : '') + '. Pick side, or type distance.');
     }
   ],
+  ['Trim hidden', '', 'cut away what is under other shapes', () => trimHidden()],
   ['Trim', 'tr', '', () => setTool('trim', sel.size ? {} : { cut: 'all' })],
   ['Extend', 'tx', '', () => setTool('extend')],
   [
@@ -218,7 +220,16 @@ const CM = [
   ['New detail', 'nd', '', () => addDrawing('')],
   ['Set view', '', '', () => needPlan('frame')],
   ['Site boundary', '', '', () => drawParcel()],
-  ['Straighten', '', 'the aerial or survey', () => needRef_('level')],
+  [
+    'Straighten',
+    'st',
+    'an edge between two points, or a picture',
+    s => {
+      if (REFV || /pic|photo|aerial|survey/i.test(s)) return needRef_('level');
+      if (onDetail()) return say('Edges are straightened on a plan.');
+      setTool('straight');
+    }
+  ],
   ['Aerial on or off', '', 'Shift+A', () => airGo()],
   ['Survey', '', 'PDF or picture', () => needRef_('')],
   ['Remove', 'rm', 'demolition', () => status('remove')],

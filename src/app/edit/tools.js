@@ -116,6 +116,8 @@ const HINT = {
   guide: 'Click an edge to go off it, or a point to start. To turn one, select it and drag a dot.',
   knit: '',
   split: 'Pick two points across the shape.',
+  space: 'Click an empty space to fill it.',
+  straight: 'Pick two points on a shape. The edge between them goes straight.',
   addpt: 'Click along an edge, or type a distance from its nearer end.',
   point: 'Pick location.',
   fill: 'Outline area to fill.',
