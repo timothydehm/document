@@ -333,7 +333,7 @@ const core = f =>
       ]);
     if (f.t === 'section') {
       const s = section(f);
-      return [Math.min(s.x0, s.any ? -0.5 * f.scale : 0), -s.top, s.x1, s.down + 0.42 * f.scale].map((n, i, b) => {
+      return [Math.min(s.x0, s.any ? -0.5 * f.scale : 0), -s.top, s.x1, s.down + 0.42 * f.scale].map((n, i) => {
         const q = D.items.filter(o => o.only === f.id && isFig(o)).map(o => bounds(o, f.scale, 0)[i]);
         return (i < 2 ? Math.min : Math.max)(n, ...q);
       });

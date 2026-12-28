@@ -253,7 +253,7 @@ function editAt(b, val, done, o = {}) {
     fit = () => {
       const [n, cw] = size(),
         max = Math.min(area ? 340 : 460, c.width - 24);
-      let w = Math.min(max, Math.max(n * cw, area ? 150 : 60));
+      const w = Math.min(max, Math.max(n * cw, area ? 150 : 60));
       e.style.width = w + 'px';
       if (area) {
         e.style.height = '0';

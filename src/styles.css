@@ -63,8 +63,10 @@ textarea {
 select option,
 select optgroup {
   background: #f4f4f4;
-  color: #141414;
   text-align: left;
+}
+select option {
+  color: #141414;
 }
 select optgroup {
   color: var(--mute);
@@ -100,13 +102,6 @@ kbd {
 }
 
 /* ---------- small parts used everywhere ---------- */
-.ic {
-  display: block;
-  width: 16px;
-  height: 16px;
-  fill: currentColor;
-  shape-rendering: crispEdges;
-}
 .mute {
   color: var(--mute);
 }

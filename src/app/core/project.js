@@ -112,7 +112,7 @@ let D = sample(), // the project: everything that is saved
   touch = false, // the last press was a finger
   seeOrig = false; // show the photo as it came, before fitting
 // what the next thing drawn will be
-let opt = { type: 'paving', shape: 'path', fill: false, note: '', size: 'Note', arrow: false };
+const opt = { type: 'paving', shape: 'path', fill: false, note: '', size: 'Note', arrow: false };
 const ty = id =>
   D.types.find(t => t.id === id) || {
     id,
@@ -224,46 +224,6 @@ const inS = o =>
       ? cached('in' + o.id, () => op('ctIntersection', [toC(flat(o.pts, true))], siteP()).length > 0)
       : parOf(o) === PAR),
   items = () => D.items.filter(inS);
-// Tools have one or two letters. Every material has three, from its name, and never starts with a tool's pair.
-const toolOf = x => CM.find(c => c.a && (c.a === x || (c.a.length > 1 && (x.startsWith(c.a) || c.a.startsWith(x))))),
-  codeT = t => '';
-function autoCode(t, used) {
-  const ok = x => x && x.length === 3 && !used.has(x) && !toolOf(x),
-    W = s =>
-      String(s || '')
-        .toLowerCase()
-        .replace(/['’]/g, '')
-        .replace(/[^a-z ]/g, ' ')
-        .split(/\s+/)
-        .filter(x => x.length > 1),
-    sk = w => w[0] + w.slice(1).replace(/[aeiou]/g, ''),
-    ws = W(t.name.split(/,| or | for /)[0]),
-    f = ws[0] || 'xxx',
-    l = ws[ws.length - 1] || f,
-    c = [];
-  if (PLANTS.includes(t.look)) {
-    const k = t.id.toLowerCase().replace(/[^a-z]/g, ''),
-      [g, s] = W(t.botanical);
-    if (k.length === 3) c.push(k);
-    if (g && s) c.push(k.length === 2 ? k + s[1] : '', g[0] + s.slice(0, 2), g.slice(0, 2) + s[0], g.slice(0, 3));
-    if (k.length === 2) c.push(k + l[0]);
-  }
-  c.push(f.slice(0, 3));
-  if (ws.length > 1) c.push(f[0] + ws[1].slice(0, 2), f.slice(0, 2) + ws[1][0]);
-  if (ws.length > 2)
-    c.push(
-      ws
-        .slice(0, 3)
-        .map(x => x[0])
-        .join('')
-    );
-  c.push(sk(f).slice(0, 3), l.slice(0, 3), sk(l).slice(0, 3));
-  const hit = c.find(ok);
-  if (hit) return hit;
-  const p = f + l + 'abcdefghijklmnopqrstuvwxyz';
-  for (const a of p) for (const b of p) for (const d of p) if (ok(a + b + d)) return a + b + d;
-  return '';
-}
 // the library is everything you've ever set up; a project uses some of it. Drawing with a material brings it in.
 const usedT = () =>
     cached(
@@ -283,8 +243,7 @@ const usedT = () =>
     if (t) t.regular = 'yes';
   };
 // a plant also answers to the key on the drawing
-const byKey = v => D.types.find(t => PLANTS.includes(t.look) && t.id.toLowerCase() === v),
-  byCode = v => (v ? byKey(v) : undefined);
+const byKey = v => D.types.find(t => PLANTS.includes(t.look) && t.id.toLowerCase() === v);
 const SH = new Map();
 function drawT(t) {
   LU[(t.plan === 'detail') + (t.kind === 'area' ? 'area' : t.width_ft ? 'wall' : 'line')] = t.id;

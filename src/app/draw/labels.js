@@ -27,14 +27,7 @@ function spotIn(ps, f0 = 0.5) {
     q = bbox(R_.flat());
   for (const f of [0.5, 0.35, 0.65, 0.2, 0.8]) {
     const y = q[1] + (q[3] - q[1]) * f,
-      xs = [];
-    R_.forEach(p =>
-      p.forEach((a, i) => {
-        const d = p[(i + 1) % p.length];
-        if (a[1] > y !== d[1] > y) xs.push(a[0] + ((y - a[1]) * (d[0] - a[0])) / (d[1] - a[1]));
-      })
-    );
-    xs.sort((a, b) => a - b);
+      xs = levelCuts(R_, y);
     for (let i = 0; i + 1 < xs.length; i += 2)
       if (!b || xs[i + 1] - xs[i] > b.w * 1.3) b = { w: xs[i + 1] - xs[i], p: [xs[i] + (xs[i + 1] - xs[i]) * f0, y] };
   }

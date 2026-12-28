@@ -77,6 +77,27 @@ const rejoin = (l, closed) => {
   if (!closed) p.push(l[l.length - 1].b);
   return p;
 };
+// the part of a path from one spot to another, counted in edges. On a closed one it may run past the end
+function stretch(S_, a, b) {
+  const l = [];
+  for (let i = Math.floor(a); i < b - 1e-6; i++) {
+    const t0 = Math.max(0, a - i),
+      t1 = Math.min(1, b - i);
+    if (t1 - t0 > 1e-5) l.push(part(S_[i % S_.length], t0, t1));
+  }
+  return l.length ? rejoin(l, false) : null;
+}
+// where a level line crosses rings of points, left to right: every second gap is inside
+function levelCuts(R, y) {
+  const xs = [];
+  R.forEach(p =>
+    p.forEach((a, i) => {
+      const d = p[(i + 1) % p.length];
+      if (a[1] > y !== d[1] > y) xs.push(a[0] + ((y - a[1]) * (d[0] - a[0])) / (d[1] - a[1]));
+    })
+  );
+  return xs.sort((a, b) => a - b);
+}
 // position of a point along an edge, 0 to 1 when it is on the edge
 function param(s, p) {
   if (!s.k) {

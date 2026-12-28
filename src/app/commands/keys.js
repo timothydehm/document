@@ -1,6 +1,4 @@
-// The keyboard
-// right-click, or Enter: end this piece, then leave the tool, then start the last one again
-// Rayon's way: a command starts the moment its letters are complete. Words still work, through the search bar.
+// The keyboard. As in Rayon, a command starts the moment its letters are complete. Words still work, through the search bar
 let keyMode = 'now',
   buf = '',
   bufT = 0,
@@ -32,18 +30,7 @@ const NOT_HERE = {
   cw: 'Camera view',
   pn: 'Sheet number. Sheets number themselves'
 };
-const codes_ = () => [
-    ...CM.filter(c => c.a).map(c => c.a),
-    ...D.types
-      .filter(t => (fitsT(t) || onDetail()) && inProj(t) && t.id !== D.base)
-      .map(codeT)
-      .filter(Boolean)
-  ],
-  spare_ = () =>
-    D.types
-      .filter(t => fitsT(t) && !inProj(t))
-      .map(codeT)
-      .filter(Boolean);
+const codes_ = () => CM.filter(c => c.a).map(c => c.a);
 // what has been typed so far shows at the pointer from the first letter, whether or not it turns out to be a shortcut
 function showBuf() {
   bar.value = buf;
@@ -76,7 +63,7 @@ function fire(v) {
     return;
   }
   const c = CM.find(c => c.a === v),
-    t = !c && byCode(v);
+    t = !c && byKey(v);
   if (c && NEEDS.includes(v) && !(v === 'ed' && one() && one().type !== undefined)) {
     return toBar(v + ' ');
   }
@@ -109,11 +96,8 @@ function keyIn(ch) {
   buf += ch;
   const l = codes_(),
     hit = l.includes(buf) || canMode(buf),
-    more = [...l, ...D.types.filter(t => fitsT(t) && !inProj(t) && t.regular === 'yes').map(codeT)].some(
-      x => x.length > buf.length && x.startsWith(buf)
-    );
+    more = l.some(x => x.length > buf.length && x.startsWith(buf));
   if (hit && (dr.length || (canMode(buf) && buf.length === 1)) && !more) return fire(buf);
-  if (!hit && !more && spare_().includes(buf)) return fire(buf);
   showBuf();
   if (hit) {
     const v = buf;
@@ -122,10 +106,6 @@ function keyIn(ch) {
   }
   if (more) {
     if (!/^\d+$/.test(buf)) bufT = setTimeout(toBar, 900);
-    return;
-  }
-  if (buf.length < 3 && /[a-z]/.test(buf) && spare_().some(x => x.startsWith(buf))) {
-    bufT = setTimeout(toBar, 900);
     return;
   }
   if (NOT_HERE[buf]) {
@@ -380,7 +360,7 @@ addEventListener('keydown', e => {
         s = si && sug[si];
       dropBuf();
       if (s) return runSug(s);
-      if (codes_().includes(v) || canMode(v) || spare_().includes(v) || byKey(v)) return fire(v);
+      if (codes_().includes(v) || canMode(v) || byKey(v)) return fire(v);
       if (g) return goPage(g);
       return toBar(v + (k === ' ' ? ' ' : ''));
     }

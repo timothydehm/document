@@ -561,7 +561,7 @@ const dLabels = f =>
               l: wrapT(name(o), 28)
             })
         );
-      if (HD) hlFixD(L, f);
+      if (HD) hlFixD(L);
       const bin = l => Math.round(l.u[1] / (0.3 * A));
       L.sort((a, b) => bin(a) - bin(b) || b.u[0] - a.u[0]);
       const h = l => (l.l.length * 0.14 + 0.07) * A;

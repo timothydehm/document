@@ -1,6 +1,12 @@
 // What a tool is about to do, shown before the click
 const SZ = () => (opt.w ? { w: opt.w } : {});
 let GH = {};
+// what is being carried, from where it was picked up to the pointer
+const carried_ = from => {
+  const a = S(from),
+    b = S(cur);
+  return `<g opacity=".75" transform="translate(${r1(b[0] - a[0])} ${r1(b[1] - a[1])})">${GH.s}</g>`;
+};
 const ghost_ = l =>
   l
     .map(o =>
@@ -108,10 +114,7 @@ function ghostTool() {
       e = S(cur),
       g = S(xy(dr[1]));
     return `<g opacity=".7">${ghost_(
-      x
-        .slice(0, 300)
-        .map(o => mapItem(clone(o), spinP(c, a), false, a) || o)
-        .map((o, i) => o)
+      x.slice(0, 300).map(o => mapItem(clone(o), spinP(c, a), false, a) || o)
     )}</g><path d="M${g}L${q}L${e}" fill="none" stroke="${RED}" stroke-dasharray="4 3"/><text x="${e[0] + 12}" y="${e[1] - 10}" font-size="13" fill="${RED}" stroke="#fff" stroke-width="3" paint-order="stroke">${Math.round(Math.abs(a) * 10) / 10}°${a ? (a < 0 ? ' left' : ' right') : ''}</text>`;
   }
   if (['move', 'copy', 'movepar'].includes(T.k)) {
@@ -125,16 +128,12 @@ function ghostTool() {
         : picked().filter(o => !isF(o) && o.k !== 'site'),
       key = [...sel, T.id, Z, off, ap, ds, edits].join();
     if (GH.key !== key) GH = { key, s: ghost_(l) };
-    const a = S(xy(dr[0])),
-      b = S(cur);
-    return `<g opacity=".75" transform="translate(${r1(b[0] - a[0])} ${r1(b[1] - a[1])})">${GH.s}</g>`;
+    return carried_(xy(dr[0]));
   }
   if (T.k === 'relocate') {
     const key = ['rl', ...T.ids, Z, off, ap, edits].join();
     if (GH.key !== key) GH = { key, s: ghost_(movingNow()) };
-    const a = S(midOf(movingNow())),
-      b = S(cur);
-    return `<g opacity=".75" transform="translate(${r1(b[0] - a[0])} ${r1(b[1] - a[1])})">${GH.s}</g>`;
+    return carried_(midOf(movingNow()));
   }
   const l = ghosts();
   return l.length ? `<g opacity=".6">${ghost_(l)}</g>` : '';

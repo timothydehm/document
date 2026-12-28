@@ -19,7 +19,7 @@ const nudgeW = p => {
 };
 // drop points that do nothing: the middle of a straight run, or of one arc
 function tidyRing(p, cl = true) {
-  let l = segs(p, cl).filter(s => slen(s) > 0.03);
+  const l = segs(p, cl).filter(s => slen(s) > 0.03);
   for (let i = 0; i < l.length && l.length > 2;) {
     const j = i + 1 < l.length ? i + 1 : cl ? 0 : -1;
     if (j < 0) break;
@@ -90,7 +90,7 @@ function shapeOp(kind, a, b) {
     sum = want.reduce((t, p) => t + CL.Clipper.Area(p), 0) / K / K;
   const a_ = ringBits(A, B),
     b_ = ringBits(B, A);
-  let l =
+  const l =
     kind === 'join'
       ? [...a_.filter(s => s.w === 'out' || s.w === 'same'), ...b_.filter(s => s.w === 'out')]
       : kind === 'take'
@@ -154,7 +154,7 @@ function joinRings(first, rest) {
   return { pts: p, left, hole: hole && left.length > 0 };
 }
 // two open lines: weld ends that touch, run straight ends on to where they meet, or bridge the gap
-function joinLines(p, q, tol, near_) {
+function joinLines(p, q, tol) {
   const P_ = [p, revPath(p)],
     Q_ = [q, revPath(q)],
     end = x => xy(x[x.length - 1]);
@@ -206,15 +206,7 @@ function splitLine(o, a, b) {
       .sort((x, y) => x - y)
       .filter(t => c || (t > 1e-3 && t < N - 1e-3));
   if (!ts.length) return null;
-  const take = (x, y) => {
-    const l = [];
-    for (let i = Math.floor(x); i < y - 1e-6; i++) {
-      const t0 = Math.max(0, x - i),
-        t1 = Math.min(1, y - i);
-      if (t1 - t0 > 1e-5) l.push(part(S_[i % N], t0, t1));
-    }
-    return l.length ? rejoin(l, false) : null;
-  };
+  const take = (x, y) => stretch(S_, x, y);
   return (
     c
       ? ts.map((t, i) => take(t, i + 1 < ts.length ? ts[i + 1] : ts[0] + N))

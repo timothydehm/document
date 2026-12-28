@@ -15,14 +15,7 @@ function scanR(R_, deg, gap, fn) {
   );
   if (!((hi - lo) / gap < 1500)) return;
   for (let k = Math.ceil(lo / gap), y; (y = k * gap + 1e-3) < hi; k++) {
-    const xs = [];
-    Q.forEach(q =>
-      q.forEach((a, i) => {
-        const d = q[(i + 1) % q.length];
-        if (a[1] > y !== d[1] > y) xs.push(a[0] + ((y - a[1]) * (d[0] - a[0])) / (d[1] - a[1]));
-      })
-    );
-    xs.sort((a, b) => a - b);
+    const xs = levelCuts(Q, y);
     for (let i = 0; i + 1 < xs.length; i += 2) fn(xs[i], xs[i + 1], y, back, k);
   }
 }

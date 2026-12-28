@@ -197,26 +197,6 @@ const nameOf = o =>
               ? 'Dimension'
               : 'Note';
 const COARSE = matchMedia('(pointer: coarse)').matches;
-
-function retype(o, t) {
-  if (o.k === 'point') {
-    if (t.kind === 'point') o.type = t.id;
-    return;
-  }
-  if (t.kind !== 'line' && o.pts.length < 3 && !o.pts.some(p => p[2])) return;
-  const c = closed(o);
-  o.k = { area: 'area', line: 'line', point: 'fill' }[t.kind];
-  if (o.k === 'line') {
-    if (c) o.closed = true;
-  } else delete o.closed;
-  o.type = t.id;
-  delete o.key;
-  delete o.pen;
-  if (!t.finish) {
-    delete o.fin;
-    delete o.fins;
-  }
-}
 async function copyT(t) {
   try {
     await navigator.clipboard.writeText(t);

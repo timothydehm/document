@@ -83,7 +83,7 @@ const CM = [
   ],
   ['Break apart', '', 'explode block', () => breakApart()],
   ['Shadows', 'sh', 'on what is selected, or on everything', () => shadeCmd()],
-  ['Make unique', 'mu', 'its own material or block', () => makeUnique()],
+  ['Make unique', 'mu', 'its own material or block. Ctrl+U', () => makeUnique()],
   ['Table row', 'ta', 'of what is selected. Shift+T', () => toRow()],
   ['Join', 'j', 'shapes or lines into one', () => knitStart('join')],
   ['Subtract', 'su', 'cut one shape out of another', () => knitStart('take')],
@@ -179,11 +179,9 @@ const CM = [
     '',
     s => {
       const a = parseFloat(s);
-      {
-        if (!a) return startSpin();
-        T.w = spinFor();
-        spinAll(-a);
-      }
+      if (!a) return startSpin();
+      T.w = spinFor();
+      spinAll(-a);
     }
   ],
   ['Drainage', 'dn', 'slope arrow', () => startDrain()],
@@ -263,7 +261,6 @@ const CM = [
   ['Edge finish', '', 'a band along a path', () => barAct('Edge finish', 'Select one path first.')],
   ['Convert to shapes', '', 'a section', () => barAct('Convert to shapes', 'Select a section first.')],
   ['Go to plan', '', 'from a section', () => barAct('Go to plan', 'Select a section first.')],
-  ['Make unique', '', 'Ctrl+U', () => makeUnique()],
   ['Make a block', '', 'Ctrl+B', () => makeBlock()],
   ['Group tag', '', 'plants', () => barAct('Group tag', 'Select plants that have separate tags.')],
   ['Separate tag', '', 'one plant', () => barAct('Separate tag', 'Select one plant of a group.')],
@@ -305,7 +302,7 @@ const CM = [
     'ed fence',
     s => {
       const v = s.trim().toLowerCase(),
-        t = byCode(v) || findType(v);
+        t = byKey(v) || findType(v);
       if (!t) return say('Type a material: ed fence.');
       deskOpen(t.id);
     }
@@ -316,7 +313,7 @@ const CM = [
     'nt fence',
     s => {
       const m = s.trim().split(/\s+/),
-        t = byCode(m[0].toLowerCase()) || findType(m[0]),
+        t = byKey(m[0].toLowerCase()) || findType(m[0]),
         nm = m.slice(1).join(' ');
       if (!t) return say("Type a source material: nt fence 4' privacy fence.");
       let id = slug(t.id + '-2'),
@@ -327,7 +324,6 @@ const CM = [
           ...t,
           id,
           name: nm || t.name + ' copy',
-          shortcut: '',
           project: 'yes',
           regular: 'yes'
         })
