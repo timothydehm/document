@@ -507,45 +507,45 @@ button.bx.on:hover {
   margin-top: 16px;
   padding: 0 12px;
 }
-#refbar button:not(.bx),
-#refbar select {
+#refbar .ln_ > button {
+  flex: 1;
+  text-align: right;
+}
+#lp #refbar .hd_ {
   padding: 0;
-  line-height: 22px;
-  text-align: left;
-  white-space: nowrap;
+  color: var(--ink);
 }
-#refbar select {
-  -webkit-appearance: none;
-  width: auto;
-  height: 22px;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  field-sizing: content;
-}
-#refbar .st_ {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  height: 22px;
-}
-#refbar .nm_ {
-  font-weight: 700;
-}
-#refbar .done > :not(.bx),
-#refbar .q_ {
-  color: var(--mute);
-}
-#refbar :is(button:not(.bx, .q_), select):hover {
+#refbar .ask_ {
   color: var(--red);
 }
 #refbar .more_ {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
   margin-top: 8px;
   padding-top: 4px;
   border-top: 1px solid var(--hair);
+}
+/* the eye at the end of a row in the list. Every row keeps its place, so the numbers line up */
+.see {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: #a2a2a2;
+}
+.see.on {
+  color: var(--ink);
+}
+.see:hover {
+  color: var(--red);
+}
+.see svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+.see path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
 }
 /* with no room beside the page it is a panel at the edge; otherwise it lines up on the page */
 #lp.pin {
@@ -558,13 +558,16 @@ button.bx.on:hover {
   scrollbar-width: thin;
   pointer-events: auto;
 }
-#lp:not(.pin) :is(#hid, #sets) {
+#lp:not(.pin) :is(#hid, #sets, #refbar) {
   padding: 0;
 }
 #lp:not(.pin) .pw {
-  flex-direction: row-reverse;
+  justify-content: flex-end;
   gap: 9px;
   padding: 0;
+}
+#lp:not(.pin) .pw:not(:has(.see)) {
+  padding-right: 25px;
 }
 #lp:not(.pin) .pgb {
   flex: 0 1 auto;
@@ -583,9 +586,10 @@ button.bx.on:hover {
 }
 #lp:not(.pin) .addp::before {
   content: 'Sheet   +';
-  padding: 0;
+  padding: 0 25px 0 0;
 }
 #lp:not(.pin) .hd_ {
+  padding-right: 25px;
   white-space: pre;
 }
 #lp:not(.pin) .ac_ {
@@ -11011,7 +11015,7 @@ const ty = id =>
   };
 const isF = o => !!o.t,
   byId = id => D.sites.find(o => o.id === id) || D.items.find(o => o.id === id) || D.frames.find(o => o.id === id),
-  picked = () => [...sel].map(byId).filter(o => o && !held_(o)),
+  picked = () => (REFV ? [] : [...sel].map(byId).filter(o => o && !held_(o))),
   closed = o => (o.k !== 'line' && !o.row) || !!o.closed;
 const real = (p = ph) => items().filter(o => !o.only && o.in <= p && (o.out == null || o.out > p)),
   here = () =>
@@ -23064,6 +23068,7 @@ function onSheet(s, put_) {
       const a_ = site ? [] : pageAir(s);
       if (a_.length) put_('air', a_, g.out, g.k, g.box, A);
     }
+    if (SCRN && act && SEEN.size && !site) put_('through', through(s, A), g.out, g.k, g.box, A);
     put_('plan', plan(A, { ...s, set: s.id }), g.out, g.k, g.box, A);
     put_('marks', [...marks(A, s.id), ...inPar(scope(s), () => fallPrims(A, s.id))], g.out, g.k, g.box, A);
     if (D.sites.length > 1 && scope(s) === null && (s.labels || (s.id === ap && T.par)))
@@ -23103,6 +23108,12 @@ function onSheet(s, put_) {
     });
   put_('block', sheetPrims(s), id, 1, null, D.scale);
 }
+// while a sketch line is in hand the rest of the drawing steps back, all but the other sketch lines and the aerial
+const sketching = () => T.k === 'draw' && !T.par && opt.type === 'sketch' && !onDetail(),
+  sketches = (s, A) =>
+    inPar(scope(s), () => real())
+      .filter(o => o.type === 'sketch' && !unseen(o))
+      .flatMap(o => itemPrims(o, A, INK));
 let rT = 0;
 function render() {
   const t0_ = performance.now();
@@ -23146,6 +23157,8 @@ function paintAll() {
       if (box) {
         h += `<clipPath id="c${++n}">${rect(box, '')}</clipPath><g clip-path="url(#c${n})">`;
       }
+      const back = act && sketching() && ['through', 'plan', 'marks', 'names', 'labels', 'draw', 'edge'].includes(k);
+      if (back) h += '<g opacity=".3">';
       if (
         WIRE &&
         wirePaint &&
@@ -23156,6 +23169,7 @@ function paintAll() {
       else if (k === 'plan' && act && air && inSite())
         h += svg(aerial(), T_, Z * z) + `<g${inSite() ? ' opacity=".45"' : ''}>` + svg(l, T_, Z * z) + '</g>';
       else h += (k === 'plan' && refLit && refLit(s) ? casing(l, T_, Z * z) : '') + svg(l, T_, Z * z);
+      if (back) h += '</g>' + (k === 'plan' ? svg(sketches(s, A_), T_, Z * z) : '');
       if (box) h += '</g>';
     });
   });
@@ -23387,7 +23401,7 @@ function overMain() {
       q = G(cur),
       dn_ = dimNow(xy(cur));
     if (dn_) h += svg(itemPrims({ ...dn_, tr: AS.t }, siteA(), RED), S, Z, false, RED, 0.5);
-    else if (dr.length && T.k !== 'rotate' && T.k !== 'label' && T.k !== 'guide') {
+    else if (dr.length && !['rotate', 'label', 'guide', 'align'].includes(T.k)) {
       let pts = [...dr];
       const box = T.k === 'view' || T.k === 'frame' || (T.k === 'draw' && opt.shape === 'box' && shp());
       if (box) pts = pbox(dr[0], cur);
@@ -23429,6 +23443,7 @@ function overMain() {
     h += `<rect x="${Math.min(a[0], b[0])}" y="${Math.min(a[1], b[1])}" width="${Math.abs(a[0] - b[0])}" height="${Math.abs(a[1] - b[1])}" fill="${RED}" fill-opacity=".06" stroke="${RED}" stroke-dasharray="4 3"/>`;
   }
   $('#over').innerHTML = h;
+  if (REFV) matchLook();
 }
 const pbox = (a, b) => corners(bbox([AS.R(a), AS.R(b)])).map(AS.I),
   psize = (a, b) => {
@@ -23730,6 +23745,7 @@ function jump(v = 'site') {
 }
 
 /* the page holds still from sheet to sheet, with room for names on the left and notes on the right */
+let REFK = 1; // the list beside a picture, in proportion to it
 function fitTo(b) {
   const r = stE.getBoundingClientRect(),
     z0 = Z,
@@ -23739,13 +23755,17 @@ function fitTo(b) {
     ph_ = phone(),
     t = BAR + 12,
     H = r.height - t - (COARSE ? 100 : ONTOP() ? 14 : 48),
-    E0 = ph_ ? 8 : REFV ? NW + 16 : 12,
-    LI = LPIN() ? 0 : LIN() * D.scale;
-  let k = Math.min((r.width - E0 - (ph_ ? 8 : REFV ? 16 : 236)) / (w0 + LI), H / h0) || 0.3;
-  const L0 = E0 + LI * k;
-  const w = w0 * k,
-    left = REFV && !ph_ ? Math.max(L0, L0 + (r.width - L0 - w) / 2) : L0;
+    E0 = ph_ ? 8 : 12,
+    P_ = paperOf(),
+    // beside a picture the list is the size it is beside a sheet
+    lk_ = Math.min((r.width - 248) / (P_[0] + LIN()), H / P_[1]),
+    ref = REFV && !ph_,
+    LI = ph_ || ref ? 0 : LIN() * D.scale,
+    side = ref ? LIN() * lk_ : 0;
+  const k = Math.min((r.width - E0 - side - (ph_ || ref ? 8 : 236)) / (w0 + LI), H / h0) || 0.3,
+    left = E0 + side + LI * k;
   Z = k;
+  REFK = lk_ / k;
   off = [left - b[0] * Z, t + (ph_ ? 6 : Math.max(0, (H - h0 * Z) / 2)) - b[1] * Z];
   render();
   fly(z0, o0);
@@ -23762,7 +23782,6 @@ function soft(k, ms) {
 // Showing one sheet lightly under another
 // A page shows some of the record. A lens lends it more for a moment, in gray, so a tool never has to take you somewhere else.
 let LENS = new Set(),
-  LENS_K = false,
   LNS = 0,
   LENS0 = 0,
   LV = null,
@@ -23784,42 +23803,24 @@ const cap_ = s => s[0].toUpperCase() + s.slice(1),
       .map(k => PLANS[k])
       .join(' and ')
       .toLowerCase();
-function setLens(l, keep) {
+function setLens(l) {
   LENS = new Set(l);
-  LENS_K = !!keep;
-  if (l.length && !keep) LENS0 = D.next;
+  if (l.length) LENS0 = D.next;
 }
-// what a page would add if it were laid over this one
-const adds = s =>
-  s.kind === 'plan' && s.when === 'after' && !onDetail() && pg(cs).when === 'after' && s.id !== ap
-    ? s.focus.filter(k => !pg(cs).focus.includes(k))
-    : [];
-// one button for each kind of thing, on the page that is most about it
-const addsBest = s => {
-  const l = adds(s);
-  return (
-    l.length > 0 &&
-    !plans().some(
-      p =>
-        p !== s &&
-        adds(p).join() === l.join() &&
-        (p.focus.length < s.focus.length ||
-          (p.focus.length === s.focus.length && plans().indexOf(p) < plans().indexOf(s)))
-    )
-  );
-};
-
-const redo_ = () => {
-  opts();
-  strip();
-  render();
-  panel();
-};
+// The eye beside a sheet in the list: that sheet shows through the one you are on, in gray. It is only to look at, and it never prints
+let SEEN = new Set();
+const SEEC = '#a4a4a4',
+  through = (s, A) =>
+    plans()
+      .filter(p => p !== s && SEEN.has(p.id))
+      .flatMap(p => plan(A, { ...p, set: p.id, fills: false }))
+      .filter(p => p.k === 'path' || p.k === 'circ')
+      .map(p => ({ ...p, col: SEEC, white: 0 }));
 // what you just drew stays in hand, and its layer with it. Let go, and the layer slips away.
 const lent = () => D.items.filter(o => o.id >= LENS0 && !o.only && o.type !== undefined && LENS.has(ty(o.type).plan)),
   holding = () => picked().some(o => o.type !== undefined && LENS.has(ty(o.type).plan));
 function endLens() {
-  if (!LENS.size || LENS_K || T.k !== 'select' || drag || holding()) return;
+  if (!LENS.size || T.k !== 'select' || drag || holding()) return;
   const n = lent(),
     k = [...LENS][0],
     q = plans()
@@ -25226,12 +25227,7 @@ function openCell(host, row, id, k, mv) {
   if (host === otE) {
     const a = n.getBoundingClientRect(),
       s = stE.getBoundingClientRect(),
-      d =
-        a.right > s.right - 14
-          ? s.right - 14 - a.right
-          : a.left < s.left + LW_() + 14
-            ? s.left + LW_() + 14 - a.left
-            : 0;
+      d = a.right > s.right - 14 ? s.right - 14 - a.right : a.left < s.left + 14 ? s.left + 14 - a.left : 0;
     if (d) {
       off = [off[0] + d, off[1]];
       render();
@@ -25640,8 +25636,8 @@ function toDesk() {
     z0 = Z,
     o0 = [...off],
     b = sBox(page());
-  Z = Math.min((r.width - LW_() - 24) / (OT.w + 0.71), 15 / (S2 * 1.35)) / D.scale;
-  off = [LW_() + 12 - (b[2] - 0.12 * D.scale) * Z, BAR + 12 - b[1] * Z];
+  Z = Math.min((r.width - 24) / (OT.w + 0.71), 15 / (S2 * 1.35)) / D.scale;
+  off = [12 - (b[2] - 0.12 * D.scale) * Z, BAR + 12 - b[1] * Z];
   render();
   fly(z0, o0);
 }
@@ -25714,7 +25710,6 @@ function pageRow(s) {
       draggable: !phone(),
       onclick: () => goPage(s)
     }),
-    beside = addsBest(s) && !REFV ? adds(s) : [],
     row = E('div', { className: 'pw' }, name);
   name.append(
     E(
@@ -25741,16 +25736,29 @@ function pageRow(s) {
     dragP = 0;
     pageTo(d, s.id);
   };
-  if (beside.length)
+  // any plan can show through any other
+  if (s.kind === 'plan' && page().kind === 'plan' && s.id !== ap && !REFV)
     row.append(
-      boxE(LENS_K && beside.every(x => LENS.has(x)), 'Show ' + s.title + ' under this sheet', v => {
-        const L = new Set(LENS_K ? LENS : []);
-        beside.forEach(x => (v ? L.add(x) : L.delete(x)));
-        setLens([...L], L.size > 0);
-        redo_();
+      seeBtn(SEEN.has(s.id), s.title, v => {
+        v ? SEEN.add(s.id) : SEEN.delete(s.id);
+        render();
+        strip();
       })
     );
   return row;
+}
+// the eye at the end of a row. The same one as beside the table
+function seeBtn(on, name, f) {
+  const b = E('button', {
+    type: 'button',
+    className: 'see' + (on ? ' on' : ''),
+    ariaPressed: on,
+    ariaLabel: 'Show ' + name + ' under the sheet',
+    title: on ? 'Showing under the sheet. It never prints this way' : 'Show under the sheet'
+  });
+  b.innerHTML = `<svg viewBox="0 0 16 16"><path d="${EYE_[on ? 'eye' : 'eyeOff']}"/></svg>`;
+  b.onclick = () => f(!on);
+  return b;
 }
 const addPageRow = () =>
   E(
@@ -25808,14 +25816,13 @@ const lwE = E('div', { id: 'lw' });
 lwE.append(lpE);
 stE.append(lwE);
 lpE.append(pagesE, hidE, setE);
-/* the list is fixed to the left edge of the sheet, in inches of paper, like the table on the right. On the aerial's own page, which has no sheet, and on a phone it stays at the edge of the window */
+/* the list is fixed to the left edge of the sheet, in inches of paper, like the table on the right, and to the edge of a picture on its own page. On a phone it stays at the edge of the window */
 const LT_ = 0.13,
   LG = 0.16,
   LK = LT_ / 11.5,
-  LPIN = () => phone() || REFV,
+  LPIN = () => phone(),
   LIN = () => NW * LK + LG;
 thru(lwE, LPIN);
-const LW_ = () => (REFV && !phone() ? NW : 0);
 let MSET = false;
 try {
   MSET = !!localStorage.getItem('desk-more');
@@ -26143,18 +26150,22 @@ stE.append(idleE);
 let idSig = '';
 function idleBar() {
   const p = page(),
-    sg = JSON.stringify([p.id, p.kind, REFV, COARSE, phone()]);
-  if (sg !== idSig || !idleE.contains(ADDS)) {
+    sg = JSON.stringify([p.id, p.title, p.kind, REFV, COARSE, phone()]);
+  if (sg !== idSig || (!REFV && !idleE.contains(ADDS))) {
     idSig = sg;
     const w = (t, f) => Object.assign(E('button', { type: 'button', textContent: t }), { onclick: f });
     idleE.replaceChildren(
-      w('Draw', () => setTool('draw')),
-      w('Label', () => setTool('label')),
-      w('Note', () => setTool('text')),
-      w('Dimension', () => setTool('dim')),
-      w('Section', () => setTool('section')),
-      w('Guide', () => setTool('guide')),
-      ...(ADDS && !REFV ? [ADDS] : []),
+      ...(REFV
+        ? [w('Draw on ' + p.title, drawOn)]
+        : [
+            w('Draw', () => (onDetail() ? setTool('draw') : shape('line', 'path', 'sketch', 'dobj'))),
+            w('Label', () => setTool('label')),
+            w('Note', () => setTool('text')),
+            w('Dimension', () => setTool('dim')),
+            w('Section', () => setTool('section')),
+            w('Guide', () => setTool('guide')),
+            ...(ADDS ? [ADDS] : [])
+          ]),
       ...(phone()
         ? [
             w('Sheet', () => {
@@ -26292,18 +26303,6 @@ function optsTool() {
         B('Finish', () => finish(k === 'area'), true)
       );
     else b.append(...again(), done);
-    if (LENS.size)
-      b.append(
-        B(
-          LENS_K ? 'Lift off ' + lensN() : 'Keep ' + lensN() + ' showing',
-          () => {
-            LENS_K ? setLens([...LENS]) : (LENS_K = true);
-            opts();
-            strip();
-          },
-          LENS_K
-        )
-      );
   } else if (T.k === 'text')
     b.append(
       segc(
@@ -26377,7 +26376,6 @@ function optsTool() {
         'Lift off',
         () => {
           sel.clear();
-          LENS_K = false;
           opts();
           panel();
           over();
@@ -26395,14 +26393,12 @@ function optsTool() {
             frame: 'Set view',
             slide: 'Move drawing',
             movepar: 'Move the site',
-            rotate: { sheet: 'Rotate the drawing', site: 'Rotate the site', photo: 'Rotate the photo' }[
-              T.w || whatFor()
-            ],
+            rotate: { sheet: 'Rotate the drawing', site: 'Rotate the site' }[T.w || whatFor()],
             view: 'Enlarge',
             fall: 'Drainage',
-            two: { scale: 'Scale', level: 'Level to street', north: 'Set north' }[T.u],
-            pin: 'Add points',
-            align: 'Line it up',
+            two: SETUP[T.u]?.[0],
+            pin: 'Fit to measurements',
+            align: 'Match',
             knit: { join: 'Join', take: 'Subtract', common: 'Common' }[T.op],
             addpt: 'Add point'
           }[T.k] || T.k[0].toUpperCase() + T.k.slice(1)
@@ -26427,6 +26423,15 @@ function optsTool() {
                 ]
               : [])
           ]
+        : []),
+      ...(T.k === 'two' && T.u === 'level'
+        ? [-90, 90].map(d =>
+            B(d < 0 ? '90° left' : '90° right', () => {
+              const { first } = T;
+              setTool('select');
+              turnPic(d, first);
+            })
+          )
         : []),
       ...again(),
       done
@@ -26571,7 +26576,8 @@ function barKit() {
 }
 function fillBar(k) {
   const l = lk ? [] : picked();
-  if (ptOn()) pointBar(k);
+  if (gsOn()) guideBar(k);
+  else if (ptOn()) pointBar(k);
   else if (edOn()) edgeBar(k);
   else if (lk) k.act(D.hl ? 'Delete label' : 'Hide label', hideLab);
   else if (lvOn()) liveBar(k);
@@ -26590,6 +26596,7 @@ function selectionBar(b) {
   );
 }
 function barTitle(l) {
+  if (gsOn()) return 'Guide';
   if (ptOn()) return 'Point';
   if (edOn()) return 'Edge';
   if (lk) {
@@ -27002,7 +27009,8 @@ function shapeBar(k, l, typed) {
       if (n > 0) all('w', r2(n / 12));
     });
   if (!one_ || !x.pts) return;
-  if (x.k === 'area' && !boxFields(k, x) && isDisc(x))
+  // a box or a circle, filled or only a line
+  if ((x.k === 'area' || (x.closed && !wide(x))) && !boxFields(k, x) && isDisc(x))
     k.text('Diameter', fmt(2 * arc(segs(x.pts, true)[0]).r), v => {
       const n = parseLen(v),
         { c, r } = arc(segs(x.pts, true)[0]);
@@ -27558,7 +27566,8 @@ const SHORTCUTS = [
       ['Tab', 'Last sheet, and back again'],
       [['3', 'Space'], 'Go to sheet 3'],
       ['Shift', 'Hold to keep it straight'],
-      [['Shift', 'W'], 'Wireframe']
+      [['Shift', 'W'], 'Wireframe'],
+      [['Shift', 'A'], 'Aerial on or off']
     ]
   ]
 ];
@@ -27619,8 +27628,8 @@ function seat() {
   if (!AS) return;
   const r = stE.getBoundingClientRect(),
     ph_ = phone(),
-    pb = pageBox(),
-    held = !!(sel.size || lk || lvOn()),
+    pb = REFV && D.field ? refPx() : pageBox(),
+    held = !!(sel.size || lk || lvOn() || gsOn()) && !REFV,
     tool = T.k !== 'select',
     home_ = !$('#home').hidden;
   mainE.classList.toggle('tool', tool);
@@ -27631,11 +27640,11 @@ function seat() {
   lpE.style.width = ph_ ? '' : NW + 'px';
   {
     const pin = LPIN(),
-      k = D.scale * Z;
+      k = REFV ? REFK * Z : D.scale * Z;
     lpE.classList.toggle('pin', !!pin);
     lpE.style.transform = pin
       ? ''
-      : `translate(${pb[0] - LIN() * k}px,${pb[1] + (MG - 0.027) * k}px) scale(${LK * k})`;
+      : `translate(${pb[0] - LIN() * k}px,${pb[1] + (REFV ? -0.03 : MG - 0.027) * k}px) scale(${LK * k})`;
   }
   $('#lead').innerHTML = home_ ? '' : otable(r, pb);
   selE.hidden = !held || tool;
@@ -27693,7 +27702,7 @@ function seatHint() {
   h.style.right = r.width - end + 'px';
   if (rows_ || h.scrollWidth > h.clientWidth || x > end - 60) {
     h.classList.add('under');
-    h.style.left = LW_() + 'px'; // clear of the list of sheets
+    h.style.left = '0px';
     h.style.right = '';
     h.style.top = b.offsetHeight + 'px';
   }
@@ -27705,7 +27714,8 @@ function rowMark() {
 /* the bar and the card, redrawn after every change */
 function panel() {
   endLens();
-  const held = !!(sel.size || lk || lvOn()),
+  if (REFV) sel.clear();
+  const held = !!(sel.size || lk || lvOn() || gsOn()) && !REFV,
     at = !touch && !phone() ? document.activeElement : null,
     was = at && selE.contains(at) ? at.ariaLabel : '';
   if (held) {
@@ -27759,27 +27769,27 @@ const pageAir = s => {
     ...(w ? inPar(scope(s), sites).map(x => ({ k: 'poly', R: [flat(x.pts, true)], fill: '#ffffff' })) : [])
   ];
 };
-async function alignPhoto(a, b) {
-  await turnPhoto(a, b);
-  if (D.field && !D.field.sc && REFV) {
-    D.field.sc = 1;
-    render();
-  }
-  under_();
-}
 // moves, sizes and turns the photo so two of its points land on two others
-async function turnPhoto(a, b) {
+async function turnPhoto(a, b, set = {}, north = null) {
   const f = D.field,
     o = photoOf(),
     k = dist(b[0], b[1]) / dist(a[0], a[1]),
     t = ang(V.sub(a[1], a[0]), V.sub(b[1], b[0])),
-    W = p => V.add(b[0], V.rot(V.sub(p, a[0]), t), k);
-  if (!isFinite(k) || k <= 0) return say('Points too close.');
+    W = p => V.add(b[0], V.rot(V.sub(p, a[0]), t), k),
+    // what it knows about itself: feet to a printed inch, and how far it has been turned
+    note_ = () => {
+      Object.assign(f, set);
+      if (f.per) f.per *= k;
+      if (t) f.t = r2((((+f.t || 0) + (t * 180) / Math.PI + 540) % 360) - 180);
+      if (north !== null) D.loc.north = r1(north);
+    };
+  if (!isFinite(k) || k <= 0) throw Error('The two points are too close.');
   if (Math.abs(t) < 0.0009) {
     commit(() => {
       const q = W([o.x, o.y]);
       Object.assign(o, { x: q[0], y: q[1], w: o.w * k, h: o.h * k });
       f.pts = f.pts.map(p => ({ id: p.id, ...W([p[0], p[1]]) }));
+      note_();
     });
   } else {
     const im = await pic(o.img),
@@ -27807,12 +27817,13 @@ async function turnPhoto(a, b) {
         adj: null,
         pts: f.pts.map(p => ({ id: p.id, ...W([p[0], p[1]]) }))
       });
+      note_();
     });
   }
-  say('Aligned.');
+  under_();
 }
 
-// A photo's own page: scale it, level it, line it up. It never prints
+// A picture's own page. What sets it up is in setup.js
 let dropE = null;
 const refE = E('div', { id: 'refbar', hidden: true });
 lpE.append(refE);
@@ -27820,10 +27831,12 @@ const refBox = () => {
     const o = photoOf();
     return bbox(corners([o.x, o.y, o.x + o.w, o.y + o.h]).map(AS.out));
   },
-  fitRef = () => {
-    if (!D.field) return;
-    const b = refBox();
-    fitTo(b);
+  fitRef = () => D.field && fitTo(refBox()),
+  // on the screen
+  refPx = () => {
+    // clear of what it is being matched to
+    const b = (T.k === 'align' && MATCH) || refBox();
+    return [...Sw(b), ...Sw([b[2], b[3]])];
   },
   needRef = () => {
     if (!D.field) {
@@ -27844,13 +27857,18 @@ const front = k => {
   return f;
 };
 function toRef(k) {
+  if (ed) ed.blur();
   hideTable();
   if (T.k !== 'select') setTool('select');
   sel.clear();
   lk = LV = null;
   printing = false;
+  // over what the sheet you came from shows
   const p =
-    plans().find(p => p.when === 'before' && scope(p) === null) || plans().find(p => scope(p) === null) || page();
+    (page().kind === 'plan' && scope(page()) === null && page()) ||
+    plans().find(p => p.when === 'after' && scope(p) === null) ||
+    plans().find(p => scope(p) === null) ||
+    page();
   if (p.id !== ap) showPage(p);
   front(k);
   REFV = refKey(D.field);
@@ -27879,7 +27897,7 @@ async function addRef(file, name) {
   const n = freeName(name),
     k = n.toLowerCase(),
     x = (file.name || 'image.png').match(/\.\w+$/) || ['.png'];
-  NEWR = { key: k, name: n, sc: 0 };
+  NEWR = { key: k, name: n, sc: 0, at: D.next, lot0: dflt() ? 1 : 0 };
   const f = new File([file], slug(n) + '-' + Date.now().toString(36) + x[0], { type: file.type });
   try {
     await addPhoto(f);
@@ -27888,27 +27906,11 @@ async function addRef(file, name) {
   }
   REFV = '';
   toRef(k);
-  if (unders().length > 1 || !dflt()) return lineUpPts();
-  two('scale');
+  LT.add(k);
+  strip();
+  if (canMatch()) return matchPic();
+  two('scale', 1);
 }
-/* two matching pairs set the size, the angle and the place in one go */
-const lineUpPts = () => {
-  const B_ = [
-    refBox(),
-    ...(unders()[1]
-      ? [(f => bbox(corners([f.x, f.y, f.x + f.w, f.y + f.h]).map(AS.out)))(unders()[1].adj || unders()[1])]
-      : [siteB(AS.out)])
-  ];
-  fitTo([
-    Math.min(...B_.map(b => b[0])),
-    Math.min(...B_.map(b => b[1])),
-    Math.max(...B_.map(b => b[2])),
-    Math.max(...B_.map(b => b[3]))
-  ]);
-  setTool('align');
-  say('Pick a point on the picture, then the matching point on the drawing. Repeat once.');
-};
-
 function bring(f, ref) {
   const pdf = /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name || ''),
     nm = pdf ? 'Survey' : 'Aerial';
@@ -27966,101 +27968,6 @@ addEventListener(
   },
   true
 );
-/* two clicks set a length, a level line or north */
-const two = (u, a) => {
-  setTool('two', { u });
-  say(
-    {
-      scale: 'Pick both ends of a known length.',
-      level: 'Pick two points along the street.',
-      north: 'Pick two points, south to north.'
-    }[u]
-  );
-};
-const twoPt = p => {
-  dr.push(xy(p));
-  over();
-  if (dr.length < 2)
-    return say({ scale: 'Pick second point.', level: 'Pick second point.', north: 'Pick second point.' }[T.u]);
-  const [a, b] = dr,
-    u = T.u;
-  if (dist(a, b) * Z < 6) {
-    dr.pop();
-    return;
-  }
-  setTool('select');
-  if (u === 'scale') {
-    const q = AS.out([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]),
-      h = 16 / Z;
-    TWO = [a, b];
-    over();
-    return editAt(
-      [q[0] - 60 / Z, q[1] - h, q[0] + 60 / Z, q[1] + h],
-      '',
-      v => {
-        const n = parseLen(v);
-        TWO = null;
-        over();
-        if (!(n > 0)) return;
-        alignPhoto([a, b], [a, V.add(a, V.unit(V.sub(b, a)), n)]).then(() => {
-          D.field.sc = 1;
-          fitRef();
-          render();
-          under_();
-          say('Scale set.');
-        });
-      },
-      { pt: 1, w: 120, name: 'Length', say: "Length, like 42'6" }
-    );
-  }
-  if (u === 'north') {
-    const v = V.sub(b, a);
-    commit(() => {
-      D.loc.north = r1((((Math.atan2(v[1], v[0]) * 180) / Math.PI + 90 + 540) % 360) - 180);
-      markOk('north');
-    });
-    under_();
-    return say('North set.');
-  }
-  const v = AS.R(V.sub(b, a)),
-    o = photoOf(),
-    s = D.sites.length && !dflt() ? siteB() : [o.x, o.y, o.x + o.w, o.y + o.h],
-    c = [(s[0] + s[2]) / 2, (s[1] + s[3]) / 2];
-  let d = (-Math.atan2(v[1], v[0]) * 180) / Math.PI;
-  if (V.rot(AS.R(V.sub(c, a)), rad(d))[1] < 0) d += 180;
-  turnAll(d);
-  say('View rotated.');
-};
-
-/* turning is for the whole job: the sheets turn together, and nothing drawn moves on the ground */
-function turnAll(d) {
-  const N_ = n => r1_((((+n || 0) + d + 540) % 360) - 180),
-    r1_ = n => Math.round(n * 100) / 100;
-  commit(() => {
-    markOk('level');
-    const was = new Map(D.lays.map(l => [l.id, +l.turn || 0]));
-    D.lays.forEach(l => {
-      if (l.par == null) l.turn = N_(l.turn);
-    });
-    D.frames
-      .filter(f => f.t === 'view' && !f.map && f.src)
-      .forEach(f => {
-        const p = byId(+f.set),
-          l = p && layOf(p);
-        if (!l || l.par != null || Math.abs((was.get(l.id) || 0) - (+f.turn || 0)) > 0.01) return;
-        const c = [(f.src[0] + f.src[2]) / 2, (f.src[1] + f.src[3]) / 2],
-          q = V.rot(c, rad(d)),
-          w = (f.src[2] - f.src[0]) / 2,
-          h = (f.src[3] - f.src[1]) / 2;
-        f.src = [q[0] - w, q[1] - h, q[0] + w, q[1] + h].map(r2);
-        f.turn = N_(f.turn);
-      });
-  });
-  if (REFV) fitRef();
-  else jump(ap);
-  render();
-  under_();
-}
 /* the first outline takes the place of the blank lot a new project starts with */
 const dflt = () => D.sites.length === 1 && D.sites[0].dflt === JSON.stringify(D.sites[0].pts);
 /* on its own page the picture is at full strength, and everything drawn on it gets a white edge so it reads */
@@ -28102,7 +28009,8 @@ const refPaint = s => {
     };
   const L = lines_only(plan(layOf(s).scale, { ...s, set: s.id, fills: false }));
   return (
-    svg([...(al && unders()[1] ? [im(unders()[1], 1)] : []), im(D.field, al && unders()[1] ? 0.6 : 0)], Tp, z) +
+    (al && unders()[1] ? svg([im(unders()[1], 1)], Tp, z) : '') +
+    `<g id="pic_">${svg([im(D.field, al ? 0.6 : 0)], Tp, z)}</g>` +
     casing(L, Tp, z) +
     svg(L, Tp, z)
   );
@@ -28112,113 +28020,349 @@ const refPaint = s => {
 const lit_ = () => !REFV && page().kind === 'plan' && unders().some(f => LT.has(refKey(f)));
 const refLit = s => lit_() && s.id === ap;
 
+function stripRefs() {
+  if (REFV) document.querySelectorAll('#pages .pgb.on').forEach(b => b.classList.remove('on'));
+  const l = unders()
+    .slice()
+    .sort((a, b) => (refName(a) < refName(b) ? -1 : 1))
+    .map(f => {
+      const n = refName(f),
+        k = refKey(f);
+      return E(
+        'div',
+        { className: 'pw' },
+        E(
+          'button',
+          {
+            type: 'button',
+            className: 'pgb ref' + (REFV === k ? ' on' : ''),
+            ariaLabel: n + ', for reference',
+            title: 'Scale it, straighten it, match it',
+            onclick: () => toRef(k)
+          },
+          E('span', { className: 'nm' }, E('small', { textContent: '\u2013' }), E('span', { textContent: n }))
+        ),
+        ...(page().kind === 'plan'
+          ? [
+              seeBtn(LT.has(k), n, v => {
+                v ? LT.add(k) : LT.delete(k);
+                render();
+                strip();
+              })
+            ]
+          : [])
+      );
+    });
+  pagesE.prepend(...l);
+  under_();
+}
+// Shift+A: the pictures off, and the same ones back on
+let LTWAS = [];
+function airGo() {
+  const l = unders().map(refKey);
+  if (!l.length) return say('No aerial yet. Add has Aerial or survey.');
+  if (page().kind !== 'plan') return say('Open a plan sheet.');
+  if (REFV) return drawOn();
+  const on = l.filter(k => LT.has(k));
+  if (on.length) LTWAS = on;
+  LT = new Set(on.length ? [] : LTWAS.some(k => l.includes(k)) ? LTWAS : [l[0]]);
+  render();
+  strip();
+  say(on.length ? 'Aerial off.' : 'Aerial on.');
+}
+const needRef_ = u => {
+  if (needRef() && u) two(u);
+};
+
+// Setting a picture up: how big it is, which way is straight, where north is, and matching it to the drawing.
+// It all happens on the picture's own page. The drawing shows there but can't be changed
+const SETUP = {
+  scale: ['Scale', 'Click both ends of a length you know.', 'Click the other end.'],
+  level: ['Straighten', 'Click along anything that should be straight: a wall, a deck.', 'Click farther along it.'],
+  north: ['North', 'Click a point, then another one north of it.', 'Click north of it.']
+};
+/* two clicks set a length, a straight line or north. first: a new picture goes from one to the next */
+const two = (u, first) => {
+  setTool('two', { u, first });
+  say(
+    SETUP[u][1] +
+      (u === 'scale' && D.field.per ? ' Or type the scale printed on it, like 1"=20\'.' : '') +
+      (first ? ' Esc skips it.' : '')
+  );
+};
+const twoPt = p => {
+  dr.push(xy(p));
+  over();
+  if (dr.length < 2) return say(SETUP[T.u][2]);
+  const [a, b] = dr,
+    { u, first } = T;
+  if (dist(a, b) * Z < 6) {
+    dr.pop();
+    return;
+  }
+  setTool('select');
+  if (u === 'level') return straighten(a, b, first);
+  if (u === 'north') {
+    const v = V.sub(b, a);
+    setNorth((Math.atan2(v[1], v[0]) * 180) / Math.PI + 90);
+    return say('North set.');
+  }
+  const q = AS.out([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]),
+    h = 16 / Z;
+  TWO = [a, b];
+  over();
+  editAt(
+    [q[0] - 60 / Z, q[1] - h, q[0] + 60 / Z, q[1] + h],
+    '',
+    v => {
+      const n = parseLen(v);
+      TWO = null;
+      over();
+      if (!(n > 0)) return say(v ? "Type a length, like 42'6." : '');
+      scaleTo(n / dist(a, b), a, () => {
+        const d = offLine(a, b);
+        if (first && Math.abs(d) > 0.3) return two('level', 1);
+        say(first ? READY() : 'Scale set.');
+      });
+    },
+    { pt: 1, w: 120, name: 'Length' }
+  );
+  say("How long is it? Type it, like 42'6.");
+};
+const setNorth = d =>
+    commit(() => {
+      D.loc.north = r1(((((d + 180) % 360) + 360) % 360) - 180);
+      D.loc.ok = { ...D.loc.ok, north: 1 };
+    }),
+  READY = () => (dflt() ? 'Ready. Trace the site, or draw on any sheet.' : 'Ready. Draw on any sheet.');
+// how far a line is from level or upright, whichever is nearer, in degrees
+const offLine = (a, b) => {
+  const v = AS.R(V.sub(b, a));
+  return norm90((-Math.atan2(v[1], v[0]) * 180) / Math.PI);
+};
+const scaleTo = (k, at_, then) =>
+  turnPhoto([at_, V.add(at_, [100, 0])], [at_, V.add(at_, [100 * k, 0])], { sc: 1 })
+    .then(() => {
+      fitRef();
+      then ? then() : say('Scale set.');
+    })
+    .catch(e => say('Scale failed. ' + e.message));
+// typed while one of these is in hand: the printed scale of a PDF, or an angle
+function typedTwo(v) {
+  if (T.u === 'level') {
+    const a = parseFloat(v);
+    return isFinite(a) ? (setTool('select'), turnPic(-a)) : say('Type an angle, like 12.');
+  }
+  const m = T.u === 'scale' && v.replace(/[”″]/g, '"').match(/^([\d.\s/]+)"?\s*=\s*(.+)$/),
+    on_ = m && parseLen(m[1].trim() + '"'),
+    real_ = m && parseLen(m[2]);
+  if (!(on_ > 0 && real_ > 0)) return say(SETUP[T.u][1]);
+  if (!D.field.per) return say('A printed scale only works with a PDF. Click both ends of a known length.');
+  const { first } = T,
+    o = photoOf();
+  setTool('select');
+  scaleTo(real_ / on_ / D.field.per, [o.x + o.w / 2, o.y + o.h / 2], first ? () => two('level', 1) : 0);
+}
+
+// a picture comes in with north up, so north turns with it, unless you have set north yourself or another picture was here first
+const northFor = d => (+D.loc.north || (D.loc.ok && D.loc.ok.north) || unders().length > 1 ? null : d);
+/* what turns: the picture alone when there was a drawing before it. The whole job when the drawing was traced from the picture, or nothing is drawn yet */
+const turnsAll = f => {
+  const l = D.items.filter(o => !o.only);
+  if (f.at === undefined || f.fit) return true;
+  if (l.some(o => o.id >= f.at) || (f.lot0 && !dflt())) return true;
+  return !l.length && dflt() && unders().length < 2;
+};
+function straighten(a, b, first) {
+  const d = offLine(a, b);
+  if (Math.abs(d) < 0.05) return say(first ? READY() : 'Already straight.');
+  turnPic(d, first);
+}
+function turnPic(d, first) {
+  const f = D.field,
+    o = photoOf(),
+    c = [o.x + o.w / 2, o.y + o.h / 2],
+    e = [1200, 0],
+    done = s => say(first ? READY() : s);
+  if (turnsAll(f)) {
+    turnAll(d);
+    return done(D.items.length ? 'Straightened. Your drawing turned with it.' : 'Straightened.');
+  }
+  turnPhoto([c, V.add(c, e)], [c, V.add(c, V.rot(e, rad(d)))], {}, northFor(d))
+    .then(() => {
+      fitRef();
+      done('Straightened. Your drawing stayed where it was.');
+    })
+    .catch(x => say('Turning failed. ' + x.message));
+}
+/* turning is for the whole job: the sheets turn together, and nothing drawn moves on the ground */
+function turnAll(d) {
+  const N_ = n => r1_((((+n || 0) + d + 540) % 360) - 180),
+    r1_ = n => Math.round(n * 100) / 100;
+  commit(() => {
+    const was = new Map(D.lays.map(l => [l.id, +l.turn || 0]));
+    D.lays.forEach(l => {
+      if (l.par == null) l.turn = N_(l.turn);
+    });
+    D.frames
+      .filter(f => f.t === 'view' && !f.map && f.src)
+      .forEach(f => {
+        const p = byId(+f.set),
+          l = p && layOf(p);
+        if (!l || l.par != null || Math.abs((was.get(l.id) || 0) - (+f.turn || 0)) > 0.01) return;
+        const c = [(f.src[0] + f.src[2]) / 2, (f.src[1] + f.src[3]) / 2],
+          q = V.rot(c, rad(d)),
+          w = (f.src[2] - f.src[0]) / 2,
+          h = (f.src[3] - f.src[1]) / 2;
+        f.src = [q[0] - w, q[1] - h, q[0] + w, q[1] + h].map(r2);
+        f.turn = N_(f.turn);
+      });
+  });
+  if (REFV) fitRef();
+  else jump(ap);
+  render();
+  under_();
+}
+
+/* matching: a spot on the picture, then the same spot on the drawing, puts it in place. A second pair turns and sizes it, and shows it as you go */
+let MATCH = null; // the picture and what it is matched to, together
+const canMatch = () => unders().length > 1 || !dflt() || D.items.some(o => !o.only);
+function matchPic() {
+  const o_ = unders()[1],
+    pts = [
+      ...(o_ ? [(f => [f.x, f.y, f.x + f.w, f.y + f.h])(o_.adj || o_)] : []),
+      ...(!o_ || !dflt() ? [siteB()] : []),
+      ...here()
+        .filter(o => !o.only)
+        .map(o => bounds(o))
+    ].flatMap(b => corners(b).map(AS.out)),
+    b = refBox(),
+    q = bbox([[b[0], b[1]], [b[2], b[3]], ...pts]);
+  MATCH = q;
+  setTool('align');
+  fitTo(q);
+  say('Click a spot on the picture, then the same spot on ' + (o_ ? 'the other picture' : 'your drawing') + '.');
+}
+function matchPt(p) {
+  dr.push(xy(p));
+  over();
+  const [a, b, c, d] = dr,
+    e = [1200, 0];
+  if (dr.length === 2)
+    return turnPhoto([a, V.add(a, e)], [b, V.add(b, e)], { fit: 1 }).then(() => {
+      T = { k: 'align', one: 1 };
+      dr = [b, b];
+      opts();
+      over();
+      say('In place. To turn or size it, click a second spot. Or Enter.');
+    });
+  if (dr.length === 4) {
+    if (dist(b, c) * Z < 6 || dist(b, d) * Z < 6) {
+      dr.length = 2;
+      return say('Too close to the first spot. Click one farther away.');
+    }
+    setTool('select');
+    return turnPhoto([b, c], [b, d], { sc: 1, fit: 1 }, northFor((ang(V.sub(c, b), V.sub(d, b)) * 180) / Math.PI))
+      .then(() => {
+        fitRef();
+        say('Matched.');
+      })
+      .catch(x => say('Matching failed. ' + x.message));
+  }
+  say(dr.length === 3 ? 'Click where it belongs.' : 'Click where that spot belongs.');
+}
+// the picture follows the second pair before it is set down
+function matchLook() {
+  const g = $('#pic_');
+  if (!g) return;
+  let m = '';
+  if (T.k === 'align' && dr.length === 3 && Math.abs(Z - rZ) < 1e-9) {
+    const at_ = q => V.sub(S(q), V.sub(off, rO)),
+      [c, a, b] = [dr[1], dr[2], cur].map(at_),
+      k = dist(b, c) / dist(a, c);
+    if (k > 0.02 && k < 50)
+      m = `translate(${c.map(r2)}) rotate(${r2((ang(V.sub(a, c), V.sub(b, c)) * 180) / Math.PI)}) scale(${r3_(k)}) translate(${c.map(n => r2(-n))})`;
+  }
+  g.setAttribute('transform', m);
+}
+const r3_ = n => +n.toFixed(5);
+function matchGhost() {
+  if (!dr.length) return '';
+  const dot = q => `<circle cx="${q[0]}" cy="${q[1]}" r="4.5" fill="${RED}" stroke="#fff" stroke-width="1.5"/>`,
+    l = (a, b) => `<path d="M${a}L${b}" stroke="${RED}" stroke-width="1.6"/>`,
+    q = dr.map(S);
+  if (T.one) return dot(q[1]) + (q[2] ? l(q[2], S(cur)) + dot(q[2]) : '');
+  return q[1] ? '' : l(q[0], S(cur)) + dot(q[0]);
+}
+
 const northNow = () => {
   const n = ((Math.round((+D.loc.north || 0) + (+layOf(page()).turn || 0)) % 360) + 360) % 360;
   const q = Math.round(n / 90) % 4,
     d = Math.abs(((n - q * 90 + 540) % 360) - 180);
-  return d <= 15 ? (d > 1 ? 'about ' : '') + ['up', 'right', 'down', 'left'][q] : n + '\u00b0 from up';
+  return d <= 15 ? (d > 1 ? 'About ' : '') + ['up', 'right', 'down', 'left'][q] : n + '\u00b0 from up';
 };
-/* setting it up is a short list down the side. A step is checked off when it's done, or when you say it is */
-const okS = () => D.loc.ok || {},
-  markOk = (k, v = 1) => {
-    D.loc.ok = { ...okS(), [k]: v };
-  };
+const scaled = f => !!(f.sc || f.adj || (f.at === undefined && D.items.some(o => !o.only) && !dflt()));
+/* a picture's settings, in the same place and the same form as a sheet's */
 function under_() {
-  refE.hidden = !REFV || T.k !== 'select' || !D.field;
-  if (!REFV || !D.field) return;
+  refE.hidden = !REFV || !D.field;
+  if (refE.hidden) return;
   const f = D.field,
-    K_ = refKey(f),
-    w = (t, g, c = '') => {
+    o = photoOf(),
+    btn = (t, g, c = '') => {
       const b = E('button', { type: 'button', className: c, textContent: t });
       b.onclick = () => g(b);
       return b;
     },
-    N = E('select', { ariaLabel: 'North' });
-  N.append(new Option('North is ' + northNow(), ''));
-  [
-    ['up', 0],
-    ['right', 90],
-    ['down', 180],
-    ['left', 270]
-  ].forEach(([t, v]) => N.append(new Option('North is ' + t, v)));
-  N.append(new Option('Pick on picture', 'p'));
-  N.onchange = () => {
-    const v = N.value;
-    N.blur();
-    if (v === 'p') return two('north');
-    commit(() => {
-      D.loc.north = ((+v - (+layOf(page()).turn || 0) + 540) % 360) - 180;
-      markOk('north');
-    });
-    under_();
-  };
-  const o = okS(),
-    was = {
-      scale: !!(f.sc || f.adj || (D.items.some(o => !o.only) && !dflt())),
-      level: !!+layOf(page()).turn,
-      north: !!+D.loc.north,
-      site: !dflt()
-    },
-    kk = { scale: 'scale:' + K_ },
-    done = k => {
-      const v = o[kk[k] || k];
-      return v === undefined ? was[k] : !!v;
-    },
-    L = [
-      ['scale', w('Scale', () => two('scale'))],
-      ['level', w('Level to street', () => two('level')), w('90°', () => turnAll(90), 'q_')],
-      ['north', N],
-      ['site', w('Site boundary', () => drawParcel())]
-    ],
-    next = L.find(([k]) => !done(k)),
+    row = (l, t, g, c) => lineS(l, btn(t, g, c)),
+    act = (t, g) => btn(t, g, 'ac_'),
+    turn = Math.round((((+layOf(page()).turn || 0) + (+f.t || 0)) % 360) * 10) / 10,
+    N = pickList(
+      [
+        ['', cap1(northNow())],
+        [0, 'Up'],
+        [90, 'Right'],
+        [180, 'Down'],
+        [270, 'Left'],
+        ['p', 'Click it on the picture']
+      ],
+      '',
+      v => (v === 'p' ? two('north') : v !== '' && (setNorth(+v - (+layOf(page()).turn || 0)), under_()))
+    ),
     has = f.pts.length,
     ms = f.d.some(d => d.len > 0);
-  const nm = w(
-    refName(f),
-    b =>
+  refE.replaceChildren(
+    E('span', { className: 'hd_', textContent: 'Settings' }),
+    row('Name', refName(f), b =>
       scrib(b, refName(f), v => {
         if (v.trim()) commit(() => (f.name = v.trim()));
         strip();
-        under_();
-      }),
-    'nm_'
-  );
-  refE.replaceChildren(
-    nm,
-    ...L.map(([k, ...e]) => {
-      const d = done(k),
-        c = E('button', {
-          type: 'button',
-          className: 'bx' + (d ? ' on' : ''),
-          role: 'checkbox',
-          ariaChecked: d,
-          ariaLabel:
-            (k === 'site' ? 'Site boundary' : k === 'north' ? 'North' : k === 'level' ? 'Level to street' : 'Scale') +
-            (d ? ', done' : ', not done yet'),
-          title: d ? 'Done' : 'Mark done'
-        });
-      c.onclick = () => {
-        commit(() => markOk(kk[k] || k, d ? 0 : 1));
-        under_();
-      };
-      return E('div', { className: 'st_' + (d ? ' done' : '') + (next && next[0] === k ? ' next' : '') }, c, ...e);
-    }),
+      })
+    ),
+    row(
+      'Scale',
+      !scaled(f)
+        ? 'Set'
+        : f.per
+          ? '1" = ' + fmt(f.per).replace(/-0"$/, '')
+          : fmt(o.w).replace(/-\d.*$/, '') + ' wide',
+      () => two('scale'),
+      scaled(f) ? '' : 'ask_'
+    ),
+    row('Straighten', turn + '\u00b0', () => two('level')),
+    lineS('North', N),
+    ...(dflt() ? [row('Site', 'Trace', () => drawParcel())] : []),
     E(
       'div',
       { className: 'more_' },
-      w('Move', () => {
-        setTool('move', { w: 'photo' });
-        say('Pick base point, then destination.');
-      }),
-      w('Align to drawing', lineUpPts),
-      w(has ? 'Add field points' : 'Fit to field points', () => {
+      ...(canMatch() ? [act('Match to ' + (unders()[1] && dflt() ? 'the other picture' : 'drawing'), matchPic)] : []),
+      act(has ? 'Add measured points' : 'Fit to measurements', () => {
         seeOrig = true;
         setTool('pin');
-        say('Pick field points. Enter to finish, then type each distance.');
+        say('Click spots you measured between. Enter to finish, then type each distance.');
       }),
       ...(ms && !f.adj
         ? [
-            w('Fit', () =>
+            act('Fit', () =>
               adjust().then(() => {
                 render();
                 under_();
@@ -28228,15 +28372,15 @@ function under_() {
         : []),
       ...(f.adj
         ? [
-            w(seeOrig ? 'Show fitted' : 'Show original', () => {
+            act(seeOrig ? 'Show fitted' : 'Show original', () => {
               seeOrig = !seeOrig;
               render();
               under_();
             })
           ]
         : []),
-      w('Add picture', () => pickFile('image/*,.pdf', g => bring(g))),
-      w('Remove', () => {
+      act('Add another picture', () => pickFile('image/*,.pdf', g => bring(g))),
+      act('Remove', () => {
         const n = refName(f);
         commit(() => {
           const l = unders().filter(x => x !== f);
@@ -28249,48 +28393,15 @@ function under_() {
     )
   );
 }
+let TWO = null; // the line just drawn, while its length is typed
 
-let TWO = null;
-
-function stripRefs() {
-  if (REFV) document.querySelectorAll('#pages .pgb.on').forEach(b => b.classList.remove('on'));
-  const l = unders()
-    .slice()
-    .sort((a, b) => (refName(a) < refName(b) ? -1 : 1))
-    .map(f => {
-      const n = refName(f),
-        b = E(
-          'button',
-          {
-            type: 'button',
-            className: 'pgb ref' + (REFV === refKey(f) ? ' on' : ''),
-            ariaLabel: n + ', for reference',
-            title: 'Reference',
-            onclick: () => toRef(refKey(f))
-          },
-          E('span', { className: 'nm' }, E('small', { textContent: '\u2013' }), E('span', { textContent: n }))
-        );
-      return E(
-        'div',
-        { className: 'pw' },
-        b,
-        ...(page().kind === 'plan' && !REFV
-          ? [
-              boxE(LT.has(refKey(f)), 'Show ' + n + ' under this sheet', v => {
-                v ? LT.add(refKey(f)) : LT.delete(refKey(f));
-                render();
-                strip();
-              })
-            ]
-          : [])
-      );
-    });
-  pagesE.prepend(...l);
-  under_();
+// drawing happens on the sheets, with the picture under them
+function drawOn() {
+  if (!REFV) return;
+  LT.add(REFV);
+  goPage(page());
 }
-const needRef_ = u => {
-  if (needRef() && u) two(u);
-};
+const ON_PIC = (k, x) => ['select', 'two', 'align', 'pin', 'measure'].includes(k) || (k === 'draw' && x.par);
 
 // Fitting a photo to distances measured on the ground
 function solveN(A, b) {
@@ -28521,7 +28632,8 @@ const fitOff = d => {
 };
 async function addPhoto(file) {
   say('Reading ' + file.name + '…');
-  let c = document.createElement('canvas');
+  let c = document.createElement('canvas'),
+    inch = 0; // how wide a PDF's sheet is
   const g = () => {
     const x = c.getContext('2d');
     x.fillStyle = '#fff';
@@ -28539,6 +28651,7 @@ async function addPhoto(file) {
       ).getPage(1),
       v = pg.getViewport({ scale: 1 }),
       w = pg.getViewport({ scale: 3000 / Math.max(v.width, v.height) });
+    inch = v.width / 72;
     c.width = w.width;
     c.height = w.height;
     await pg.render({ canvasContext: g(), viewport: w }).promise;
@@ -28566,7 +28679,19 @@ async function addPhoto(file) {
   }
   commit(() => {
     if (D.field) D.more = [D.field, ...(D.more || [])];
-    D.field = { ...NEWR, img: name, on: true, x: m[0] - w / 2, y: m[1] - h / 2, w, h, pts: [], d: [], adj: null };
+    D.field = {
+      ...NEWR,
+      ...(inch ? { per: w / inch } : {}),
+      img: name,
+      on: true,
+      x: m[0] - w / 2,
+      y: m[1] - h / 2,
+      w,
+      h,
+      pts: [],
+      d: [],
+      adj: null
+    };
   });
   sel.clear();
 }
@@ -28635,7 +28760,7 @@ cv.addEventListener(
       }
     }
     const p = page();
-    if (p.kind === 'plan' && D.sites.length > 1 && scope(p) === null) {
+    if (!REFV && p.kind === 'plan' && D.sites.length > 1 && scope(p) === null) {
       const u = AS.iu(Mw(q)),
         A = D.scale && layOf(p) ? siteA() : 1;
       for (const x of D.sites) {
@@ -28677,22 +28802,24 @@ const LU = {},
     );
   };
 const shape = (k, sh, d, dd, x = {}) => {
-  const t = lu(k, onDetail() ? dd : d);
+  // with no material chosen it is a sketch line
+  const t = (!onDetail() && d === 'sketch' && D.types.find(t => t.id === d)) || lu(k, onDetail() ? dd : d);
   opt.type = t.id;
   opt.fill = false;
   opt.shape = sh;
   setTool('draw', x);
-  if (!onDetail() || ds) say((HINT[sh === 'path' ? t.kind : sh] || '') + ' ' + t.name + '.');
+  if (!onDetail() || ds)
+    say((HINT[sh === 'path' ? t.kind : sh] || '') + (t.id === 'sketch' ? '' : ' ' + t.name + '.'));
 };
 const CM = [
   ['Line', 'l', 'one segment', () => shape('line', 'path', 'sketch', 'dobj', { seg: 1 })],
   ['Polyline', 'pl', 'connected segments', () => shape('line', 'path', 'sketch', 'dobj')],
-  ['Rectangle', 're', '', () => shape('area', 'box', 'paving', 'dother')],
-  ['Circle', 'ci', '', () => shape('area', 'circle', 'paving', 'dother')],
+  ['Rectangle', 're', '', () => shape('area', 'box', 'sketch', 'dother')],
+  ['Circle', 'ci', '', () => shape('area', 'circle', 'sketch', 'dother')],
   ['Curve', 'cu', 'smooth line through points', () => shape('line', 'curve', 'sketch', 'dobj')],
   ['Curved area', 'ca', 'smooth outline', () => shape('area', 'curve', 'paving', 'dother')],
-  ['Freehand', 'fh', 'draw by hand', () => shape('area', 'free', 'paving', 'dother')],
-  ['Angled box', 'ab', 'side, then depth', () => shape('area', 'tilt', 'paving', 'dother')],
+  ['Freehand', 'fh', 'draw by hand', () => shape('area', 'free', 'sketch', 'dother')],
+  ['Angled box', 'ab', 'side, then depth', () => shape('area', 'tilt', 'sketch', 'dother')],
   ['Guide', 'g', 'endless line to draw against', () => setTool('guide')],
   ['Fill between guides', 'fg', 'click a space to fill it', () => fillG()],
   ['Show or hide guides', '', 'Shift+G', () => gdMode()],
@@ -28889,7 +29016,8 @@ const CM = [
   ['New detail', 'nd', '', () => addDrawing('')],
   ['Set view', '', '', () => needPlan('frame')],
   ['Site boundary', '', '', () => drawParcel()],
-  ['Rotate view', '', 'level to street', () => needRef_('level')],
+  ['Straighten', '', 'the aerial or survey', () => needRef_('level')],
+  ['Aerial on or off', '', 'Shift+A', () => airGo()],
   ['Survey', '', 'PDF or picture', () => needRef_('')],
   ['Remove', 'rm', 'demolition', () => status('remove')],
   ['Relocate', 'rl', 'move existing things on site', () => status('relocate')],
@@ -29429,6 +29557,7 @@ function runSug(s) {
   s.go();
 }
 function typed(v) {
+  if (T.k === 'two') return typedTwo(v);
   if (T.k === 'guide') return typedG(v);
   if (edOn() || T.k === 'addpt') return typedEdge(v);
   if (canSize() && !dr.length && !/[,x@<]/i.test(v) && ty(opt.type).kind === 'point' && parseLen(v) > 0)
@@ -29832,7 +29961,7 @@ function doneMain() {
 }
 function esc_() {
   if (D.edit && T.k === 'select' && !sel.size && !dr.length) return doneEdit();
-  if (dr.length && !T.chain) {
+  if (dr.length && !T.chain && !T.one) {
     dr = [];
     opts();
     return over();
@@ -29840,11 +29969,6 @@ function esc_() {
   if (T.k === 'select' && !sel.size && !lk && !bend) {
     if (lvOn()) return setLive(null);
     if (ds) return goOut();
-    if (LENS_K) {
-      setLens([]);
-      redo_();
-      return say('');
-    }
     if (offPage()) return jump(ap);
   }
   sel.clear();
@@ -29984,7 +30108,7 @@ addEventListener('keydown', e => {
       k === 'enter' &&
       T.k === 'select' &&
       !phone() &&
-      (sel.size || lk || lvOn()) &&
+      (sel.size || lk || lvOn() || gsOn()) &&
       !(!ds && one() && isD(one()) && (one().on === ap || one().t === 'view'))
     ) {
       const l = barFields();
@@ -30015,8 +30139,9 @@ addEventListener('keydown', e => {
     return bar.focus();
   }
   if (e.key.length !== 1 || e.altKey) return;
-  if (e.shiftKey && 'ozrfp'.includes(k)) {
+  if (e.shiftKey && 'ozrfpa'.includes(k)) {
     e.preventDefault();
+    if (k === 'a') return airGo();
     if (k === 'o') {
       ortho = !ortho;
       return say(ortho ? 'Ortho on.' : 'Ortho off.');
@@ -30132,8 +30257,13 @@ addEventListener(
 // The tool in hand, and putting things into the project
 // a plain number typed now is a size, not a name
 const SZOK = () =>
-    T.k === 'guide' || !!edOn() || T.k === 'addpt' || (!dr.length && !!canSize() && ty(opt.type).kind === 'point'),
+    T.k === 'guide' ||
+    T.k === 'two' ||
+    !!edOn() ||
+    T.k === 'addpt' ||
+    (!dr.length && !!canSize() && ty(opt.type).kind === 'point'),
   isNum = v => {
+    if (T.k === 'two' && /\d/.test(v)) return true;
     const m = /^[-\d.'"@<,x\s\/]+$/i.test(v) && /\d/.test(v);
     return (
       (m && (SZOK() || NUMT.includes(T.k) || dr.length > 0 || (T.k !== 'select' && /[,x]/i.test(v)))) ||
@@ -30239,7 +30369,7 @@ const HINT = {
   tilt: 'Pick one side, then how deep.',
   free: 'Press and drag to draw by hand.',
   cell: 'Click a space between guides to fill it. Drag across several to make one shape.',
-  guide: 'Click an edge to go off it, or a point to start.',
+  guide: 'Click an edge to go off it, or a point to start. To turn one, select it and drag a dot.',
   knit: '',
   split: 'Pick two points across the shape.',
   addpt: 'Click along an edge, or type a distance from its nearer end.',
@@ -30262,7 +30392,7 @@ const HINT = {
   fall: 'Pick high side, then low side.',
   measure: 'Pick two points.',
   pin: 'Pick field points.',
-  align: 'Pick a point on the picture.',
+  align: 'Click a spot on the picture.',
   frame: 'Drag a box to set the view.',
   slide: 'Drag to move the drawing.',
   movepar: 'Pick base point, then destination.',
@@ -30284,6 +30414,8 @@ function setTool(k, ...a) {
 }
 function takeTool(k, x = {}) {
   const was = T.k;
+  if (REFV && !ON_PIC(k, x)) drawOn();
+  if (k !== 'select') GS = 0;
   if (k === 'draw' && !fitsT(ty(opt.type))) {
     if (onDetail()) opt.type = opt.dt || 'dconc';
     else {
@@ -30324,7 +30456,7 @@ function takeTool(k, x = {}) {
   if (k === 'draw' && !x.par && !onDetail()) borrow(ty(opt.type));
   if (!['select', ...ON_SEL].includes(k)) sel.clear();
   if (k === 'select') {
-    if (was !== 'select' && LENS.size && !LENS_K && !sel.size) {
+    if (was !== 'select' && LENS.size && !sel.size) {
       const n = lent().pop();
       if (n) sel = new Set([n.id]);
     }
@@ -30360,7 +30492,7 @@ function borrow(t) {
     if (!plans().some(q => showG(q) && q.when === 'after')) gradePage(t, true);
   }
   if (p.when !== 'after' || c === 'base' || p.focus.includes(c) || LENS.has(c)) return;
-  LENS_K ? LENS.add(c) : setLens([c]);
+  setLens([c]);
 }
 const need = () => {
   const l = picked().filter(o => !isF(o) && o.k !== 'site');
@@ -31019,6 +31151,11 @@ cv.onpointerdown = e => {
     if (!touch) cur = aim(s);
     return;
   }
+  // on a picture's own page there is nothing to pick or change
+  if (REFV) {
+    drag = { k: 'pan', s };
+    return;
+  }
   // on the demolition plan things are marked, never reshaped
   const demo = onDemo(),
     o1 = demo && !(one() && one().t) ? null : one(),
@@ -31205,6 +31342,7 @@ cv.onpointermove = e => {
       return over();
     }
     cur = M(s);
+    if (REFV) return;
     const w = Mw(s),
       pgd = sheetAt(w),
       o = pgd && pgd.id === ap && rT < 200 ? (lbAt(w) ? null : frameHit(w) || pick(cur)) : null,
@@ -31845,24 +31983,7 @@ function click_(p) {
     return writeNote(p, dr[0]);
   }
   if (k === 'relocate') return relocate(xy(p));
-  if (k === 'align') {
-    dr.push(xy(p));
-    over();
-    if (dr.length === 4) {
-      const q = dr;
-      setTool('select');
-      alignPhoto([q[0], q[2]], [q[1], q[3]]).catch(e => say('Align failed. ' + e.message));
-      return;
-    }
-    return say(
-      [
-        '',
-        'Pick matching point on the drawing.',
-        'Pick second point on the picture.',
-        'Pick matching point on the drawing.'
-      ][dr.length]
-    );
-  }
+  if (k === 'align') return matchPt(p);
   if (k === 'two') return twoPt(p);
   if (k === 'pin') {
     const f = D.field;
@@ -32091,11 +32212,6 @@ function click_(p) {
     if (s === 'move' || s === 'copy') {
       const d = V.sub(c, a);
       dr = [];
-      if (T.w === 'photo') {
-        const e = [1200, 0];
-        setTool('select');
-        return alignPhoto([xy(a), V.add(a, e)], [xy(c), V.add(c, e)]);
-      }
       shiftBy(d, s === 'copy');
       // the same base point again, so each click sets down another
       if (T.k === 'copy') dr = [a];
@@ -33476,6 +33592,7 @@ const arrayDir = (l, p) => {
 // moving and copying slide one finished outline, so it keeps up however much is selected
 function ghostTool() {
   if (T.k === 'label') return labClick(null);
+  if (T.k === 'align') return matchGhost();
   if (T.k === 'fall') {
     if (!dr.length) return '';
     const a = S(xy(dr[0])),
@@ -33490,14 +33607,12 @@ function ghostTool() {
       return `<circle cx="${q[0]}" cy="${q[1]}" r="4" fill="${RED}"/><path d="M${q}L${e}" fill="none" stroke="${RED}" stroke-dasharray="4 3"/>`;
     }
     const w_ = T.w || whatFor(),
-      ph_ = w_ === 'photo' && photoOf(),
       ol = (p, i) => ({ id: -9e6 - i, k: 'line', type: 'sketch', pts: p, closed: true, in: 1 }),
       l = picked().filter(o => !isF(o)),
       c = xy(dr[0]),
       a = turnBy(c, xy(dr[1]), xy(cur)),
-      x = ph_
-        ? [ol(corners([ph_.x, ph_.y, ph_.x + ph_.w, ph_.y + ph_.h]), 0)]
-        : w_ === 'sheet'
+      x =
+        w_ === 'sheet'
           ? D.sites.map((s, i) => ol(s.pts, i))
           : l[0].k === 'site'
             ? [
@@ -33578,16 +33693,16 @@ const spinP = (c, a) => p => V.add(c, V.rot(V.sub(xy(p), c), rad(a))),
 // degrees, clockwise on the sheet
 
 function startMove() {
-  if (spinFor() === 'photo' && !sel.size) {
-    setTool('move', { w: 'photo' });
-    return say('Pick base point, then destination.');
-  }
+  if (REFV) return matchPic();
+  if (gsOn()) return say('Drag the guide to move it, or a dot on it to turn it.');
   const w = whatFor();
   if (w === 'sheet') return onDetail() ? say('Select a drawing.') : setTool('slide');
   if (w === 'site') return setTool('movepar', { id: one().id });
   setTool('move');
 }
 function startSpin() {
+  if (REFV) return two('level');
+  if (gsOn()) return toField(barFields()[0]);
   const w = spinFor();
   if (w === 'sheet' && onDetail()) return say('Nothing selected.');
   setTool('rotate', { w: spinFor() });
@@ -33618,13 +33733,6 @@ const spinFor = () => whatFor(),
 function spinAll(a, c) {
   if (!isFinite(a) || !a) return setTool('select');
   const w = T.w || spinFor();
-  if (w === 'photo') {
-    const o = photoOf(),
-      q = c || [o.x + o.w / 2, o.y + o.h / 2],
-      p = V.add(q, [1200, 0]);
-    setTool('select');
-    return alignPhoto([q, p], [q, spinP(q, a)(p)]).catch(e => say('Rotate failed. ' + e.message));
-  }
   if (w === 'sheet') {
     setLay(l => {
       const t0 = +l.turn || 0,
@@ -35136,7 +35244,7 @@ addEventListener(
 // Guides: endless lines to draw against. They never print, and one drawn along puts itself away
 const GB = '#3f8fd2',
   gdOn = () => ds || 0,
-  gdAll = () => (onDetail() && !ds ? [] : (D.guides || []).filter(g => (g.on || 0) === gdOn()));
+  gdAll = () => (REFV || (onDetail() && !ds) ? [] : (D.guides || []).filter(g => (g.on || 0) === gdOn()));
 let GM = 'auto',
   TUK = new Set(),
   TOLD = 0,
@@ -35144,6 +35252,7 @@ let GM = 'auto',
   GD = null,
   GSK = 0,
   GDN = null,
+  GP = null, // the point a selected guide turns about
   CE = null;
 const cellOn = () =>
     T.k === 'draw' && !T.par && opt.shape === 'cell' && ['area', 'line'].includes(kindNow()) && (!onDetail() || ds),
@@ -35342,6 +35451,7 @@ const gdDel = id => {
   const t = T;
   commit(() => (D.guides = D.guides.filter(g => g.id !== id)));
   T = t;
+  panel();
   over();
   say('Guide deleted.');
 };
@@ -35490,9 +35600,71 @@ cv.addEventListener(
   },
   true
 );
+/* a selected guide has a dot either side of where you took hold of it. Dragging one turns it about that point */
+const gsOn = () => (GS && T.k === 'select' && gdAll().find(g => g.id === GS)) || null;
+const gdGrips = g => {
+  const b = gdBox(),
+    r = cv.getBoundingClientRect(),
+    l = b && gdLine(g, [Math.max(b[0], 0), Math.max(b[1], BAR), Math.min(b[2], r.width), Math.min(b[3], r.height)]);
+  if (!l || !GP) return [];
+  const c = S(GP);
+  return l
+    .map(e => [e, dist(c, e)])
+    .filter(x => x[1] > 34)
+    .map(([e, n]) => V.add(c, V.unit(V.sub(e, c)), Math.min(150, n - 14)));
+};
+// where it is held: the nearest corner or crossing along it, or just that spot
+const gdHold = (g, p) => {
+  GSK = g.id;
+  const q = snap(p),
+    at_ = gdPt() && Math.abs(off_(g, q)) < 0.1;
+  GSK = 0;
+  snapAt = null;
+  GL = [];
+  return at_ ? xy(q) : V.add(p, V.n(g.u), -off_(g, p));
+};
+const gdDeg = u => {
+  const v = AS.R(u),
+    a = (Math.atan2(-v[1], v[0]) * 180) / Math.PI;
+  return +((Math.round(a * 10) / 10 + 360) % 180).toFixed(1);
+};
+const gdTurnTo = (g, a) => {
+  g.u = V.unit(AS.I(V.rot([1, 0], (-a * Math.PI) / 180)));
+  g.a = xy(GP);
+  delete g.was;
+  const w = alongIt(g);
+  if (w.length) g.was = w;
+};
+// through a point if there is one, else to 15 degrees when it is close, else to half a degree
+const gdAngle = (g, p) => {
+  GSK = g.id;
+  const q = snap(p);
+  GSK = 0;
+  const on_ = gdPt() && dist(q, GP) * Z > 12;
+  if (!on_) snapAt = null;
+  GL = [];
+  const a = gdDeg(V.sub(on_ ? q : p, GP));
+  if (on_) return a;
+  const n = Math.round(a / 15) * 15;
+  return shift ? (Math.round(a / 45) * 45) % 180 : (Math.abs(a - n) < 2 && !free_ ? n : Math.round(a * 2) / 2) % 180;
+};
+function guideBar(k) {
+  const g = gsOn();
+  k.text('Angle', gdDeg(g.u) + '°', v => {
+    const a = parseFloat(v);
+    if (!isFinite(a)) return say('Type an angle, like 30.');
+    commit(() =>
+      gdTurnTo(
+        D.guides.find(x => x.id === g.id),
+        a
+      )
+    );
+  });
+  if (thumbs()) k.act('Delete', () => gdDel(g.id));
+}
 /* with nothing else under the pointer, a guide can be picked up and slid */
 const gdPick = s => {
-  if (T.k !== 'select' || bend || !inWin(s)) return null;
+  if (T.k !== 'select' || bend || REFV || !inWin(s)) return null;
   const w = Mw(s),
     p = M(s),
     g = gdNear(p);
@@ -35506,10 +35678,14 @@ const gdPick = s => {
 cv.addEventListener(
   'pointerdown',
   e => {
-    const g = !e.button && !e.shiftKey && !ptr.size && gdPick(loc(e));
+    const s = loc(e),
+      held = !e.button && !ptr.size && gsOn(),
+      rot = !!held && gdGrips(held).some(q => dist(q, s) < (e.pointerType === 'touch' ? 20 : 11)),
+      g = rot ? held : !e.button && !e.shiftKey && !ptr.size && gdPick(s);
     if (!g) {
-      if (GS) {
+      if (GS && !e.button) {
         GS = 0;
+        panel();
         over();
       }
       return;
@@ -35522,11 +35698,21 @@ cv.addEventListener(
     lk = null;
     EDG = PT = null;
     GS = g.id;
+    if (!rot) GP = gdHold(g, M(s));
     panel();
     cv.setPointerCapture(e.pointerId);
-    GD = { id: e.pointerId, s: loc(e), p: M(loc(e)), a: xy(g.a), before: JSON.stringify(D), dup: e.altKey };
+    GD = {
+      id: e.pointerId,
+      s,
+      p: M(s),
+      a: xy(g.a),
+      gp: xy(GP),
+      rot,
+      before: JSON.stringify(D),
+      dup: e.altKey && !rot
+    };
     over();
-    say('Guide. Drag to move it. Delete removes it.');
+    if (!rot) say('Drag to move it, or a dot to turn it.');
   },
   true
 );
@@ -35552,6 +35738,13 @@ cv.addEventListener(
     GD.mv = 1;
     const p = M(s),
       b = { a: GD.a, u: g.u };
+    if (GD.rot) {
+      const q = gdAngle(g, p);
+      gdTurnTo(g, q);
+      GD.q = p;
+      memo = new Map();
+      return over();
+    }
     GSK = GS;
     const q = snap(p);
     GSK = 0;
@@ -35562,6 +35755,7 @@ cv.addEventListener(
     GL = [];
     const d = hold ? off_(b, q) : free_ || noSnap ? v : Math.round(v / k) * k;
     g.a = V.add(GD.a, V.n(g.u), d);
+    GP = V.add(GD.gp, V.n(g.u), d);
     GD.q = p;
     memo = new Map();
     over();
@@ -35583,6 +35777,7 @@ const gdUp = e => {
     undoStep(d.before);
     changed();
   }
+  panel();
   over();
 };
 cv.addEventListener('pointerup', gdUp, true);
@@ -35596,8 +35791,10 @@ cv.addEventListener('pointermove', e => {
     GHOV = n;
     over();
   }
-  if (n) cv.style.cursor = 'move';
-  else if (cv.style.cursor === 'move') cv.style.cursor = '';
+  const on_ = gsOn();
+  if (on_ && gdGrips(on_).some(q => dist(q, loc(e)) < 11)) cv.style.cursor = 'grab';
+  else if (n) cv.style.cursor = 'move';
+  else if (['move', 'grab'].includes(cv.style.cursor)) cv.style.cursor = '';
 });
 // how far it sits from its neighbors, measured where the pointer is
 const gdGaps = (g, p) => {
@@ -35652,7 +35849,19 @@ function overGuides() {
   }
   if (h) $('#over').insertAdjacentHTML('afterbegin', h);
   const g = GD && GD.mv && D.guides.find(g => g.id === GS);
-  if (g) $('#over').insertAdjacentHTML('beforeend', gdGaps(g, GD.q));
+  if (g && !GD.rot) $('#over').insertAdjacentHTML('beforeend', gdGaps(g, GD.q));
+  const o = gsOn();
+  if (o && GP) {
+    const c = S(GP);
+    $('#over').insertAdjacentHTML(
+      'beforeend',
+      gdGrips(o)
+        .map(q => `<circle cx="${r1(q[0])}" cy="${r1(q[1])}" r="5" fill="${GB}" stroke="#fff" stroke-width="1.5"/>`)
+        .join('') +
+        `<rect x="${r1(c[0] - 4)}" y="${r1(c[1] - 4)}" width="8" height="8" fill="#fff" stroke="${GB}" stroke-width="1.5"/>` +
+        (g && GD.rot ? tag_(S(GD.q), gdDeg(o.u) + '°', 14, -12) : '')
+    );
+  }
 }
 
 const bbSay = r => {
@@ -35717,7 +35926,7 @@ function done_() {
     over();
     return say(HINT.guide);
   }
-  if (cellOn()) return setTool('select');
+  if (cellOn() || T.k === 'align') return setTool('select');
   return doneMain();
 }
 
@@ -35746,6 +35955,7 @@ addEventListener(
       if (GS && T.k === 'select') {
         eat();
         GS = 0;
+        panel();
         return over();
       }
       if (T.k === 'guide' && (T.base || dr.length)) {
@@ -37847,6 +38057,7 @@ async function loadProject(pid, d, img, o = {}) {
   sel.clear();
   lk = LV = null;
   LENS.clear();
+  SEEN.clear();
   BACK = 0;
   ds = null;
   cs = ap = 0;

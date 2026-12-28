@@ -123,18 +123,6 @@ function optsTool() {
         B('Finish', () => finish(k === 'area'), true)
       );
     else b.append(...again(), done);
-    if (LENS.size)
-      b.append(
-        B(
-          LENS_K ? 'Lift off ' + lensN() : 'Keep ' + lensN() + ' showing',
-          () => {
-            LENS_K ? setLens([...LENS]) : (LENS_K = true);
-            opts();
-            strip();
-          },
-          LENS_K
-        )
-      );
   } else if (T.k === 'text')
     b.append(
       segc(
@@ -208,7 +196,6 @@ function optsTool() {
         'Lift off',
         () => {
           sel.clear();
-          LENS_K = false;
           opts();
           panel();
           over();
@@ -226,14 +213,12 @@ function optsTool() {
             frame: 'Set view',
             slide: 'Move drawing',
             movepar: 'Move the site',
-            rotate: { sheet: 'Rotate the drawing', site: 'Rotate the site', photo: 'Rotate the photo' }[
-              T.w || whatFor()
-            ],
+            rotate: { sheet: 'Rotate the drawing', site: 'Rotate the site' }[T.w || whatFor()],
             view: 'Enlarge',
             fall: 'Drainage',
-            two: { scale: 'Scale', level: 'Level to street', north: 'Set north' }[T.u],
-            pin: 'Add points',
-            align: 'Line it up',
+            two: SETUP[T.u]?.[0],
+            pin: 'Fit to measurements',
+            align: 'Match',
             knit: { join: 'Join', take: 'Subtract', common: 'Common' }[T.op],
             addpt: 'Add point'
           }[T.k] || T.k[0].toUpperCase() + T.k.slice(1)
@@ -258,6 +243,15 @@ function optsTool() {
                 ]
               : [])
           ]
+        : []),
+      ...(T.k === 'two' && T.u === 'level'
+        ? [-90, 90].map(d =>
+            B(d < 0 ? '90° left' : '90° right', () => {
+              const { first } = T;
+              setTool('select');
+              turnPic(d, first);
+            })
+          )
         : []),
       ...again(),
       done

@@ -1,8 +1,13 @@
 // The tool in hand, and putting things into the project
 // a plain number typed now is a size, not a name
 const SZOK = () =>
-    T.k === 'guide' || !!edOn() || T.k === 'addpt' || (!dr.length && !!canSize() && ty(opt.type).kind === 'point'),
+    T.k === 'guide' ||
+    T.k === 'two' ||
+    !!edOn() ||
+    T.k === 'addpt' ||
+    (!dr.length && !!canSize() && ty(opt.type).kind === 'point'),
   isNum = v => {
+    if (T.k === 'two' && /\d/.test(v)) return true;
     const m = /^[-\d.'"@<,x\s\/]+$/i.test(v) && /\d/.test(v);
     return (
       (m && (SZOK() || NUMT.includes(T.k) || dr.length > 0 || (T.k !== 'select' && /[,x]/i.test(v)))) ||
@@ -108,7 +113,7 @@ const HINT = {
   tilt: 'Pick one side, then how deep.',
   free: 'Press and drag to draw by hand.',
   cell: 'Click a space between guides to fill it. Drag across several to make one shape.',
-  guide: 'Click an edge to go off it, or a point to start.',
+  guide: 'Click an edge to go off it, or a point to start. To turn one, select it and drag a dot.',
   knit: '',
   split: 'Pick two points across the shape.',
   addpt: 'Click along an edge, or type a distance from its nearer end.',
@@ -131,7 +136,7 @@ const HINT = {
   fall: 'Pick high side, then low side.',
   measure: 'Pick two points.',
   pin: 'Pick field points.',
-  align: 'Pick a point on the picture.',
+  align: 'Click a spot on the picture.',
   frame: 'Drag a box to set the view.',
   slide: 'Drag to move the drawing.',
   movepar: 'Pick base point, then destination.',
@@ -153,6 +158,8 @@ function setTool(k, ...a) {
 }
 function takeTool(k, x = {}) {
   const was = T.k;
+  if (REFV && !ON_PIC(k, x)) drawOn();
+  if (k !== 'select') GS = 0;
   if (k === 'draw' && !fitsT(ty(opt.type))) {
     if (onDetail()) opt.type = opt.dt || 'dconc';
     else {
@@ -193,7 +200,7 @@ function takeTool(k, x = {}) {
   if (k === 'draw' && !x.par && !onDetail()) borrow(ty(opt.type));
   if (!['select', ...ON_SEL].includes(k)) sel.clear();
   if (k === 'select') {
-    if (was !== 'select' && LENS.size && !LENS_K && !sel.size) {
+    if (was !== 'select' && LENS.size && !sel.size) {
       const n = lent().pop();
       if (n) sel = new Set([n.id]);
     }
@@ -229,7 +236,7 @@ function borrow(t) {
     if (!plans().some(q => showG(q) && q.when === 'after')) gradePage(t, true);
   }
   if (p.when !== 'after' || c === 'base' || p.focus.includes(c) || LENS.has(c)) return;
-  LENS_K ? LENS.add(c) : setLens([c]);
+  setLens([c]);
 }
 const need = () => {
   const l = picked().filter(o => !isF(o) && o.k !== 'site');

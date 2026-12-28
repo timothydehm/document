@@ -77,7 +77,8 @@ function barKit() {
 }
 function fillBar(k) {
   const l = lk ? [] : picked();
-  if (ptOn()) pointBar(k);
+  if (gsOn()) guideBar(k);
+  else if (ptOn()) pointBar(k);
   else if (edOn()) edgeBar(k);
   else if (lk) k.act(D.hl ? 'Delete label' : 'Hide label', hideLab);
   else if (lvOn()) liveBar(k);
@@ -96,6 +97,7 @@ function selectionBar(b) {
   );
 }
 function barTitle(l) {
+  if (gsOn()) return 'Guide';
   if (ptOn()) return 'Point';
   if (edOn()) return 'Edge';
   if (lk) {
@@ -508,7 +510,8 @@ function shapeBar(k, l, typed) {
       if (n > 0) all('w', r2(n / 12));
     });
   if (!one_ || !x.pts) return;
-  if (x.k === 'area' && !boxFields(k, x) && isDisc(x))
+  // a box or a circle, filled or only a line
+  if ((x.k === 'area' || (x.closed && !wide(x))) && !boxFields(k, x) && isDisc(x))
     k.text('Diameter', fmt(2 * arc(segs(x.pts, true)[0]).r), v => {
       const n = parseLen(v),
         { c, r } = arc(segs(x.pts, true)[0]);

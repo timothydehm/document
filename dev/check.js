@@ -587,6 +587,127 @@ async function edits(browser, url) {
     Object.values(st).every(x => x === true),
     JSON.stringify(st)
   );
+  const pic = await p.evaluate(async () => {
+    const r = {},
+      n0 = undo.length,
+      wait = ms => new Promise(f => setTimeout(f, ms)),
+      near_ = (a, b, e = 0.6) => Math.abs(a - b) < e,
+      was = D.items.length,
+      file = await new Promise(f => {
+        const c = document.createElement('canvas');
+        c.width = 400;
+        c.height = 300;
+        c.getContext('2d').fillRect(50, 50, 80, 60);
+        c.toBlob(b => f(new File([b], 'air.png', { type: 'image/png' })));
+      }),
+      from = sheets().find(s => s.when === 'after' && s.focus.includes('ground') && scope(s) === null);
+    goPage(from);
+    const drawn = () => JSON.stringify([D.items, D.sites]),
+      d0 = drawn();
+    await addRef(file, 'Aerial');
+    r['with something drawn, a new picture asks to be matched'] = !!REFV && T.k === 'align' && ap === from.id;
+    const f = D.field,
+      a = [f.x + 100, f.y + 100],
+      b = [f.x + 400, f.y + 100],
+      A = xy(D.sites[0].pts[0]),
+      w0 = f.w;
+    click(a);
+    click(A);
+    await wait(60);
+    r['one pair puts it in place'] = near_(D.field.x, A[0] - 100) && near_(D.field.y, A[1] - 100);
+    click([A[0] + 300, A[1]]);
+    click([A[0], A[1] + 600]);
+    await wait(400);
+    r['a second pair turns and sizes it'] =
+      T.k === 'select' && near_(D.field.t, 90) && near_(D.field.h, w0 * 2, 3) && !!D.field.sc;
+    r['north turns with it'] = near_(D.loc.north, 90);
+    r['the drawing did not move'] = drawn() === d0;
+    // nothing can be picked, moved or deleted there
+    const s = S(mean(D.items.find(o => o.type === 'paving'))),
+      ev = (t, x) =>
+        cv.dispatchEvent(
+          new PointerEvent(t, { clientX: s[0] + x, clientY: s[1] + 0, pointerId: 1, buttons: 1, bubbles: true })
+        ),
+      cap = cv.setPointerCapture;
+    cv.setPointerCapture = () => {};
+    ev('pointerdown', 0);
+    ev('pointermove', 40);
+    ev('pointerup', 40);
+    cv.setPointerCapture = cap;
+    runCmd('Select all');
+    r['nothing can be changed on it'] = !picked().length && drawn() === d0;
+    two('scale');
+    click([D.field.x + 10, D.field.y + 10]);
+    click([D.field.x + 210, D.field.y + 10]);
+    ed.value = "50'";
+    ed.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await wait(200);
+    r['two clicks and a length size it'] = near_(D.field.h, w0 * 2 * 3, 9) || D.field.h;
+    setTool('draw');
+    r['a drawing tool goes back to the sheet, with the picture under it'] = !REFV && ap === from.id && lit_();
+    setTool('select');
+    airGo();
+    r['off'] = !lit_();
+    airGo();
+    r['and on again'] = lit_();
+    airGo();
+    while (undo.length > n0) hist(undo, redo);
+    r['undo takes it all back'] = !D.field && D.items.length === was;
+
+    // any plan shows through any other, on the screen only
+    const rem = sheets().find(q => q.when === 'remove'),
+      see = [...document.querySelectorAll('#pages .see')].find(e => e.ariaLabel.includes(rem.title));
+    see.click();
+    r['the demolition plan shows through'] = through(page(), 48).length > 5 && SEEN.size === 1;
+    let got = 0;
+    onSheet(page(), k => (got += k === 'through'));
+    r['but does not print'] = got === 0;
+    SEEN.clear();
+
+    // with no material named it is a sketch line, and the rest steps back
+    runCmd('Rectangle');
+    r['no name is a sketch line'] = T.k === 'draw' && opt.type === 'sketch' && sketching();
+    r['the rest steps back'] = !!document.querySelector('#stat g[opacity=".3"]');
+    const c0 = xy(D.sites[0].pts[0]);
+    opt.shape = 'box';
+    LOOPS.shape = false;
+    click(V.add(c0, [40, 40]));
+    click(V.add(c0, [160, 100]));
+    r['and comes forward again'] = !sketching() && one().type === 'sketch';
+    r['a sketched box has a width and a length'] =
+      [...selE.querySelectorAll('input')].map(e => e.ariaLabel).join() === 'Width,Length';
+    changeTo('gravel');
+    r['it can become a material'] = one().type === 'gravel' && one().k === 'area';
+
+    // a guide turns about where it is held
+    const g0 = (D.guides || []).length;
+    commit(() => mkG(V.add(c0, [100, 100]), [1, 0]));
+    const g = D.guides[g0];
+    GS = g.id;
+    GP = V.add(c0, [100, 100]);
+    panel();
+    r['a guide has two dots'] = gdGrips(gsOn()).length === 2;
+    const i = selE.querySelector('input');
+    i.value = '30';
+    i.dispatchEvent(new Event('change'));
+    r['and an angle'] = gdDeg(gsOn().u) === 30 && Math.abs(off_(gsOn(), GP)) < 0.01;
+    GS = 0;
+    while (undo.length > n0) hist(undo, redo);
+    setTool('select');
+    sel.clear();
+    opt.type = 'paving';
+    opt.shape = 'path';
+    jump(ap);
+    render();
+    strip();
+    panel();
+    return r;
+  });
+  ok(
+    'pictures are set up on their own page, sheets show through, sketches stand out, and guides turn',
+    Object.values(pic).every(x => x === true),
+    JSON.stringify(pic)
+  );
   await p.evaluate(() => stow());
   await note(p, 'meadow', 'last');
   await p.reload();

@@ -58,6 +58,7 @@
   "ui/placement",
   "photo/photo",
   "photo/reference",
+  "photo/setup",
   "photo/fit",
   "commands/commands",
   "commands/command-line",

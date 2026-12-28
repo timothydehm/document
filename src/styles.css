@@ -499,45 +499,45 @@ button.bx.on:hover {
   margin-top: 16px;
   padding: 0 12px;
 }
-#refbar button:not(.bx),
-#refbar select {
+#refbar .ln_ > button {
+  flex: 1;
+  text-align: right;
+}
+#lp #refbar .hd_ {
   padding: 0;
-  line-height: 22px;
-  text-align: left;
-  white-space: nowrap;
+  color: var(--ink);
 }
-#refbar select {
-  -webkit-appearance: none;
-  width: auto;
-  height: 22px;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  field-sizing: content;
-}
-#refbar .st_ {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  height: 22px;
-}
-#refbar .nm_ {
-  font-weight: 700;
-}
-#refbar .done > :not(.bx),
-#refbar .q_ {
-  color: var(--mute);
-}
-#refbar :is(button:not(.bx, .q_), select):hover {
+#refbar .ask_ {
   color: var(--red);
 }
 #refbar .more_ {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
   margin-top: 8px;
   padding-top: 4px;
   border-top: 1px solid var(--hair);
+}
+/* the eye at the end of a row in the list. Every row keeps its place, so the numbers line up */
+.see {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: #a2a2a2;
+}
+.see.on {
+  color: var(--ink);
+}
+.see:hover {
+  color: var(--red);
+}
+.see svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+.see path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
 }
 /* with no room beside the page it is a panel at the edge; otherwise it lines up on the page */
 #lp.pin {
@@ -550,13 +550,16 @@ button.bx.on:hover {
   scrollbar-width: thin;
   pointer-events: auto;
 }
-#lp:not(.pin) :is(#hid, #sets) {
+#lp:not(.pin) :is(#hid, #sets, #refbar) {
   padding: 0;
 }
 #lp:not(.pin) .pw {
-  flex-direction: row-reverse;
+  justify-content: flex-end;
   gap: 9px;
   padding: 0;
+}
+#lp:not(.pin) .pw:not(:has(.see)) {
+  padding-right: 25px;
 }
 #lp:not(.pin) .pgb {
   flex: 0 1 auto;
@@ -575,9 +578,10 @@ button.bx.on:hover {
 }
 #lp:not(.pin) .addp::before {
   content: 'Sheet   +';
-  padding: 0;
+  padding: 0 25px 0 0;
 }
 #lp:not(.pin) .hd_ {
+  padding-right: 25px;
   white-space: pre;
 }
 #lp:not(.pin) .ac_ {
