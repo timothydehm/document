@@ -64,7 +64,10 @@ const rowsOut = () =>
           r.k === 'row' &&
           !r.sub &&
           r.hit &&
-          (r.hit.k === 'type' || r.hit.tid || (r.hit.k === 'row' && /^(rm|mv):/.test(r.hit.id)))
+          (r.hit.k === 'type' ||
+            r.hit.tid ||
+            r.hit.k === 'loose' ||
+            (r.hit.k === 'row' && /^(rm|mv):/.test(r.hit.id)))
       ),
       seen = new Set(),
       N = Math.max(...G.rows.map(r => r.c), 0),
@@ -73,25 +76,31 @@ const rowsOut = () =>
     return n
       .map(r => {
         const demo = r.hit.k === 'row' && !r.hit.tid,
+          // moved, or outside the site: on the sheet, and not counted
+          lo = r.hit.k === 'loose' && r.hit.ids,
           q = demo ? B_.find(x => x.key === r.hit.id) : null,
-          id = demo ? r.hit.id.replace(/^\w+:/, '') : r.hit.tid || r.hit.id,
+          id = demo ? r.hit.id.replace(/^\w+:/, '') : lo ? byId(r.hit.id).type : r.hit.tid || r.hit.id,
           t = ty(id),
-          k = (demo ? r.hit.id : id) + '|' + (pre ? r.tag : '');
+          k = (demo ? r.hit.id : (lo ? 'lo:' : '') + id) + '|' + (pre || lo ? r.tag : '');
         if (!t || seen.has(k) || (!demo && !pre && t.count === 'no')) return null;
         seen.add(k);
         const ids = demo
           ? (q && q.ids) || []
-          : D.items
-              .filter(
-                o =>
-                  o.type === id &&
-                  !o.only &&
-                  mine(o) &&
-                  (pre ? !o.in && (!isET(o) || trN(o).toUpperCase() === String(r.tag || '').toUpperCase()) : o.in)
-              )
-              .map(o => o.id);
+          : lo
+            ? lo
+            : D.items
+                .filter(
+                  o =>
+                    o.type === id &&
+                    !o.only &&
+                    mine(o) &&
+                    (pre
+                      ? !o.in && (!isET(o) || trN(o).toUpperCase() === String(r.tag || '').toUpperCase())
+                      : o.in && !o.from)
+                )
+                .map(o => o.id);
         if ((demo || (pre && id !== D.base)) && !ids.length) return null;
-        const g = demo || pre ? null : B_.find(x => x.key === 'g:' + id),
+        const g = demo || pre || lo ? null : B_.find(x => x.key === 'g:' + id),
           nx = G.rows.find(x => x.c === r.c && x.y > r.y + 0.01 && (x.k === 'head' || (x.k === 'row' && !x.sub))),
           A = D.scale,
           Y = v => p.y + v * A;
@@ -115,7 +124,7 @@ const rowsOut = () =>
           unit: g ? g.unit : '',
           cost: (g && g.cost) || 0,
           has: !!g,
-          ask: !demo && !pre && askOf(t),
+          ask: !demo && !pre && !lo && askOf(t),
           nd: !demo && !pre && NOK.includes(id),
           ck: demo || pre ? [] : CK.filter(c => c.ts.includes(id))
         };

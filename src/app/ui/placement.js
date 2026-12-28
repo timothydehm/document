@@ -60,6 +60,7 @@ function roomFor() {
   if (!at) return;
   stE.style.setProperty('--tl', at.offsetLeft + 'px');
   stE.style.setProperty('--tr', stE.clientWidth - at.offsetLeft - at.offsetWidth + 'px');
+  seatHint();
 }
 // a word of help goes in the empty part of the bar, or just under it when the bar is full
 function seatHint() {

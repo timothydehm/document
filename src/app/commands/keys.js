@@ -419,7 +419,7 @@ addEventListener('keydown', e => {
   }
   if (k === '/') {
     e.preventDefault();
-    return bar.focus();
+    return tellOf().length ? sayIt(buf) : bar.focus();
   }
   if (e.key.length !== 1 || e.altKey) return;
   if (e.shiftKey && 'ozrfpat'.includes(k)) {

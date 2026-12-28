@@ -90,8 +90,13 @@ function selectionBar(b) {
   const k = barKit(),
     l = lk ? [] : picked();
   fillBar(k);
+  // a shape with no name yet asks for one. A plant that is only a tree or a shrub does too
+  const bl = l.length && !gsOn() && !ptOn() && !edOn() && !lvOn() && tellOf().length === l.length && l.every(blank_),
+    eg = bl && (l[0].k === 'point' ? 'Japanese maple' : l.every(openL) ? 'fence' : 'brick path');
+  if (bl && thumbs()) k.act('Say what it is', () => sayIt());
   b.replaceChildren(
     E('b', { textContent: barTitle(l) }),
+    ...(bl && !thumbs() ? [E('span', { className: 'mute', textContent: 'Type what it is, like ' + eg })] : []),
     ...k.fields,
     ...(k.acts.length ? [E('span', { className: 'acts' }, ...k.acts)] : [])
   );

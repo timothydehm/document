@@ -708,6 +708,80 @@ async function edits(browser, url) {
     Object.values(pic).every(x => x === true),
     JSON.stringify(pic)
   );
+  const says = await p.evaluate(() => {
+    const r = {},
+      n0 = undo.length,
+      box = (x, y, w, h) =>
+        [
+          [x, y],
+          [x + w, y],
+          [x + w, y + h],
+          [x, y + h]
+        ].map(q => q.map(v => v * 12)),
+      on = o => (sel = new Set([o.id])),
+      add = o => {
+        let q;
+        commit(() => (q = put({ in: 1, ...o })));
+        on(q);
+        return () => byId(q.id);
+      },
+      run = v => suggest(v)[0].go(),
+      slash = v => {
+        SAYING = true;
+        run(v);
+        SAYING = false;
+      };
+    goPage(sheets().find(s => /Materials/.test(s.title)));
+    setTool('select');
+    const a = add({ k: 'line', type: 'sketch', closed: true, pts: box(5, 5, 6, 6) });
+    run('brick path');
+    r['a sketched box becomes a brick path'] = a().k === 'area' && ty(a().type).name === 'Brick path';
+    slash('$12, honed');
+    r['a price and a finish'] = ty(a().type).unit_cost === 12 && finsOf(ty(a().type))[0].n === 'Honed';
+    r['words draw when it has a name'] = /^(Draw|New)/.test(suggest('fence')[0].t);
+    const b = add({
+      k: 'line',
+      type: 'sketch',
+      pts: [
+        [60, 60],
+        [160, 60]
+      ]
+    });
+    run("gravel path 4'");
+    r['a line becomes a path as wide as it says'] =
+      b().k === 'area' && Math.abs(amount(b())[0] - (100 / 12) * 4) < 0.1;
+    const c = add({ k: 'point', type: 'TR', x: 100, y: 100 }),
+      d = add({ k: 'point', type: 'TR', x: 200, y: 100 });
+    on(c());
+    run('japanese maple');
+    r['one tree gets its name and its Latin'] =
+      ty(c().type).botanical === 'Acer palmatum' && ty(d().type).name !== ty(c().type).name;
+    add({ k: 'area', type: 'paving', pts: box(-300, 0, 5, 5) });
+    add({ k: 'line', type: 'sketch', closed: true, pts: box(1, 1, 2, 2) });
+    const rows = tabRows().filter(q => !/^(f:|gr:|dig)/.test(q.key));
+    r['everything drawn is in the table once'] = D.items
+      .filter(o => o.type !== undefined && !o.only && !isG(o) && !['grade', 'detail'].includes(ty(o.type).plan))
+      .every(o => rows.filter(q => q.ids.includes(o.id)).length === (o.out ? 2 : 1));
+    r['a sheet has a row for what is moved'] = here()
+      .filter(o => o.from && page().focus.includes(ty(o.type).plan))
+      .every(o => rowFor(o));
+    const L = D.items.filter(isET);
+    if (L.length) {
+      const h = L.map(tall);
+      commit(() => (L[0].h = 61));
+      r['one existing tree is as tall as it says'] =
+        tall(L[0]) === 61 && L.slice(1).every((o, i) => tall(o) === h[i + 1]);
+    }
+    sel.clear();
+    while (undo.length > n0) hist(undo, redo);
+    panel();
+    return r;
+  });
+  ok(
+    'typing says what a thing is, and the table has everything once',
+    Object.values(says).every(x => x === true),
+    JSON.stringify(says)
+  );
   await p.evaluate(() => stow());
   await note(p, 'meadow', 'last');
   await p.reload();

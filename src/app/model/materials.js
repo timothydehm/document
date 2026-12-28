@@ -118,6 +118,7 @@ function makeT(name, want) {
   if (like === 'footprint') Object.assign(t, { fill: 'gray', count: 'yes' });
   if (like === 'edging' || like === 'fence') t.width_ft = 0;
   if (d === has) t.id = D.types.some(x => x.id === has.id) ? codeFor(name) : has.id;
+  if (PLANTS.includes(t.look) && !t.botanical) t.botanical = latinOf(name);
   const m =
     /^(.*?)\s*(\d+(?:\.\d+)?\s*(?:"|”)\s*(?:crushed\s+)?(?:concrete|asphalt|gravel|limestone|mulch|chips|pavers?|brick|stone))\b/i.exec(
       name

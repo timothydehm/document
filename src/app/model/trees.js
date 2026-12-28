@@ -10,7 +10,7 @@ const isET = o =>
   botOf = n => {
     const x = D.items.find(o => isET(o) && o.bot && sameF(o.sp || '', n)),
       t = [...D.types, ...DEF_].find(t => T_LOOK.includes(t.look) && t.botanical && sameF(t.name, n));
-    return x ? x.bot : t ? t.botanical : '';
+    return x ? x.bot : t ? t.botanical : latinOf(n);
   },
   T_LOOK = ['tree', 'evergreen'],
   treeSum = ids => {

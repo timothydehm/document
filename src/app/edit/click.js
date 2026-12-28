@@ -109,7 +109,9 @@ const over1 = n => {
   const first = drew && opt.type === NEWT;
   if (first) NEWT = '';
   if (LOOPS[k]) {
+    if (k === 'plant') JUST = { id: D.items[D.items.length - 1].id, n: edits };
     if (first) opts();
+    if (k === 'plant' && blank_(D.items[D.items.length - 1])) return say('Type its name, or pick the next location.');
     return first && k === 'plant' ? say('Pick next location. Enter to finish.') : undefined;
   }
   const o = drew && D.items[D.items.length - 1];

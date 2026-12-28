@@ -45,6 +45,7 @@ const COLS = () => [
     put: (q, v) => {
       if (!v) return;
       if (isEX(q.t)) return nameTrees(someT(q), v);
+      if (isSk(q.t)) return beIt(its(q), v);
       nameT(q.t, v);
     },
     save: (q, v) => (!isEX(q.t) && (q.pre || q.demo) && q.ids.length ? nameO(its(q), v) : null)
@@ -186,7 +187,7 @@ const COLS = () => [
     k: 'note',
     h: 'Note',
     area: 1,
-    on: q => !isEX(q.t) || q.demo,
+    on: q => (!isEX(q.t) || q.demo) && !isSk(q.t),
     get: q => (q.t && !q.demo ? q.t.notes || '' : (D.kn || {})[q.kn] || ''),
     put: (q, v) => {
       if (q.t && !q.demo) return (q.t.notes = v);
@@ -276,7 +277,7 @@ const COLS = () => [
   ...(D.cols || []).map(c => ({
     k: 'c:' + c,
     h: colName(c),
-    on: q => !!q.t && !q.demo,
+    on: q => !!q.t && !q.demo && !isSk(q.t),
     get: q => q.t[c] || '',
     put: (q, v) => (q.t[c] = v)
   })),

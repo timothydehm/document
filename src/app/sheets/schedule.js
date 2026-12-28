@@ -142,12 +142,12 @@ const spotNotes = s =>
   cached('sn' + s.id, () => {
     const had = new Set(),
       out = [],
-      add = (o, k, name, lines) => {
+      add = (o, k, name, lines, ids) => {
         const b = k;
         let n = 2;
         while (had.has(k)) k = b + ' ' + n++;
         had.add(k);
-        out.push({ o, tag: k, name, lines });
+        out.push({ o, tag: k, name, lines, ids });
       },
       P = scope(s);
     inPar(P, () => {
@@ -177,17 +177,23 @@ const spotNotes = s =>
           m = l[0].from,
           k = (bid().some(r => r.key === 'g:' + id) ? 'MOVED ' : '') + tg(id);
         had.delete(k);
-        add(l[0], k, (m ? 'Relocated ' : '') + (m ? ty(id).name.toLowerCase() : ty(id).name), [
-          ...new Set(
-            [
-              ...l
-                .map(o => (o.note || '').replace(/ \/ /g, ' '))
-                .filter(x => x && x.toLowerCase() !== ty(id).name.toLowerCase()),
-              ty(id).notes || '',
-              refTo(id)
-            ].filter(Boolean)
-          )
-        ]);
+        add(
+          l[0],
+          k,
+          (m ? 'Relocated ' : '') + (m ? ty(id).name.toLowerCase() : ty(id).name),
+          [
+            ...new Set(
+              [
+                ...l
+                  .map(o => (o.note || '').replace(/ \/ /g, ' '))
+                  .filter(x => x && x.toLowerCase() !== ty(id).name.toLowerCase()),
+                ty(id).notes || '',
+                refTo(id)
+              ].filter(Boolean)
+            )
+          ],
+          l.map(o => o.id)
+        );
       });
       items()
         .filter(o => longText(o) && (o.set === s.id || o.set === 'all') && !hidden(o))
@@ -464,7 +470,7 @@ function colRows(s) {
           name: x.name,
           q: x.o.k !== 'text' && !x.o.from ? 'Not in bid' : '',
           lines: x.lines,
-          hit: { k: x.o.k === 'text' ? 'text' : 'loose', id: x.o.id }
+          hit: { k: x.o.k === 'text' ? 'text' : 'loose', id: x.o.id, ids: x.ids }
         })),
         g = String(s.notes || '')
           .split('\n')

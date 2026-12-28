@@ -125,26 +125,13 @@ const CM = [
       let n = 0;
       commit(() =>
         l.forEach(o => {
-          const a = offsetPath(o.pts, false, d / 2),
-            b = offsetPath(o.pts, false, -d / 2);
-          if (!a || !b) return;
-          const c = revPath(b),
-            k = [1, -1]
-              .map(k => [
-                k,
-                V.dot(
-                  V.sub(at({ a: xy(a[a.length - 1]), b: xy(c[0]), k }, 0.5), a[a.length - 1]),
-                  tan(segs(o.pts).pop(), 1)
-                )
-              ])
-              .sort((x, y) => y[1] - x[1])[0][0],
-            e = p => (rd ? [...xy(p), k] : xy(p)),
-            q_ = [...a.slice(0, -1), e(a[a.length - 1]), ...c.slice(0, -1), e(c[c.length - 1])],
-            x = put({
-              k: 'area',
-              type: (t && t.kind === 'area' ? t : ty(onDetail() ? 'dother' : 'mulch')).id,
-              pts: q_
-            });
+          const q_ = bandPts(o.pts, d, rd);
+          if (!q_) return;
+          const x = put({
+            k: 'area',
+            type: (t && t.kind === 'area' ? t : ty(onDetail() ? 'dother' : 'mulch')).id,
+            pts: q_
+          });
           if (o.type === 'sketch') D.items = D.items.filter(i => i !== o);
           sel = new Set([x.id]);
           n++;
@@ -263,7 +250,8 @@ const CM = [
   ['Hide', '', 'the selection, here only', s => markSel('eye', s)],
   ['Lock', '', 'the selection', s => markSel('lock', s)],
   ['Unlock everything', '', '', () => commit(() => delete D.lock)],
-  ['Change to', '', 'to gravel', s => (s.trim() ? changeTo(s) : queueMicrotask(() => toBar('to ')))],
+  ['Change to', '', 'to brick path', s => (s.trim() ? changeTo(s) : queueMicrotask(() => sayIt()))],
+  ['Describe', '', 'say what it is. Key: /', s => queueMicrotask(() => sayIt(s.trim()))],
   ['Bring above', '', 'key ]', () => barAct('Bring above', 'Nothing to bring it above.')],
   ['Send below', '', 'key [', () => barAct('Send below', 'Nothing to send it below.')],
   [
@@ -520,18 +508,13 @@ function status(k) {
   );
   say({ remove: 'Marked to remove.', new: 'Marked new.', stay: 'Marked as already there.' }[k]);
 }
-// what is selected becomes another material
+// what is selected becomes something else, by name
 function changeTo(s) {
-  const l = picked().filter(o => o.type !== undefined),
+  const l = tellOf(),
     v = s.trim(),
-    t = v && (byCode(v.toLowerCase()) || findType(v));
+    q = describe(l, v).find(x => /^Make it /.test(x.t));
   if (!l.length) return say('Select something first.');
-  if (!v) return say('Type a material: to gravel.');
-  const no = t && l.some(o => isG(o) || (o.k === 'point') !== (t.kind === 'point'));
-  if (!t || no || t.plan === 'grade')
-    return say(no ? t.name + ' is a different kind of thing.' : 'No material called ' + v + '.');
-  commit(() => l.forEach(o => retype(o, t)));
-  say('Changed to ' + t.name.toLowerCase() + '.');
+  q ? q.go() : say("It can't be " + v.toLowerCase() + '.');
 }
 const choose = (l, m) => {
   T = { k: 'select' };
