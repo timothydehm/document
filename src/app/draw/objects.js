@@ -403,7 +403,7 @@ function itemPrims(o, A, col, out = []) {
     }
     if (isPlant(o) && !o.quiet && !isET(o))
       out.push(
-        text([o.x, o.y], o.type, S2 * A, 'middle', {
+        text([o.x, o.y], tg(o.type), S2 * A, 'middle', {
           col,
           d: [0, Math.min(Math.max(wide(o) * 3.6, 0.1 * A), 0.17 * A)]
         })
@@ -416,7 +416,7 @@ function itemPrims(o, A, col, out = []) {
     c.forEach(q => (artOf(o) ? blockPrims(out, o, A, col, q) : symbol(out, q, t, wide(o), A, col, true)));
     if (!o.quiet && isPlant(o))
       out.push(
-        text([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], c.length + ' ' + t.id, S2 * A, 'middle', {
+        text([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], c.length + ' ' + tg(t.id), S2 * A, 'middle', {
           halo: 1,
           col,
           d: [0, 0.04 * A]

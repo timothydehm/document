@@ -875,6 +875,35 @@ button.bx.on:hover {
 #bar:focus {
   outline: 0;
 }
+/* a fact being filled in: its name stands before what is typed */
+#find.fact_ {
+  display: flex;
+  border: 1px solid var(--ink);
+  background: var(--card);
+}
+#find.fact_::before {
+  content: var(--fact);
+  position: static;
+  flex: none;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 26px;
+}
+#find.fact_ #bar {
+  flex: 1;
+  width: 0;
+  height: 26px;
+  padding: 0 8px 0 0;
+  border: 0;
+  text-align: right;
+}
+#find.fact_ #sug {
+  inset: 26px -1px auto;
+}
+#find.fact_.up #sug {
+  inset: auto -1px 26px;
+}
 #bar::placeholder {
   color: transparent;
 }

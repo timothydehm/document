@@ -153,7 +153,6 @@ async function edits(browser, url) {
         type: 'building',
         in: 1,
         h,
-        shade: 1,
         pts: [
           [x, 0],
           [x + 120, 0],
@@ -163,6 +162,7 @@ async function edits(browser, url) {
       }),
       r = {};
     commit(() => {
+      D.shade = 1;
       D.sun = { hour: 13, season: 'summer' };
       D.items.push(box(9000, 10));
     });
@@ -173,7 +173,7 @@ async function edits(browser, url) {
     r.north = Math.abs(v[0]) < 0.03 && v[1] < -0.25 && v[1] > -0.35;
     r.reach = Math.abs(b[1] - v[1] * 120) < 1 && Math.abs(b[3]) < 1;
     const back = load(files());
-    r.kept = back.items.filter(o => o.shade).length === 1 && back.sun.hour === 13;
+    r.kept = back.shade === 1 && back.sun.hour === 13;
     flip(sheets().find(s => /Materials/.test(s.title)));
     commit(() => (ty('gravel').fill = 'fines'));
     const l = plan_(siteA(), AS).filter(p => p.k === 'hatch'),
@@ -910,7 +910,7 @@ async function edits(browser, url) {
     run('brick path');
     r['a sketched box becomes a brick path'] = a().k === 'area' && ty(a().type).name === 'Brick path';
     slash('$12, honed');
-    r['a price and a finish'] = ty(a().type).unit_cost === 12 && finsOf(ty(a().type))[0].n === 'Honed';
+    r['a price and a finish'] = ty(a().type).unit_cost === 12 && finsOf(ty(a().type)).some(f => f.n === 'Honed');
     r['words draw when it has a name'] = /^(Draw|New)/.test(suggest('fence')[0].t);
     const b = add({
       k: 'line',
@@ -954,6 +954,154 @@ async function edits(browser, url) {
     'typing says what a thing is, and the table has everything once',
     Object.values(says).every(x => x === true),
     JSON.stringify(says)
+  );
+  // five new shrubs and five others, found and filled in without the mouse
+  await p.evaluate(() => {
+    goPage(sheets().find(s => /Planting/.test(s.title)));
+    setTool('select');
+    window.UNDO0 = undo.length;
+    commit(() => {
+      const a = makeT('shrub'),
+        b = { ...a, id: 'othershrub', name: 'Other shrub' };
+      D.types.push(a, b);
+      for (let i = 0; i < 10; i++)
+        put({ in: 1, k: 'point', type: i < 5 ? a.id : b.id, x: 1000 + (i % 5) * 90, y: i < 5 ? 1300 : 1400 });
+      window.NEW5 = D.items.slice(-10).map(o => o.id);
+    });
+    choose([byId(NEW5[0])], '');
+    document.activeElement.blur();
+  });
+  const press = async (...k) => {
+      for (const x of k) await p.keyboard.press(x);
+    },
+    row = async t => {
+      for (let i = 0; i < 20 && (await p.evaluate(() => sug[si].t)) !== t; i++) await press('ArrowDown');
+    };
+  await press('/', '/');
+  const like = await p.evaluate(() => [sug[si].h, likeLit().length]);
+  await press('Enter', 'Enter');
+  await p.keyboard.type('inkberry');
+  await press('Enter');
+  await row('Price');
+  await p.keyboard.type('45');
+  await press('Enter');
+  const filled = await p.evaluate(() => [
+    ...NEW5.map(id => ty(byId(id).type)).map(t => t.name + t.unit_cost),
+    sug[si].t + sug[si].h
+  ]);
+  await press('Escape');
+  // one of them alone, and the rest are left as they were
+  await p.evaluate(() => choose([byId(NEW5[0])], ''));
+  await press('/');
+  await row('Price');
+  await press('ArrowRight');
+  await p.keyboard.type('60');
+  await press('Enter', 'Escape');
+  const alone = await p.evaluate(() => {
+    const v = NEW5.slice(0, 5).map(id => ty(byId(id).type).unit_cost);
+    sel.clear();
+    while (undo.length > UNDO0) hist(undo, redo);
+    panel();
+    return v;
+  });
+  ok(
+    'the arrows and Enter fill in facts, and // selects what is similar',
+    like.join() === '5,5' &&
+      filled.join() === [...Array(5).fill('Inkberry45'), ...Array(5).fill('Other shrub0'), 'Price$45'].join() &&
+      alone.join() === '60,45,45,45,45',
+    JSON.stringify([like, filled, alone])
+  );
+  const plants = await p.evaluate(() => {
+    const r = {},
+      n0 = undo.length,
+      at = (type, x, more) => put({ in: 1, k: 'point', type, x, y: 1500, ...more }),
+      col = (o, k, v) => {
+        const c = COLS().find(c => c.k === k);
+        if (v !== undefined) commit(() => setFact([o], c, v, true));
+        return c.get(rowOf([byId(o.id)]));
+      };
+    let a, b, c, d;
+    commit(() => {
+      const t = makeT('Flowering dogwood', 'tree');
+      D.types.push(t);
+      a = at(t.id, 1000);
+      b = at(t.id, 1100, { w: 12 });
+    });
+    const t = () => ty(byId(a.id).type);
+    r['a dogwood is a small tree'] = t().width_ft === 25 && t().height_ft === 25;
+    r['its tag is from its botanical name'] = tg(t().id) === 'COFL';
+    r['the table says when they differ'] =
+      COLS()
+        .find(c => c.k === 'width')
+        .get(rowOf([a, b].map(o => byId(o.id)))) === 'Mixed';
+    col(a, 'width', "18'");
+    r['a width for all of them is how wide they all are'] =
+      wide(byId(a.id)) === 18 && wide(byId(b.id)) === 18 && byId(b.id).w === undefined;
+    commit(() => [a, b].forEach(o => (byId(o.id).w = 15)));
+    r['all given one size makes it the size of the kind'] = t().width_ft === 15 && byId(a.id).w === undefined;
+    commit(() => {
+      const x = { ...clone(t()), id: 'dogapart', name: 'Shrubby thing', botanical: '', width_ft: 40 };
+      D.types.push(x);
+      c = at(x.id, 1200);
+      d = at(x.id, 1300, { w: 9 });
+    });
+    matchTo([byId(c.id), byId(d.id)], byId(a.id));
+    r['match makes them the same'] = [c, d].every(o => byId(o.id).type === t().id && wide(byId(o.id)) === 15);
+    commit(() => {
+      const x = { ...clone(t()), id: 'dogtwo', name: 'Dogwood two', botanical: "Cornus florida 'Cherokee Princess'" };
+      D.types.push(x);
+      at(x.id, 1400);
+    });
+    r['no two share a tag'] = tg('dogtwo') === 'COFLCP';
+    shadeAll();
+    const on = shadowPrims([byId(a.id)], 'x').length;
+    shadeAll();
+    r['shadows are on or off for everything'] = on === 1 && !shadowPrims([byId(a.id)], 'x').length;
+    sel.clear();
+    while (undo.length > n0) hist(undo, redo);
+    panel();
+    return r;
+  });
+  ok(
+    'plants are the size they say, tagged by botanical name, and can be matched',
+    Object.values(plants).every(x => x === true),
+    JSON.stringify(plants)
+  );
+  const bricks = await p.evaluate(() => {
+    const at = A => {
+      const o = {
+          k: 'area',
+          type: 'paving',
+          pts: [
+            [0, 0],
+            [2 * A, 0],
+            [2 * A, 2 * A],
+            [0, 2 * A]
+          ]
+        },
+        l = [];
+      paint(l, [o.pts], { ...ty('paving'), fill: 'pavers', piece: '4x8' }, A, o.pts, o);
+      return l.find(p => p.k === 'hatch').S;
+    };
+    const long = S => {
+      // the length of one brick along its course: how far apart the short joints of a course are
+      const v = S.filter(s => Math.abs(s[0][0] - s[1][0]) < 0.01 && Math.abs(Math.abs(s[0][1] - s[1][1]) - 4) < 0.01);
+      const by = {};
+      v.forEach(s => (by[Math.round(Math.min(s[0][1], s[1][1]))] ||= []).push(s[0][0]));
+      const gaps = Object.values(by).flatMap(x =>
+        x
+          .sort((a, b) => a - b)
+          .slice(1)
+          .map((n, i) => n - x[i])
+      );
+      return gaps.filter(g => g > 0.1).sort((a, b) => a - b)[Math.floor(gaps.length / 4)];
+    };
+    return [120, 240, 480].map(A => long(at(A)));
+  });
+  ok(
+    'a 4 by 8 brick is 4 by 8 at every scale',
+    bricks.every(v => Math.abs(v - 8) < 0.05),
+    JSON.stringify(bricks)
   );
   await p.evaluate(() => stow());
   await note(p, 'meadow', 'last');

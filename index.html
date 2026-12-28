@@ -883,6 +883,35 @@ button.bx.on:hover {
 #bar:focus {
   outline: 0;
 }
+/* a fact being filled in: its name stands before what is typed */
+#find.fact_ {
+  display: flex;
+  border: 1px solid var(--ink);
+  background: var(--card);
+}
+#find.fact_::before {
+  content: var(--fact);
+  position: static;
+  flex: none;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 26px;
+}
+#find.fact_ #bar {
+  flex: 1;
+  width: 0;
+  height: 26px;
+  padding: 0 8px 0 0;
+  border: 0;
+  text-align: right;
+}
+#find.fact_ #sug {
+  inset: 26px -1px auto;
+}
+#find.fact_.up #sug {
+  inset: auto -1px 26px;
+}
 #bar::placeholder {
   color: transparent;
 }
@@ -10245,15 +10274,15 @@ const defTypes = () =>
     ],
     ['light', 'Light', 'furnish', 'Furnishings', 'point', 'light', 'medium', 0, '', '', 0, 1.5, 12, 30, 0, 18, 2400],
     ['AR', 'Red maple', 'plant', 'Trees', 'point', 'tree', 'light', 0, '', '', 0, 40, 50, 30, 6, 6, 325],
-    ['QB', 'Swamp white oak', 'plant', 'Trees', 'point', 'tree', 'light', 0, '', '', 0, 45, 55, 30, 6, 6, 340],
+    ['QB', 'Swamp white oak', 'plant', 'Trees', 'point', 'tree', 'light', 0, '', '', 0, 50, 55, 35, 6, 6, 340],
     ['AC', 'Serviceberry', 'plant', 'Trees', 'point', 'tree', 'light', 0, '', '', 0, 15, 18, 12, 5, 6, 185],
-    ['PS', 'White pine', 'plant', 'Trees', 'point', 'evergreen', 'light', 0, '', '', 0, 25, 60, 18, 6, 6, 240],
+    ['PS', 'White pine', 'plant', 'Trees', 'point', 'evergreen', 'light', 0, '', '', 0, 30, 60, 21, 6, 6, 240],
     ['NS', 'Black gum', 'plant', 'Trees', 'point', 'tree', 'light', 0, '', '', 0, 25, 45, 18, 6, 6, 0],
-    ['PO', 'Sycamore', 'plant', 'Trees', 'point', 'tree', 'light', 0, '', '', 0, 40, 75, 30, 6, 6, 0],
+    ['PO', 'Sycamore', 'plant', 'Trees', 'point', 'tree', 'light', 0, '', '', 0, 60, 75, 42, 6, 6, 0],
     ['AL', 'Allegheny serviceberry', 'plant', 'Trees', 'point', 'tree', 'light', 0, '', '', 0, 18, 22, 14, 5, 6, 0],
     ['JV', 'Eastern red cedar', 'plant', 'Trees', 'point', 'evergreen', 'light', 0, '', '', 0, 15, 40, 12, 5, 6, 0],
-    ['LT', 'Tulip tree', 'plant', 'Trees', 'point', 'tree', 'light', 0, '', '', 0, 35, 80, 25, 6, 6, 0],
-    ['CS', 'Red osier dogwood', 'plant', 'Shrubs', 'point', 'shrub', 'light', 0, '', '', 0, 7, 7, 5, 0, 6, 38],
+    ['LT', 'Tulip tree', 'plant', 'Trees', 'point', 'tree', 'light', 0, '', '', 0, 40, 80, 28, 6, 6, 0],
+    ['CS', 'Red osier dogwood', 'plant', 'Shrubs', 'point', 'shrub', 'light', 0, '', '', 0, 8, 7, 5.5, 0, 6, 38],
     ['IG', 'Inkberry', 'plant', 'Shrubs', 'point', 'shrub', 'light', 0, '', '', 0, 5, 5, 3.5, 0, 6, 42],
     [
       'SH',
@@ -11449,6 +11478,7 @@ function changed() {
 function inStep() {
   memo = new Map();
   treeFix();
+  evenSizes();
   memo = new Map();
   hold(() => {
     if (!byId(ap)) ap = cs;
@@ -11521,7 +11551,7 @@ const BASIC = () => [
     ...defTypes()
       .filter(t => !SPECIES.has(t.id) && !['concrete', 'footprint'].includes(t.id))
       .map(t => (t.plan === 'detail' ? t : { ...t, unit_cost: 0 })),
-    { ...defOf('AR'), ...PLAIN_, id: 'TR', name: 'Tree', width_ft: 25, height_ft: 30 },
+    { ...defOf('AR'), ...PLAIN_, id: 'TR', name: 'Tree', width_ft: 25, height_ft: 30, spacing_ft: 18 },
     { ...defOf('CS'), ...PLAIN_, id: 'SB', name: 'Shrub', width_ft: 4, height_ft: 4, spacing_ft: 4 },
     {
       ...defOf('AR'),
@@ -11629,7 +11659,16 @@ function makeT(name, want) {
   if (like === 'footprint') Object.assign(t, { fill: 'gray', count: 'yes' });
   if (like === 'edging' || like === 'fence') t.width_ft = 0;
   if (d === has) t.id = D.types.some(x => x.id === has.id) ? codeFor(name) : has.id;
-  if (PLANTS.includes(t.look) && !t.botanical) t.botanical = latinOf(name);
+  if (PLANTS.includes(t.look)) {
+    if (!t.botanical) t.botanical = latinOf(name);
+    // one nobody has heard of starts at a middling size, not at a red maple's
+    const mid = T_LOOK.includes(t.look) ? BASIC_.get('TR') : t.look === 'shrub' ? BASIC_.get('SB') : t;
+    if (d !== has || sizeFor(name))
+      Object.assign(
+        t,
+        sizeFor(name) || { width_ft: mid.width_ft, height_ft: mid.height_ft, spacing_ft: mid.spacing_ft }
+      );
+  }
   const m =
     /^(.*?)\s*(\d+(?:\.\d+)?\s*(?:"|”)\s*(?:crushed\s+)?(?:concrete|asphalt|gravel|limestone|mulch|chips|pavers?|brick|stone))\b/i.exec(
       name
@@ -11817,29 +11856,56 @@ function reKind(k) {
 }
 const kindIs = t => (PLANTS.includes(t.look) ? 'tree' : t.kind);
 
-// Botanical names of common plants, so a name that was typed brings its other one along. Only filled in where nothing is written yet
+// Common plants: botanical name, and how tall and wide each grows in a yard or street after a few decades, in feet.
+// A name that was typed brings the rest along
 const LATIN =
-    `red maple:Acer rubrum|sugar maple:Acer saccharum|silver maple:Acer saccharinum|norway maple:Acer platanoides|japanese maple:Acer palmatum|paperbark maple:Acer griseum|box elder:Acer negundo
-river birch:Betula nigra|paper birch:Betula papyrifera|american hornbeam:Carpinus caroliniana|european hornbeam:Carpinus betulus|shagbark hickory:Carya ovata|pecan:Carya illinoinensis|northern catalpa:Catalpa speciosa|hackberry:Celtis occidentalis|redbud:Cercis canadensis|eastern redbud:Cercis canadensis
-flowering dogwood:Cornus florida|kousa dogwood:Cornus kousa|american beech:Fagus grandifolia|european beech:Fagus sylvatica|white ash:Fraxinus americana|green ash:Fraxinus pennsylvanica|ginkgo:Ginkgo biloba|honeylocust:Gleditsia triacanthos|honey locust:Gleditsia triacanthos|kentucky coffeetree:Gymnocladus dioicus|black walnut:Juglans nigra
-eastern red cedar:Juniperus virginiana|sweetgum:Liquidambar styraciflua|tulip tree:Liriodendron tulipifera|tulip poplar:Liriodendron tulipifera|southern magnolia:Magnolia grandiflora|sweetbay magnolia:Magnolia virginiana|black gum:Nyssa sylvatica|black tupelo:Nyssa sylvatica|american hophornbeam:Ostrya virginiana
-norway spruce:Picea abies|blue spruce:Picea pungens|white spruce:Picea glauca|white pine:Pinus strobus|eastern white pine:Pinus strobus|austrian pine:Pinus nigra|scots pine:Pinus sylvestris|red pine:Pinus resinosa|loblolly pine:Pinus taeda|sycamore:Platanus occidentalis|american sycamore:Platanus occidentalis|london plane:Platanus × acerifolia
-eastern cottonwood:Populus deltoides|quaking aspen:Populus tremuloides|black cherry:Prunus serotina|yoshino cherry:Prunus × yedoensis|callery pear:Pyrus calleryana|white oak:Quercus alba|swamp white oak:Quercus bicolor|scarlet oak:Quercus coccinea|bur oak:Quercus macrocarpa|pin oak:Quercus palustris|willow oak:Quercus phellos|red oak:Quercus rubra|northern red oak:Quercus rubra|black oak:Quercus velutina|live oak:Quercus virginiana
-black locust:Robinia pseudoacacia|weeping willow:Salix babylonica|sassafras:Sassafras albidum|bald cypress:Taxodium distichum|american arborvitae:Thuja occidentalis|american linden:Tilia americana|basswood:Tilia americana|littleleaf linden:Tilia cordata|eastern hemlock:Tsuga canadensis|american elm:Ulmus americana|lacebark elm:Ulmus parvifolia|japanese zelkova:Zelkova serrata
-crape myrtle:Lagerstroemia indica|tree of heaven:Ailanthus altissima|pawpaw:Asimina triloba|american holly:Ilex opaca|horse chestnut:Aesculus hippocastanum|ohio buckeye:Aesculus glabra|american persimmon:Diospyros virginiana
-inkberry:Ilex glabra|winterberry:Ilex verticillata|red osier dogwood:Cornus sericea|oakleaf hydrangea:Hydrangea quercifolia|smooth hydrangea:Hydrangea arborescens|panicle hydrangea:Hydrangea paniculata|virginia sweetspire:Itea virginica|summersweet:Clethra alnifolia|spicebush:Lindera benzoin|witch hazel:Hamamelis virginiana|ninebark:Physocarpus opulifolius|fragrant sumac:Rhus aromatica|staghorn sumac:Rhus typhina
-elderberry:Sambucus canadensis|northern bayberry:Morella pensylvanica|buttonbush:Cephalanthus occidentalis|arrowwood viburnum:Viburnum dentatum|blackhaw:Viburnum prunifolium|highbush blueberry:Vaccinium corymbosum|common lilac:Syringa vulgaris|burning bush:Euonymus alatus|common boxwood:Buxus sempervirens
-switchgrass:Panicum virgatum|little bluestem:Schizachyrium scoparium|big bluestem:Andropogon gerardii|prairie dropseed:Sporobolus heterolepis|purple coneflower:Echinacea purpurea|butterfly weed:Asclepias tuberosa|swamp milkweed:Asclepias incarnata|common milkweed:Asclepias syriaca|pennsylvania sedge:Carex pensylvanica
-christmas fern:Polystichum acrostichoides|ostrich fern:Matteuccia struthiopteris|lady fern:Athyrium filix-femina|bee balm:Monarda didyma|wild bergamot:Monarda fistulosa|wild geranium:Geranium maculatum|english ivy:Hedera helix|new england aster:Symphyotrichum novae-angliae|cardinal flower:Lobelia cardinalis`
+    `red maple:Acer rubrum:50:40|sugar maple:Acer saccharum:60:45|silver maple:Acer saccharinum:65:50|norway maple:Acer platanoides:45:40|japanese maple:Acer palmatum:18:18|paperbark maple:Acer griseum:25:20|box elder:Acer negundo:40:40
+river birch:Betula nigra:50:40|paper birch:Betula papyrifera:55:35|american hornbeam:Carpinus caroliniana:28:25|european hornbeam:Carpinus betulus:45:35|shagbark hickory:Carya ovata:75:50|pecan:Carya illinoinensis:80:60|northern catalpa:Catalpa speciosa:55:35|hackberry:Celtis occidentalis:50:50|redbud:Cercis canadensis:25:28|eastern redbud:Cercis canadensis:25:28
+flowering dogwood:Cornus florida:25:25|kousa dogwood:Cornus kousa:22:22|american beech:Fagus grandifolia:60:50|european beech:Fagus sylvatica:55:45|white ash:Fraxinus americana:65:55|green ash:Fraxinus pennsylvanica:60:40|ginkgo:Ginkgo biloba:60:35|honeylocust:Gleditsia triacanthos:50:40|honey locust:Gleditsia triacanthos:50:40|kentucky coffeetree:Gymnocladus dioicus:65:45|black walnut:Juglans nigra:75:65
+eastern red cedar:Juniperus virginiana:40:15|sweetgum:Liquidambar styraciflua:65:45|tulip tree:Liriodendron tulipifera:80:40|tulip poplar:Liriodendron tulipifera:80:40|southern magnolia:Magnolia grandiflora:60:40|sweetbay magnolia:Magnolia virginiana:20:18|black gum:Nyssa sylvatica:45:25|black tupelo:Nyssa sylvatica:45:25|american hophornbeam:Ostrya virginiana:30:25
+norway spruce:Picea abies:50:28|blue spruce:Picea pungens:45:18|white spruce:Picea glauca:45:18|white pine:Pinus strobus:60:30|eastern white pine:Pinus strobus:60:30|austrian pine:Pinus nigra:50:30|scots pine:Pinus sylvestris:45:30|red pine:Pinus resinosa:60:25|loblolly pine:Pinus taeda:70:30|sycamore:Platanus occidentalis:75:60|american sycamore:Platanus occidentalis:75:60|london plane:Platanus × acerifolia:75:60
+eastern cottonwood:Populus deltoides:70:50|quaking aspen:Populus tremuloides:40:20|black cherry:Prunus serotina:55:35|yoshino cherry:Prunus × yedoensis:30:30|callery pear:Pyrus calleryana:35:25|white oak:Quercus alba:65:65|swamp white oak:Quercus bicolor:55:50|scarlet oak:Quercus coccinea:60:45|bur oak:Quercus macrocarpa:70:70|pin oak:Quercus palustris:60:45|willow oak:Quercus phellos:55:40|red oak:Quercus rubra:60:60|northern red oak:Quercus rubra:60:60|black oak:Quercus velutina:55:55|live oak:Quercus virginiana:50:80
+black locust:Robinia pseudoacacia:40:28|weeping willow:Salix babylonica:40:40|sassafras:Sassafras albidum:40:30|bald cypress:Taxodium distichum:60:30|american arborvitae:Thuja occidentalis:30:12|american linden:Tilia americana:60:40|basswood:Tilia americana:60:40|littleleaf linden:Tilia cordata:55:40|eastern hemlock:Tsuga canadensis:50:30|american elm:Ulmus americana:70:55|lacebark elm:Ulmus parvifolia:45:35|japanese zelkova:Zelkova serrata:60:50
+crape myrtle:Lagerstroemia indica:18:15|tree of heaven:Ailanthus altissima:50:40|pawpaw:Asimina triloba:20:18|american holly:Ilex opaca:30:18|horse chestnut:Aesculus hippocastanum:60:45|ohio buckeye:Aesculus glabra:35:35|american persimmon:Diospyros virginiana:45:30
+inkberry:Ilex glabra:5:5|winterberry:Ilex verticillata:8:8|red osier dogwood:Cornus sericea:7:8|oakleaf hydrangea:Hydrangea quercifolia:7:7|smooth hydrangea:Hydrangea arborescens:4:4|panicle hydrangea:Hydrangea paniculata:10:8|virginia sweetspire:Itea virginica:4:4|summersweet:Clethra alnifolia:6:5|spicebush:Lindera benzoin:9:9|witch hazel:Hamamelis virginiana:15:15|ninebark:Physocarpus opulifolius:7:6|fragrant sumac:Rhus aromatica:4:8|staghorn sumac:Rhus typhina:18:20
+elderberry:Sambucus canadensis:9:9|northern bayberry:Morella pensylvanica:7:7|buttonbush:Cephalanthus occidentalis:8:7|arrowwood viburnum:Viburnum dentatum:8:8|blackhaw:Viburnum prunifolium:14:10|highbush blueberry:Vaccinium corymbosum:8:8|common lilac:Syringa vulgaris:12:10|burning bush:Euonymus alatus:10:10|common boxwood:Buxus sempervirens:6:6
+switchgrass:Panicum virgatum:5:3|little bluestem:Schizachyrium scoparium:3:2|big bluestem:Andropogon gerardii:5:2.5|prairie dropseed:Sporobolus heterolepis:2:2.5|purple coneflower:Echinacea purpurea:3:2|butterfly weed:Asclepias tuberosa:2:1.5|swamp milkweed:Asclepias incarnata:4:2.5|common milkweed:Asclepias syriaca:3:1|pennsylvania sedge:Carex pensylvanica:0.75:1
+christmas fern:Polystichum acrostichoides:1.5:1.5|ostrich fern:Matteuccia struthiopteris:4:3|lady fern:Athyrium filix-femina:2:2|bee balm:Monarda didyma:3:2.5|wild bergamot:Monarda fistulosa:3:2.5|wild geranium:Geranium maculatum:1.75:1.25|english ivy:Hedera helix:0.75:3|new england aster:Symphyotrichum novae-angliae:4:2.5|cardinal flower:Lobelia cardinalis:3:1.5
+serviceberry:Amelanchier canadensis:18:15|allegheny serviceberry:Amelanchier laevis:22:18|pagoda dogwood:Cornus alternifolia:20:25|cornelian cherry:Cornus mas:20:15|red twig dogwood:Cornus sericea:7:8|redtwig dogwood:Cornus sericea:7:8|gray dogwood:Cornus racemosa:12:12|silky dogwood:Cornus amomum:8:8
+saucer magnolia:Magnolia × soulangeana:22:22|star magnolia:Magnolia stellata:15:12|cockspur hawthorn:Crataegus crus-galli:25:28|washington hawthorn:Crataegus phaenopyrum:28:25|green hawthorn:Crataegus viridis:30:30`
       .split(/[|\n]/)
       .map(x => x.trim().split(':')),
-  // the whole name, or the end of it: Bloodgood Japanese maple is a Japanese maple
-  latinOf = n => {
-    n = String(n || '')
+  /* a tree or shrub known only by its family gets the usual size of one: h, w */
+  KINW = [
+    [/\b(dogwood|crab ?apple|apple|hawthorn|redbud|pawpaw|serviceberry|plum|peach|magnolia|ironwood)$/, 20, 20],
+    [/\b(cherry|pear|mulberry|persimmon)$/, 30, 25],
+    [/\b(cedar|arborvitae)$/, 35, 15],
+    [/\b(pine|spruce|fir|hemlock|larch)$/, 50, 28],
+    [/\b(maple|birch|locust|linden|ash|gum|tupelo|willow|catalpa|hornbeam|sassafras)$/, 45, 35],
+    [/\b(oak|elm|beech|hickory|walnut|poplar|cottonwood|tulip|sycamore)$/, 60, 50]
+  ],
+  // one split off its kind is numbered, and is still that plant
+  plantWords = n =>
+    String(n || '')
       .toLowerCase()
-      .trim();
-    const l = LATIN.filter(([c]) => n === c || n.endsWith(' ' + c)).sort((a, b) => b[0].length - a[0].length)[0];
-    return l ? l[1] : '';
+      .replace(/\s+\d+$/, '')
+      .trim(),
+  // the whole name, the end of it, or the botanical name: Bloodgood Japanese maple is a Japanese maple
+  knownP = n => {
+    n = plantWords(n);
+    return LATIN.filter(([c, b]) => n === c || n.endsWith(' ' + c) || n === b.toLowerCase()).sort(
+      (a, b) => b[0].length - a[0].length
+    )[0];
+  },
+  latinOf = n => (knownP(n) || ['', ''])[1],
+  // how big a plant of this name grows, and how far apart that puts them. Nothing when the name says too little
+  sizeFor = n => {
+    const k = knownP(n),
+      g = !k && KINW.find(([r]) => r.test(plantWords(n))),
+      [h, w] = k ? [+k[2], +k[3]] : g ? g.slice(1) : [];
+    return w
+      ? { width_ft: w, height_ft: h, spacing_ft: w > 8 ? Math.round(w * 0.7) : Math.round(w * 1.4) / 2 }
+      : null;
   };
 
 // Every material the tool knows, one level deep: each looks different on a plan, or is built differently. Colors, finishes, brands and sizes are not here
@@ -13045,6 +13111,38 @@ function treeFix() {
   }
 }
 
+// How wide and tall things are: the size of the kind, unless one was given its own
+// where each size is kept: on the thing itself, and on its kind
+const SIZES = { w: 'width_ft', h: 'height_ft' },
+  // these are sized one by one. A block is stretched from the size it was made at, and an existing tree is measured
+  oneByOne = (t, k) =>
+    t.plan === 'grade' ||
+    isET({ type: t.id }) ||
+    !!(D.blocks || {})[t.id] ||
+    (t.kind !== 'point' && !(k === 'w' && t.kind === 'line' && t.width_ft));
+// a size for all of a kind, and none left with a size of its own
+function sizeAll(t, k, n) {
+  const l = D.items.filter(o => o.type === t.id && !o.only);
+  if (oneByOne(t, k) && l.length) return l.forEach(o => (o[k] = n));
+  tieN(t, () => (t[SIZES[k]] = n));
+  l.forEach(o => delete o[k]);
+}
+// when every one of a kind was given the same size, that is the size of the kind, and the next one is drawn that way
+function evenSizes() {
+  const m = new Map();
+  D.items.forEach(o => {
+    if (o.type !== undefined && !o.only) m.set(o.type, [...(m.get(o.type) || []), o]);
+  });
+  m.forEach((l, id) => {
+    const t = ty(id);
+    Object.keys(SIZES).forEach(k => {
+      if (oneByOne(t, k) || l.some(o => o[k] === undefined || o[k] !== l[0][k])) return;
+      t[SIZES[k]] = l[0][k];
+      l.forEach(o => delete o[k]);
+    });
+  });
+}
+
 // Blocks: one drawing used in many places
 // a block is a small drawing kept with its material: one from above for plans, one from the side for details
 const artOf = o => {
@@ -13361,6 +13459,12 @@ function become(o, t, w) {
   if (t.kind !== 'line') delete o.w;
   delete o.pen;
 }
+// kinds with nothing left in the drawing go back on the shelf
+const putAway = was =>
+  was.forEach(id => {
+    const x = ty(id);
+    if (!isSk(x) && x.plan !== 'base' && !D.items.some(o => o.type === id)) x.project = 'no';
+  });
 /* these are now one of those. A name that is known is joined. The only ones of their kind are renamed. The rest of a kind
    stays what it was, and these become their own. w: how wide a line becomes. keep: only the name was meant, so what it is made of stays */
 function beIt(l, v, { w, keep } = {}) {
@@ -13380,7 +13484,7 @@ function beIt(l, v, { w, keep } = {}) {
     return nameT(t0, v);
   }
   if (!had) {
-    t = kin ? likeIt(t0, v, n) : n;
+    t = kin ? likeIt(t0, v) : n;
     D.types.splice(D.types.indexOf(t0) + 1, 0, t);
     memo = new Map();
     if (rest || !kin) ownTone(t);
@@ -13395,10 +13499,7 @@ function beIt(l, v, { w, keep } = {}) {
     if (o.note !== '-') delete o.note;
   });
   memo = new Map();
-  was.forEach(id => {
-    const x = ty(id);
-    if (!isSk(x) && x.plan !== 'base' && !D.items.some(o => o.type === id)) x.project = 'no';
-  });
+  putAway(was);
   if (no) queueMicrotask(() => say((no > 1 ? no + ' of them have' : 'It has') + ' no room to be that.'));
 }
 // whether a new name leaves it the same kind of thing. A tree stays a tree whatever it is called, unless the name is a kind of thing that it is not
@@ -13416,7 +13517,7 @@ function kinOf(t0, n, v, l, keep) {
   );
 }
 // a new kind that starts as this one. A plant takes the size and the botanical name of its new name
-function likeIt(t0, v, n) {
+function likeIt(t0, v) {
   const pl = PLANTS.includes(t0.look),
     t = {
       ...clone(t0),
@@ -13429,7 +13530,7 @@ function likeIt(t0, v, n) {
     };
   if (!pl) return t;
   if (sortOf(v)[0] === 'evergreen' && t0.look === 'tree') t.look = 'evergreen';
-  if (DEF_.some(d => SPECIES.has(d.id) && sameF(d.name, v))) ['width_ft', 'height_ft'].forEach(k => (t[k] = n[k]));
+  Object.assign(t, sizeFor(v));
   t.botanical = botOf(v);
   return t;
 }
@@ -15771,16 +15872,16 @@ const NAT_ = (() => {
       return h + '.' + n + '.' + R.length;
     };
   // stones that fit each other with no pattern, cut off where the ground ends. s: about how big
-  function flags(R, s) {
+  function flags(R, s, on) {
     const m = { s, k: 7 },
       b = bb(R),
       seen = new Set(),
       S = [];
-    if (((b[2] - b[0]) * (b[3] - b[1])) / s / s > 9000) return S;
+    if (((b[2] - b[0]) * (b[3] - b[1])) / s / s > 40000) return S;
     for (let j = Math.floor(b[1] / s) - 1; j * s < b[3] + s; j++)
       for (let i = Math.floor(b[0] / s) - 1; i * s < b[2] + s; i++) {
         const p = pebble(m, i, j, 0);
-        if (!p) continue;
+        if (!p || (on && !on(seat(m, i, j)))) continue;
         p.forEach((a, k) => {
           const c = p[(k + 1) % p.length],
             id = [Math.round(a[0] + c[0]), Math.round(a[1] + c[1])].join();
@@ -16482,6 +16583,93 @@ function boulderMarks(P, c, A) {
   return S.filter(l => l.length > 1);
 }
 
+// Pieces too small to read on the sheet: they keep their real size, and only patches of them are drawn to hint at the rest
+const READS = { cobble: 0.04, flag: 0.045, boards: 0.03 }, // the smallest a piece can be on paper and still be drawn everywhere, in inches
+  MANY = 14000, // more pieces than this in one shape are hinted at too
+  PIECE_MAX = 160000;
+/* where the pattern shows, for pieces of this size, p inches wide on paper. null: everywhere.
+   Patches gather along the edges and drift into the middle, and there are fewer of them the smaller the pieces are */
+function patchesOf(R, A, size_, least = 0.03) {
+  const p = Math.min(...size_) / A,
+    b = bbox(R.flat()),
+    w = b[2] - b[0],
+    h = b[3] - b[1],
+    // boards are few and long, however big the deck is
+    count = size_[1] ? (w * h) / size_[0] / size_[1] : 0;
+  if (p >= least && count <= MANY) return null;
+  const share = Math.min(0.12 + 0.43 * Math.min(1, p / least), count ? MANY / count : 1),
+    size = 0.2 * A,
+    band = 0.16 * A,
+    score = q =>
+      NAT_.drift(q, size, 61) * 0.55 +
+      NAT_.drift(q, size * 3, 64) * 0.2 +
+      NAT_.drift(q, size * 0.4, 62) * 0.25 +
+      0.12 * (1 - Math.min(1, NAT_.dE(q, R, band) / band)),
+    // how high to set the bar so that this share of the shape shows
+    n = Math.max(1, Math.sqrt((w * h) / 1600)),
+    l = [];
+  for (let y = b[1] + n / 2; y < b[3]; y += n)
+    for (let x = b[0] + n / 2; x < b[2]; x += n) if (inR([x, y], R)) l.push(score([x, y]));
+  if (!l.length) return null;
+  l.sort((x, y) => y - x);
+  const bar_ = l[Math.min(l.length - 1, Math.floor(l.length * share))],
+    // a patch comes apart piece by piece at its edge. The smallest pieces are spaced out inside it too, or they would run together into gray
+    loose = 0.16,
+    inside_ = Math.min(1, p / 0.017) ** 1.5;
+  return (q, k = 0) => {
+    const x = Math.round(q[0] * 2),
+      y = Math.round(q[1] * 2);
+    return NAT_.chance(x, y, 65 + k) < inside_ && score(q) + (NAT_.chance(x, y, 63 + k) - 0.5) * loose > bar_;
+  };
+}
+// the pieces of a laid pattern near a box, each a rectangle: fn(x0, y0, x1, y1)
+function eachPiece(laid, a, b, bb, fn) {
+  const [x0, y0, x1, y1] = bb,
+    w = Math.min(a, b),
+    n = Math.max(2, Math.round(Math.max(a, b) / w)),
+    m = (v, k) => ((v % k) + k) % k;
+  if (((x1 - x0) * (y1 - y0)) / a / b > PIECE_MAX) return false;
+  if (laid === 'herring' || laid === 'basket') {
+    for (let j = Math.floor(y0 / w) - n; j * w < y1; j++)
+      for (let i = Math.floor(x0 / w) - n; i * w < x1; i++) {
+        const flat_ =
+            laid === 'herring' ? m(i - j, 2 * n) === 0 : m(i, n) === 0 && m(i / n + Math.floor(j / n), 2) === 0,
+          up =
+            laid === 'herring'
+              ? m(i - j, 2 * n) === 2 * n - 1
+              : m(j, n) === 0 && m(Math.floor(i / n) + j / n, 2) === 1;
+        if (flat_) fn(i * w, j * w, (i + n) * w, (j + 1) * w);
+        if (up) fn(i * w, j * w, (i + 1) * w, (j + n) * w);
+      }
+    return true;
+  }
+  for (let k = Math.floor(y0 / a); k * a < y1; k++)
+    for (let x = Math.floor(x0 / b) * b - (laid === 'pavers' && k & 1 ? b / 2 : 0); x < x1; x += b)
+      fn(x, k * a, x + b, k * a + a);
+  return true;
+}
+// lines broken off where the pattern does not show, no two at the same place
+function breakUp(S, on, A) {
+  const step = 0.03 * A,
+    out = [];
+  S.forEach((l, k) => {
+    let run = null;
+    for (let i = 0; i + 1 < l.length; i++) {
+      const n = Math.max(1, Math.ceil(dist(l[i], l[i + 1]) / step)),
+        d = V.sub(l[i + 1], l[i]);
+      for (let j = 0; j < n; j++) {
+        const p = V.add(l[i], d, j / n),
+          q = V.add(l[i], d, (j + 1) / n);
+        if (!on(V.add(l[i], d, (j + 0.5) / n), k % 7)) run = null;
+        else if (run && j) run[run.length - 1] = q;
+        else if (run) run.push(q);
+        else out.push((run = [p, q]));
+      }
+    }
+  });
+  return out.filter(l => dist(l[0], l[l.length - 1]) > step * 1.5);
+}
+
 // Joints: a pattern is the material's own pieces, at their real size
 const JN = {
     joints: "5'",
@@ -17000,7 +17188,8 @@ function boardsOf(R_, P, l, turn, ang, least) {
   });
 }
 // pavers and boards run with the longest edge, and start full against it
-function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
+// on: where the pieces show, when they are too small to draw them all
+function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers', on = null, grass = null) {
   const e = segs(P, true).sort((a, b) => slen(b) - slen(a))[0],
     o = e ? e.a : P[0],
     t = rad(ang + (turn ? 90 : 0) + (laid === 'herring' ? 45 : 0)),
@@ -17012,11 +17201,34 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
     b = l[1] || (laid === 'boards' ? 0 : a),
     bb = bbox(Q.flat()),
     put = (p, q) => clipSeg(p, q, Q).forEach(s => out.push(s.map(bk)));
+  // whole pieces, each side of them once
+  if (on && ['pavers', 'stack', 'herring', 'basket', 'grid'].includes(laid)) {
+    const seen = new Set();
+    return eachPiece(laid, a, b, bb, (x0, y0, x1, y1) => {
+      const c = [(x0 + x1) / 2, (y0 + y1) / 2];
+      if (c[0] < bb[0] || c[0] > bb[2] || c[1] < bb[1] || c[1] > bb[3] || !on(bk(c)) || !inR(c, Q)) return;
+      const C = [
+        [x0, y0],
+        [x1, y0],
+        [x1, y1],
+        [x0, y1]
+      ];
+      C.forEach((p, i) => {
+        const q = C[(i + 1) % 4],
+          k = [p[0] + q[0], p[1] + q[1]].map(v => Math.round(v * 4)).join();
+        if (seen.has(k)) return;
+        seen.add(k);
+        put(p, q);
+      });
+    })
+      ? out
+      : null;
+  }
   if (laid === 'ashlar') {
     // stones of mixed sizes, fitted row by row from one corner
     const [i0, j0, i1, j1] = bb.map((v, i) => (i < 2 ? Math.floor(v / a) : Math.ceil(v / a))),
       n = i1 - i0;
-    if (n * (j1 - j0) > 14000) return null;
+    if (n * (j1 - j0) > PIECE_MAX) return null;
     const full = new Set(),
       at_ = (i, j) => (j - j0) * n + i - i0,
       SIZES = [
@@ -17035,6 +17247,11 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
         const h = Math.floor(NAT_.chance(i, j, 77) * 5),
           [w, d] = [...SIZES.slice(h, 5), ...SIZES.slice(0, h), SIZES[5]].find(([w]) => w <= room);
         for (let y = 0; y < d; y++) for (let x = 0; x < w; x++) full.add(at_(i + x, j + y));
+        if (on) {
+          if (!on(bk([(i + w / 2) * a, (j + d / 2) * a]))) continue;
+          put([(i + w) * a, j * a], [(i + w) * a, (j + d) * a]);
+          put([i * a, (j + d) * a], [(i + w) * a, (j + d) * a]);
+        }
         // its top and its left. The stones after it draw the rest
         put([i * a, j * a], [(i + w) * a, j * a]);
         put([i * a, j * a], [i * a, (j + d) * a]);
@@ -17044,7 +17261,7 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
   if (laid === 'cobble') {
     // short rows of worn blocks, no two quite alike
     const j0 = Math.floor(bb[1] / a);
-    if (((bb[2] - bb[0]) * (bb[3] - bb[1])) / a / a > 14000) return null;
+    if (((bb[2] - bb[0]) * (bb[3] - bb[1])) / a / a > PIECE_MAX) return null;
     for (let j = j0; j * a < bb[3]; j++) {
       let x = Math.floor(bb[0] / a) * a - a * NAT_.chance(j, 3, 51);
       for (let i = 0; x < bb[2]; i++) {
@@ -17064,6 +17281,7 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
             [x0 + e(8), y0 + r]
           ];
         x += w;
+        if (on && !on(bk([(x0 + x1) / 2, (y0 + y1) / 2]))) continue;
         P.every(p => inR(p, Q)) ? out.push([...P, P[0]].map(bk)) : P.forEach((p, k) => put(p, P[(k + 1) % 8]));
       }
     }
@@ -17080,6 +17298,7 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
           c = [x + h / 2, y + a / 2 + s * 0.2],
           n = V.rot([0, -1], -t + UPR);
         if (x > bb[0] + 0.2) put([x, y], [x, y + a]);
+        if (grass && !grass(bk(c))) continue;
         // a low tuft, its blades bending outward
         const seed = Math.round(x / h) * 7 + Math.round(y / a);
         [-0.8, -0.35, 0.05, 0.4, 0.85].forEach((q, k) => {
@@ -17098,7 +17317,7 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
     const n = Math.max(2, Math.round(Math.max(a, b) / Math.min(a, b))),
       w = Math.min(a, b),
       [i0, j0, i1, j1] = bb.map((v, i) => (i < 2 ? Math.floor(v / w) : Math.ceil(v / w)));
-    if ((i1 - i0) * (j1 - j0) > 40000) return null;
+    if ((i1 - i0) * (j1 - j0) > PIECE_MAX) return null;
     const m = (v, k) => ((v % k) + k) % k,
       // is there a joint to the right of this square, and below it
       right = (i, j) =>
@@ -17143,7 +17362,7 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
         if (x > bb[0] + 0.2) put([x, bb[1] - 1], [x, bb[3] + 1]);
       return out;
     }
-    if (((bb[2] - bb[0]) * (bb[3] - bb[1])) / a / b > 14000) return null;
+    if (((bb[2] - bb[0]) * (bb[3] - bb[1])) / a / b > PIECE_MAX) return null;
     for (let k = Math.floor(bb[1] / a); k < Math.ceil(bb[3] / a); k++)
       for (let x = Math.floor(bb[0] / b) * b + (k & 1 ? b / 2 : 0); x < bb[2]; x += b)
         if (x > bb[0] + 0.2) put([x, k * a], [x, k * a + a]);
@@ -17168,17 +17387,7 @@ function jointPrims(out, R_, t, A, P, o) {
           grid: [12, 12]
         }[t.fill]
       : jSize(t, o),
-    // too small to read at this scale, a pattern is drawn with bigger pieces. The schedule still gives the real size
-    big =
-      mini || t.fill === 'joints'
-        ? 1
-        : Math.max(
-            1,
-            Math.round(
-              (({ flag: 0.12, ashlar: 0.085, cobble: 0.062, grid: 0.1 }[t.fill] || 0.05) * A) / Math.min(...real)
-            )
-          ),
-    l = real.map(n => n * big),
+    l = real,
     f = flat(P || R_[0], true).map(xy);
   const tn = turnO(o),
     quarter = tn === 90,
@@ -17193,6 +17402,8 @@ function jointPrims(out, R_, t, A, P, o) {
       an.toFixed(2) +
       t.fill +
       l +
+      '/' +
+      A +
       (quarter ? 't' : odd ? 'o' : '') +
       '|' +
       R_.map(
@@ -17204,18 +17415,26 @@ function jointPrims(out, R_, t, A, P, o) {
             .map(p => Math.round(p[0] * 3 + p[1] * 7))
             .join()
       ).join(';'),
-    make = () =>
-      t.fill === 'joints'
-        ? cutsOf(R_, f, l[0], tn, an, hd)
-        : t.fill === 'flag'
-          ? NAT_.flags(R_, l[0])
-          : t.fill === 'boards'
-            ? odd
-              ? unitsOf(R_, f, l, false, an, 'boards')
-              : boardsOf(R_, f, l, quarter, an, Math.max(0.9 * real[0], 0.02 * A))
-            : unitsOf(R_, f, l, quarter, an, t.fill),
+    make = () => {
+      // too small to read at this scale, the pieces stay their real size and only patches of them show
+      const show = least =>
+          mini
+            ? null
+            : patchesOf(R_, A, t.fill === 'boards' ? real.slice(0, 1) : [real[0], real[1] || real[0]], least),
+        on = show(READS[t.fill] ?? 0.03);
+      if (t.fill === 'joints') return cutsOf(R_, f, l[0], tn, an, hd);
+      if (t.fill === 'flag') return NAT_.flags(R_, l[0], on);
+      if (t.fill === 'boards') {
+        const S = odd
+          ? unitsOf(R_, f, l, false, an, 'boards')
+          : boardsOf(R_, f, l, quarter, an, Math.max(0.9 * real[0], 0.02 * A));
+        return S && on ? breakUp(S, on, A) : S;
+      }
+      return unitsOf(R_, f, l, quarter, an, t.fill, on, t.fill === 'grid' ? show(0.07) : null);
+    },
     S = mini ? make() : cached(k, make);
-  if (S && S.length) out.push({ k: 'hatch', S, g: l[0], A, col: HPEN.col, pen: 'fine', w: HPEN.w, cut: 1 });
+  if (S && S.length)
+    out.push({ k: 'hatch', S, g: Math.max(l[0], 0.03 * A), A, col: HPEN.col, pen: 'fine', w: HPEN.w, cut: 1 });
 }
 // a patch laid on a path runs the way the path does there. A round shape has no edge of its own to follow, so it takes the parcel's
 const jDir = o =>
@@ -17712,7 +17931,7 @@ function itemPrims(o, A, col, out = []) {
     }
     if (isPlant(o) && !o.quiet && !isET(o))
       out.push(
-        text([o.x, o.y], o.type, S2 * A, 'middle', {
+        text([o.x, o.y], tg(o.type), S2 * A, 'middle', {
           col,
           d: [0, Math.min(Math.max(wide(o) * 3.6, 0.1 * A), 0.17 * A)]
         })
@@ -17725,7 +17944,7 @@ function itemPrims(o, A, col, out = []) {
     c.forEach(q => (artOf(o) ? blockPrims(out, o, A, col, q) : symbol(out, q, t, wide(o), A, col, true)));
     if (!o.quiet && isPlant(o))
       out.push(
-        text([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], c.length + ' ' + t.id, S2 * A, 'middle', {
+        text([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], c.length + ' ' + tg(t.id), S2 * A, 'middle', {
           halo: 1,
           col,
           d: [0, 0.04 * A]
@@ -18977,7 +19196,7 @@ function tagsFor(set, A, t_, wb, busy) {
         key = set + ':t' + x.id,
         o = D.labs[key] || {},
         code = x.g[0].type,
-        w = (lw_(String(x.n || x.pts.length) + ' ' + code, S2) + 0.1) * A,
+        w = (lw_(String(x.n || x.pts.length) + ' ' + tg(code), S2) + 0.1) * A,
         ends = l.length > 1 ? [xy(l[0]), xy(l[l.length - 1])] : [xy(l[0])],
         mid_ = [0, 1].map(i => l.reduce((s, p) => s + p[i], 0) / l.length),
         t = {
@@ -18986,7 +19205,7 @@ function tagsFor(set, A, t_, wb, busy) {
           ids: x.g.map(o => o.id),
           u: mid_,
           chain: l,
-          tag: [code, String(x.n || x.pts.length)],
+          tag: [tg(code), String(x.n || x.pts.length)],
           o,
           l: [ty(code).name],
           w,
@@ -19162,15 +19381,22 @@ function tagPrims(l, A, col = INK) {
 
 // Shadows: how far each thing's shadow reaches follows from its height, the hour and which way is north
 const SHADE = 0.2,
-  SEASONS = { summer: ['Summer', 172], spring: ['Spring and fall', 80], winter: ['Winter', 355] },
+  SEASONS = { summer: 172, spring: 80, winter: 355 },
   HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
-  hourName = h => (h > 12 ? h - 12 : h) + (h < 12 ? ' am' : ' pm'),
+  // the few times worth showing: name, hour, season
+  SUNS = [
+    ['Summer morning', 9, 'summer'],
+    ['Summer noon', 13, 'summer'],
+    ['Summer afternoon', 16, 'summer'],
+    ['Spring or fall afternoon', 16, 'spring'],
+    ['Winter afternoon', 14, 'winter']
+  ],
   sunOf = () => ({ hour: 16, season: 'summer', ...D.sun });
 // where the sun is: degrees above the horizon, and clockwise from north
 function sunAt({ hour, season }) {
   const lat = rad(+D.loc.lat || 40),
     lon = +D.loc.lon || 0,
-    tilt = rad(23.45) * Math.sin((2 * Math.PI * (SEASONS[season][1] - 80)) / 365),
+    tilt = rad(23.45) * Math.sin((2 * Math.PI * (SEASONS[season] - 80)) / 365),
     // the clock runs an hour ahead except in winter, and the sun is late toward the west of a time zone
     late = (season === 'winter' ? 0 : 1) - (lon / 15 - Math.round(lon / 15)),
     turn = rad((hour - late - 12) * 15),
@@ -19214,28 +19440,16 @@ const canShade = o =>
     );
   },
   hasSize = o => canShade(o) && (tall(o) > 0 || isFoot(o)),
-  shaded = () => D.items.some(o => o.shade && !o.only);
-function setShade(l, on) {
-  commit(() =>
-    l.filter(canShade).forEach(o => {
-      if (on) o.shade = 1;
-      else delete o.shade;
-    })
-  );
-}
-// everything that stands up, or nothing
+  // one switch for the whole drawing. Everything with a height casts a shadow, or nothing does
+  shaded = () => !!D.shade,
+  casts_ = o => shaded() && hasSize(o);
 function shadeAll() {
-  const on = !shaded(),
-    l = D.items.filter(o => (on ? hasSize(o) : o.shade));
-  if (!l.length) return say('Nothing here has a height yet.');
-  setShade(l, on);
-  say(on ? 'Shadows on for ' + l.length + (l.length === 1 ? ' thing.' : ' things.') : 'Shadows off.');
+  commit(() => {
+    if (shaded()) delete D.shade;
+    else D.shade = 1;
+  });
+  say(shaded() ? 'Shadows on.' : 'Shadows off.');
 }
-const shadeCmd = () => {
-  const l = picked().filter(canShade);
-  if (!l.length) return shadeAll();
-  setShade(l, !l.every(o => o.shade));
-};
 const slid = (p, v) => p.map(q => ({ X: Math.round(q.X + v[0] * K), Y: Math.round(q.Y + v[1] * K) })),
   // what an outline covers while it slides from one place to another
   swept = (ps, a, b) => {
@@ -19299,16 +19513,15 @@ function footOf(o, seen) {
 }
 // each thing that casts a shadow: its outline from above, its height, and what it darkens at a given height
 function casters(l, v, seen) {
-  const on = new Set(l.filter(o => o.shade && canShade(o))),
-    grown_ = new Set([...on].filter(isBed).flatMap(growsIn));
+  const on = new Set(l.filter(casts_));
   return (
     l
-      .filter(o => on.has(o) || grown_.has(o) || ty(o.type).look === 'building')
+      .filter(o => on.has(o) || ty(o.type).look === 'building')
       // on a sheet without its plants, a bed stands for them
       .filter(o => !(isBed(o) && growsIn(o).some(x => l.includes(x))))
       .map(o => {
         const h = shadeH(o) * 12,
-          casts = on.has(o) || grown_.has(o),
+          casts = on.has(o),
           look = ty(o.type).look;
         if (joins(o)) {
           const C = circlesOf(o);
@@ -19338,7 +19551,7 @@ function casters(l, v, seen) {
 }
 // A shadow lands on the ground, or on whatever lower thing it meets, a little shorter there
 function shadowPrims(l, key, seen) {
-  if (!l.some(o => o.shade)) return [];
+  if (!l.some(casts_)) return [];
   const v = shadeV(),
     k = [
       'sh',
@@ -19348,8 +19561,7 @@ function shadowPrims(l, key, seen) {
         .filter(canShade)
         .map(o => [
           o.id,
-          o.shade,
-          (o.shade && seen && seen.get(o.id)) || 0,
+          (casts_(o) && seen && seen.get(o.id)) || 0,
           o.pts || [o.x, o.y],
           o.closed,
           o.rot,
@@ -19559,7 +19771,7 @@ function plan_(A, v) {
   const flat_ = [];
   if (MS_.length) massPrims(out, MS_, A, Pl && P_.focus.includes('plant') ? flat_ : null);
   // on the tones and patterns, under every line
-  if (P_.shade !== false && !D_ && P_.focus.some(f => f !== 'grade'))
+  if (!D_ && P_.focus.some(f => f !== 'grade'))
     flat_.push(
       ...shadowPrims(
         st.filter(
@@ -21981,8 +22193,51 @@ const tagMap = () =>
     });
     return M;
   });
+/* a plant is tagged with two letters of its genus and two of its species, COFL for Cornus florida, or four letters of its common name until
+   it has a botanical one. When two would get the same tag, a cultivar adds its initials and anything else a number */
+const plantCode = n => {
+    const w = lettersOf(n).filter(x => !/^(X|SP|SPP|VAR|SSP|SUBSP)$/.test(x)),
+      [a = 'PLANT', b] = w;
+    return b ? a.slice(0, 2) + b.slice(0, 2) : a.slice(0, 4);
+  },
+  cultivarOf = n => {
+    const m = /['‘"“]([^'’"”]+)['’"”]/.exec(String(n || ''));
+    return m
+      ? m[1]
+          .split(/\s+/)
+          .map(x => x[0])
+          .join('')
+          .toUpperCase()
+      : '';
+  },
+  plantCodes = () =>
+    cached('plantCodes', () => {
+      const M = new Map(),
+        l = D.types.filter(t => PLANTS.includes(t.look)),
+        had = new Set();
+      l.filter(t => t.tag || isET({ type: t.id })).forEach(t => {
+        const k = (t.tag || t.id).toUpperCase();
+        M.set(t.id, k);
+        had.add(k);
+      });
+      // the ones in the drawing choose first
+      [1, 0].forEach(used =>
+        l
+          .filter(t => !M.has(t.id) && +usedT().has(t.id) === used)
+          .forEach(t => {
+            const n = t.botanical || t.name,
+              b = plantCode(n);
+            let k = had.has(b) ? b + cultivarOf(n) : b;
+            for (let i = 2; had.has(k); i++) k = b + i;
+            had.add(k);
+            M.set(t.id, k);
+          })
+      );
+      return M;
+    });
 const tg = id =>
-    PLANTS.includes(ty(id).look) ? id : inPar(null, tagMap).get(id) || String(ty(id).name).toUpperCase(),
+    inPar(null, () => (PLANTS.includes(ty(id).look) ? plantCodes() : tagMap())).get(id) ||
+    String(ty(id).name).toUpperCase(),
   rowTag = k => {
     if (k === 'dig') return 'DIG';
     if (k.startsWith('f:')) return fName(fSplit(k)[1]).toUpperCase();
@@ -22710,8 +22965,13 @@ const nameT = (t, v) => tieN(t, () => nameT_(t, v)),
   nameT_ = (t, v) => {
     const n0 = t.name;
     t.name = v.trim() || t.name;
-    reCode(t, n0);
-    if (isPL(t) && !t.botanical) t.botanical = latinOf(t.name);
+    if (!isPL(t)) return;
+    if (!t.botanical) t.botanical = latinOf(t.name);
+    // the size of the plant it was, unless somebody chose another
+    const was = sizeFor(n0),
+      now = sizeFor(t.name);
+    if (now && (plainT({ ...t, name: n0 }) || (was && was.width_ft === t.width_ft && was.height_ft === t.height_ft)))
+      Object.assign(t, now);
   },
   setFin = (t, i, v) => {
     const q = finsOf(t);
@@ -22870,15 +23130,7 @@ function editRow(h) {
   if (!h.fk || /^(q|drain|x:)/.test(h.fk) || isEX(q.t)) return;
   if (h.fk === 'note' && !q.t.notes) return;
   if (h.fk === 'tag' && isPL(q.t) && !isEX(q.t) && !q.pre)
-    return editAt(
-      h.fb,
-      q.t.id,
-      v => {
-        q.t.ownkey = 1;
-        rekey(q.t, v.trim().toUpperCase());
-      },
-      { name: 'Plant tag' }
-    );
+    return editAt(h.fb, tg(q.t.id), v => setTag(q.t, v), { name: 'Plant tag' });
   return typeInRow(h);
 }
 function typeInRow(h) {
@@ -23652,6 +23904,19 @@ function drSay() {
 }
 let BOWS = '';
 // everything on top of the page: what is picked, handles, labels, guides. The page itself is render()
+// a thing lit up faintly, before anything is done to it
+const litUp = o =>
+  (o.pts && closed(o) ? `<path d="${dOf(o.pts, true, S, Z, r1)}" fill="${RED}" fill-opacity=".1"/>` : '') +
+  '<g opacity=".6">' +
+  svg(
+    itemPrims({ ...o, quiet: 1, tr: AS.t }, siteA(), RED).filter(p => p.k !== 'poly' && p.k !== 'hatch'),
+    S,
+    Z,
+    false,
+    RED,
+    0.5
+  ) +
+  '</g>';
 function over() {
   guidesTold();
   HAIR = WIRE ? 1 : 0;
@@ -23681,6 +23946,11 @@ function overMain() {
         0.3
       ) +
       '</g>';
+  // what "//" would select, faintly
+  likeLit().forEach(id => {
+    const o = !sel.has(id) && byId(id);
+    if (o) h += litUp(o);
+  });
   if (ho && isF(ho) && isD(ho)) h += rect(fBox(ho), `fill="none" stroke="${RED}" stroke-width="1.2" opacity=".55"`);
   if (ds) {
     const v = lvOn();
@@ -23850,7 +24120,7 @@ function overMain() {
               .join('')
           : '');
     }
-    h += ['knit', 'addpt', 'space', 'straight', 'overlaps'].includes(T.k)
+    h += ['knit', 'addpt', 'space', 'straight', 'overlaps', 'match'].includes(T.k)
       ? ''
       : snapAt
         ? `<rect x="${q[0] - 5}" y="${q[1] - 5}" width="10" height="10" fill="none" stroke="${RED}" stroke-width="1.6"/><text x="${q[0] + 9}" y="${q[1] + 18}" font-size="11" fill="${RED}">${snapAt}</text>`
@@ -25374,7 +25644,6 @@ const COLS = () => [
     put: (q, v) => {
       if (isEX(q.t)) return botTrees(someT(q), v);
       q.t.botanical = v;
-      reCode(q.t, q.t.name);
     },
     need: 1
   },
@@ -25510,36 +25779,34 @@ const COLS = () => [
     h: 'Width',
     n: 1,
     on: q => !!q.t && !q.demo && q.t.plan !== 'base' && (q.t.kind === 'point' || q.t.kind === 'line'),
-    get: q => (thin_(q.t) ? inch(thickOf(q.t)) : isEX(q.t) ? allSame(q, wide, ftS) : ftS(q.t.width_ft)),
-    raw: q => (thin_(q.t) ? inch(thickOf(q.t)) : isEX(q.t) ? ofTree(q, wide, ftS) : ftS(q.t.width_ft)),
+    // what is drawn, which can be different for some of them
+    get: q => (thin_(q.t) ? inch(thickOf(q.t)) : its(q).length ? allSame(q, wide, ftS) : ftS(q.t.width_ft)),
+    raw: q => (thin_(q.t) ? inch(thickOf(q.t)) : its(q).length ? ofTree(q, wide, ftS) : ftS(q.t.width_ft)),
     put: (q, v) => {
       if (thin_(q.t)) return (q.t.thick_in = Math.max(0, inches(v) || 0));
       const n = toFt(v);
       if (isEX(q.t))
         return n ? someT(q).forEach(o => (o.w = Math.max(1, n))) : say("Type how wide it spreads, like 20'.");
-      tieN(q.t, () => (q.t.width_ft = n));
+      if (n) sizeAll(q.t, 'w', n);
     }
   },
   {
     k: 'height',
     h: 'Height',
     n: 1,
-    // a deck or a bed has a height once it casts a shadow, each its own
-    on: q => !!q.t && !q.demo && q.t.plan !== 'base' && (q.t.kind !== 'area' || its(q).some(o => o.shade || o.h > 0)),
+    // a deck or a bed can have a height when there are shadows to cast, each its own
+    on: q =>
+      !!q.t && !q.demo && q.t.plan !== 'base' && (q.t.kind !== 'area' || shaded() || its(q).some(o => o.h > 0)),
     get: q => {
-      if (isEX(q.t)) return allSame(q, tall, ftS);
-      if (q.t.kind !== 'area') return ftS(q.t.height_ft);
-      const l = its(q).map(shadeH);
-      return l.every(h => h === l[0]) ? ftS(l[0]) : 'Mixed';
+      return its(q).length ? allSame(q, tall, ftS) : ftS(q.t.height_ft);
     },
     raw: q => {
-      if (isEX(q.t)) return ofTree(q, tall, ftS);
-      return q.t.kind === 'area' ? ofTree(q, shadeH, ftS) : ftS(q.t.height_ft);
+      return its(q).length ? ofTree(q, tall, ftS) : ftS(q.t.height_ft);
     },
     put: (q, v) => {
       if (isEX(q.t)) return toFt(v) ? someT(q).forEach(o => (o.h = toFt(v))) : say("Type how tall it is, like 35'.");
-      if (q.t.kind !== 'area') return tieN(q.t, () => (q.t.height_ft = toFt(v)));
-      if (toFt(v)) its(q).forEach(o => (o.h = toFt(v)));
+      if (q.t.kind !== 'area') return sizeAll(q.t, 'h', toFt(v));
+      its(q).forEach(o => (o.h = toFt(v)));
     }
   },
   {
@@ -26613,18 +26880,8 @@ function planSettings(x) {
         })
     );
   if (x.when !== 'remove') {
-    if (shaded()) {
-      box('Shadows', x.shade !== false, v => set('shade', v));
-      sunFields(pick);
-    }
-    rows.push(
-      E('button', {
-        type: 'button',
-        className: 'ac_',
-        textContent: shaded() ? 'Clear every shadow' : 'Shadow everything',
-        onclick: shadeAll
-      })
-    );
+    box('Shadows', shaded(), shadeAll);
+    if (shaded()) sunField(pick);
   }
   if (x.when !== 'remove') box('Patterns', x.fills !== false, v => set('fills', v));
   unders().forEach(f =>
@@ -26649,7 +26906,7 @@ function planSettings(x) {
   return rows;
 }
 // what one sheet can hand to the others like it
-const SHARED = ['side', 'labels', 'rem', 'fills', 'shade', 'air'];
+const SHARED = ['side', 'labels', 'rem', 'fills', 'air'];
 function sheetActs(x) {
   const plan_ = x.kind === 'plan',
     act = (textContent, onclick) => E('button', { type: 'button', className: 'ac_', textContent, onclick }),
@@ -27519,46 +27776,14 @@ const patternList = (ok = () => true) => [
     .map(([g, l]) => [g, ...l.filter(ok).map(f => [f, FILLS[f]])])
     .filter(l => l.length > 1)
 ];
-// anything that stands up can cast a shadow. The sun is the same for the whole project
-function shadowFields(k, l) {
-  const c = l.filter(canShade);
-  if (!c.length || ds) return;
-  const on = c.every(o => o.shade),
-    [x] = c,
-    same = c.every(o => o.type === x.type);
-  k.box('Shadow', on, v => setShade(c, v));
-  if (!on) return;
-  // what grows in a bed has heights of its own
-  if (same && !c.some(o => isBed(o) && growsIn(o).length))
-    k.feet('Height', c.every(o => shadeH(o) === shadeH(x)) ? shadeH(x) : 0, v => {
-      if (!v) return say('Type a height, like 18".');
-      commit(() => {
-        const t = ty(x.type);
-        // paving, beds and old trees differ one by one. Anything else is as tall as the rest of its kind
-        if (isET(x) || (x.k === 'area' && t.look !== 'building')) c.forEach(o => (o.h = v));
-        else {
-          c.forEach(o => delete o.h);
-          t.height_ft = v;
-        }
-      });
-    });
-  sunFields((name, ...a) => k.pick(name, ...a));
-}
-const sunFields = pick => {
-  const s = sunOf(),
-    set = x => commit(() => (D.sun = { ...s, ...x }));
-  pick(
-    'Sun at',
-    HOURS.map(h => [h, hourName(h)]),
-    s.hour,
-    v => set({ hour: +v })
-  );
-  pick(
-    'Season',
-    Object.entries(SEASONS).map(([k, [n]]) => [k, n]),
-    s.season,
-    v => set({ season: v })
-  );
+// where the sun is for the whole project. A time from an older project stays on the list
+const sunField = pick => {
+  const { hour, season } = sunOf(),
+    i = SUNS.findIndex(s => s[1] === hour && s[2] === season);
+  pick('Sun', [...(i < 0 ? [['', 'As it was']] : []), ...SUNS.map(([n], i) => [i, n])], i < 0 ? '' : i, v => {
+    const s = SUNS[+v];
+    if (v !== '' && s) commit(() => (D.sun = { hour: s[1], season: s[2] }));
+  });
 };
 // a flat gray, and marks over it if any
 function tonedFields(k, t) {
@@ -27864,7 +28089,6 @@ function typedBar(k, l, typed) {
   if (!typed.some(o => isBlock(o) || isET(o))) materialField(k, typed, same);
   if (typed.length === l.length && splitOff()) k.act('Make unique', makeUnique, { title: 'Key: Ctrl+U' });
   if (!ds && same) finUI(k, typed);
-  if (typed.length === l.length) shadowFields(k, typed);
   hiddenLabelAct(k, typed);
   if (ds) labelFields(k, x, typed, all);
   else if (grade) {
@@ -28198,6 +28422,8 @@ const SHORTCUTS = [
       ['SP', 'Split'],
       ['ST', 'Straighten between two points'],
       ['OV', 'Trim overlaps: click what stays'],
+      ['MA', 'Match: click what it should be the same as'],
+      ['SH', 'Shadows on or off'],
       ['N', 'While dragging: bring neighbors along'],
       [[']', '['], 'Bring above, send below'],
       [['Ctrl', 'Z'], 'Undo']
@@ -28208,6 +28434,7 @@ const SHORTCUTS = [
     [
       ['Brick path', 'Names the new shape you have selected'],
       ['/', 'Say anything about what is selected'],
+      ['//', 'Select what is similar'],
       ['/ $12', 'Its price'],
       ["/ 6' high", 'Its height'],
       [['Shift', 'T'], 'Its row in the table, and back'],
@@ -29525,7 +29752,8 @@ const CM = [
     }
   ],
   ['Break apart', '', 'explode block', () => breakApart()],
-  ['Shadows', 'sh', 'on what is selected, or on everything', () => shadeCmd()],
+  ['Shadows', 'sh', 'on or off', () => shadeAll()],
+  ['Match', 'ma', 'make it the same as another', () => startMatch()],
   ['Make unique', 'mu', 'its own material or block. Ctrl+U', () => makeUnique()],
   ['Table row', 'ta', 'of what is selected. Shift+T', () => toRow()],
   ['Join', 'j', 'shapes or lines into one', () => knitStart('join')],
@@ -30000,7 +30228,7 @@ const OTHERS = [
 /* with something selected, words can be about it. What has no name yet is named by them. For the rest, drawing comes first unless it can only be a fact, and "/" makes every word about it */
 function suggest(q) {
   const l = tellOf();
-  if (SAYING && l.length) return describe(l, q);
+  if (SAYING && l.length) return factSug(l, q);
   const L = lookUp(q);
   if (!l.length || q.trim().length < 3) return L;
   const to = /^(change |turn |make )?(it |this )?(in)?to\b/i.test(q.trim()),
@@ -30176,10 +30404,22 @@ function listSug(on = true) {
   bar.placeholder = SAYING ? 'What it is, or its height' : 'Type a command';
   findE.classList.toggle('say_', SAYING);
   sug = on && !num_ ? suggest(q) : [];
-  si = 0;
-  b.hidden = !sug.length && !(on && q.trim() && !num_);
+  const head = on ? factHead() : '';
+  si = SAYING && SAY.view !== 'edit' && !q ? Math.max(0, Math.min(SAY.at, sug.length - 1)) : 0;
+  // the choice it has now is the one picked out
+  if (SAYING && SAY.view === 'edit' && q === SAY.raw)
+    si = Math.max(
+      0,
+      sug.findIndex(s => s.h === 'now')
+    );
+  SAY.moved = false;
+  SAY.blank = !q;
+  const c_ = SAYING && SAY.view === 'edit' && toSay(tellOf()).find(c => c.k === SAY.key);
+  findE.style.setProperty('--fact', c_ ? JSON.stringify(factName(c_)) : '');
+  findE.classList.toggle('fact_', !!c_);
+  b.hidden = !sug.length && !head && !(on && q.trim() && !num_);
   b.replaceChildren(
-    ...(sug.length ? [] : [E('p', { className: 'mute', textContent: 'No match.' })]),
+    ...(head || !sug.length ? [E('p', { className: 'mute', textContent: head || 'No match.' })] : []),
     ...sug.map((s, i) => {
       const e = E(
         'button',
@@ -30189,13 +30429,30 @@ function listSug(on = true) {
       );
       e.onpointerdown = v => v.preventDefault();
       e.onclick = () => runSug(s);
+      if (s.like) e.onpointerenter = () => pointSug(i);
       return e;
     })
   );
+  pointSug(si);
+}
+// the row the arrows are on
+function pointSug(i) {
+  si = i;
+  const l = [...$('#sug').querySelectorAll('button')];
+  l.forEach((c, j) => (c.className = j === i ? 'on' : ''));
+  if (l[i]) l[i].scrollIntoView({ block: 'nearest' });
+  if (!SAYING) return;
+  if (SAY.view !== 'edit') SAY.at = i;
+  if (SAY.view === 'like') over();
 }
 function runSug(s) {
   const b = $('#bar');
-  SAYING = false;
+  // a fact is filled in and the list comes back, ready for the next one
+  if (SAYING) {
+    s.go();
+    if (!s.stay) backToFacts();
+    return;
+  }
   if (!s.t || !/^Go to/.test(s.t)) last = s;
   b.value = '';
   b.blur();
@@ -30307,7 +30564,7 @@ bar.onfocus = () => {
 bar.onblur = () =>
   setTimeout(() => {
     if (document.activeElement !== bar && !buf) {
-      SAYING = false;
+      if (SAYING) closeFacts();
       listSug(false);
       $('#find').classList.remove('open');
     }
@@ -30316,9 +30573,11 @@ bar.oninput = () => {
   const v = bar.value.toLowerCase();
   if (!SAYING && v[0] === '/' && tellOf().length) {
     SAYING = true;
+    SAY = { view: 'list', at: 0 };
     bar.value = bar.value.slice(1);
     return listSug();
   }
+  if (SAYING && factInput()) return;
   if (!SAYING && keyMode === 'now' && /^\d+[a-wyz]+$/.test(v) && codes_().includes(v)) {
     bar.blur();
     return fire(v);
@@ -30329,15 +30588,16 @@ bar.onkeydown = e => {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
     if (sug.length) {
-      si = (si + (e.key === 'ArrowDown' ? 1 : -1) + sug.length) % sug.length;
-      [...$('#sug').children].forEach((c, i) => (c.className = i === si ? 'on' : ''));
+      pointSug((si + (e.key === 'ArrowDown' ? 1 : -1) + sug.length) % sug.length);
+      SAY.moved = true;
     }
     return;
   }
+  if (SAYING && tellOf().length && factKey(e)) return;
   if (e.key === 'Escape') {
+    if (SAYING) return closeFacts();
     bar.value = '';
     bar.blur();
-    if (SAYING) return void (SAYING = false);
     return esc_();
   }
   if (e.key === ' ' && !SAYING) {
@@ -30554,15 +30814,7 @@ function describe(l, q) {
     fact = (f, every) => a => setFact(a, f.c, f.v, every),
     words = f => f.c.h + ': ' + (f.c.k === 'price' ? '$' : '') + f.v,
     done = f => cap1(words(f)) + '.';
-  if (!q) {
-    // everything there is to say about it, and what it says now
-    return (q0 ? colsFor(q0) : []).map(c => ({
-      s: 1,
-      t: c.k === 'name' ? 'What it is' : c.h,
-      h: String((c.k === 'name' && isSk(q0.t) ? '' : c.get(q0)) || '\u2014'),
-      go: () => (c.k === 'name' ? sayIt(isSk(q0.t) ? '' : q0.t.name) : sayIt(c.h.toLowerCase() + ' '))
-    }));
-  }
+  if (!q) return [];
   // a note is all one, commas and all
   const parts = (/^notes?\b/i.test(q) ? [q] : q.split(/\s*,\s+|,(?=[^\d\s])/)).map(x => x.trim()).filter(Boolean),
     f0 = q0 ? readFact(parts[0], q0) : [],
@@ -30572,7 +30824,17 @@ function describe(l, q) {
     ok = r => r.every(Boolean);
   f0.forEach((f, i) => {
     if (!f.v) {
-      out.push({ s: 140, t: f.c.h, h: String(f.c.get(q0) || '\u2014'), go: () => sayIt(f.c.h.toLowerCase() + ' ') });
+      out.push({
+        s: 140,
+        t: f.c.h,
+        h: String(f.c.get(q0) || '\u2014'),
+        stay: 1,
+        go: () =>
+          openFact(
+            f.c.k,
+            toSay(l).findIndex(c => c.k === f.c.k)
+          )
+      });
       return;
     }
     const r = i ? [] : tail(q0.t);
@@ -30591,11 +30853,10 @@ function describe(l, q) {
             L_.map(done).join(' ')
           )
         });
-    // the same as typing in its row: it goes for all of them. How wide a plant is, each has its own
-    const s = (f.sure ? 135 : f.own ? 130 : 112) - i,
-      own = f.c.k === 'width' && !thin_(q0.t) ? 0.5 : 0;
-    e(false, n ? (l.length > 1 ? 'only these ' + l.length : 'only this one') : many, s - (n ? 0.4 : 0) + own);
-    if (n) e(true, 'all ' + (n + l.length) + ', ' + q0.t.name.toLowerCase(), s);
+    // it is about what is selected. The rest of its kind is the second choice
+    const s = (f.sure ? 135 : f.own ? 130 : 112) - i;
+    e(false, n ? (l.length > 1 ? 'only these ' + l.length : 'only this one') : many, s);
+    if (n) e(true, 'all ' + (n + l.length) + ', ' + q0.t.name.toLowerCase(), s - 0.4);
   });
   // a name. The size after it is how wide it is
   if (!sure && !factish(parts[0]) && /\p{L}{2}/u.test(parts[0])) {
@@ -30677,7 +30938,288 @@ function describe(l, q) {
 function sayIt(v = '') {
   if (!tellOf().length) return say('Select something first.');
   SAYING = true;
+  SAY = { view: 'list', at: 0 };
   toBar(v);
+}
+
+// The list under "/": every fact about what is selected, opened and filled in with the arrows and Enter. "//" selects what is like it
+/* what the box is showing. view: 'list' of facts, 'edit' for one of them, or 'like'. at: the row it was left on.
+   key, raw: the fact being filled in, and what it said. picks: the likenesses that were ticked. from: what was selected before "//" */
+let SAY = { view: 'list', at: 0 };
+const byKind = l => {
+    const m = new Map();
+    l.forEach(o => m.set(o.type, [...(m.get(o.type) || []), o]));
+    return [...m.values()];
+  },
+  // the facts everything selected has
+  toSay = l => {
+    const g = byKind(l).map(k => colsFor(rowOf(k)));
+    return g.length ? g[0].filter(c => g.every(x => x.some(y => y.k === c.k))) : [];
+  },
+  valueOf = (c, l) => {
+    const t = ty(l[0].type);
+    if (c.k === 'name' && isSk(t)) return '';
+    if (c.k === 'note' && l.length === 1 && l[0].say) return l[0].say;
+    return String(c.get(rowOf(l)) || '');
+  },
+  factNow = (k, l) => {
+    const v = byKind(l).map(g =>
+      valueOf(
+        colsFor(rowOf(g)).find(c => c.k === k),
+        g
+      )
+    );
+    return v.every(x => x === v[0]) ? v[0] : 'Mixed';
+  },
+  factName = c => (c.k === 'name' ? 'What it is' : c.h),
+  factRows = l =>
+    toSay(l).map((c, i) => ({ t: factName(c), h: factNow(c.k, l) || '\u2014', go: () => openFact(c.k, i), stay: 1 }));
+// one fact, with what it says now ready to type over. v: a first letter already typed
+function openFact(k, at = SAY.at, v) {
+  const l = tellOf(),
+    c = toSay(l).find(c => c.k === k),
+    now = c && factNow(k, l),
+    raw = now === 'Mixed' ? '' : c.raw && byKind(l).length === 1 ? String(c.raw(rowOf(l)) || '') : now;
+  if (!c) return;
+  SAY = { ...SAY, view: 'edit', key: k, at, raw };
+  bar.value = v ?? raw;
+  if (v === undefined) bar.select();
+  listSug();
+}
+function backToFacts() {
+  if (!tellOf().length) return closeFacts();
+  SAY = { ...SAY, view: 'list' };
+  bar.value = '';
+  if (document.activeElement !== bar) bar.focus();
+  listSug();
+}
+function closeFacts() {
+  SAYING = false;
+  SAY = { view: 'list', at: 0 };
+  bar.value = '';
+  bar.blur();
+  listSug(false);
+  over();
+}
+// the same change for everything selected, each kind of thing by its own rules, and nothing else of its kind
+function putFact(k, v) {
+  const ids = tellOf().map(o => o.id),
+    n = edits;
+  commit(() =>
+    byKind(ids.map(byId)).forEach(l => {
+      const c = colsFor(rowOf(l)).find(c => c.k === k);
+      if (!v && k === 'finish') return l.forEach(o => delete o.fin);
+      if (c) setFact(l, c, v, false);
+    })
+  );
+  sel = new Set(ids.filter(byId));
+  if (edits === n) return;
+  const c = toSay(tellOf()).find(c => c.k === k);
+  opts();
+  over();
+  panel();
+  if (c) say(factName(c) + ': ' + (factNow(k, tellOf()) || 'none') + '.');
+}
+// what can be put in the fact that is open: its choices, or what was typed
+function fillRows(l, q) {
+  const k = SAY.key,
+    c = toSay(l).find(c => c.k === k),
+    v = q.trim(),
+    same = v === SAY.raw,
+    low = v.toLowerCase(),
+    who = l.length > 1 ? 'all ' + l.length : '';
+  if (!c) return [];
+  if (k === 'name') return same ? [] : describe(l, v).filter(s => /^Make it /.test(s.t));
+  const list = (c.list ? c.list(rowOf(l)) : []).map(o => ({
+    t: o,
+    h: sameF(o, factNow(k, l)) ? 'now' : '',
+    go: () => putFact(k, o)
+  }));
+  if (same) return list;
+  if (!v) return [{ t: 'Leave it blank', h: who, go: () => putFact(k, '') }];
+  const starts = list.filter(o => o.t.toLowerCase().startsWith(low)),
+    holds = list.filter(o => !starts.includes(o) && hits(o.t.toLowerCase().split(/[\s,]+/), low)),
+    only = ['pattern', 'tone', 'count'].includes(k),
+    typed_ = { t: (k === 'price' && !/^\$/.test(v) ? '$' : '') + v, h: who, go: () => putFact(k, v) };
+  return [...starts, ...(only || starts.some(o => sameF(o.t, v)) ? [] : [typed_]), ...holds];
+}
+/* ---------- like it ---------- */
+/* the ways things can be alike. of: what a thing is in that way, or nothing. t: how to say it */
+const LIKE = [
+    { of: o => o.type, t: v => ty(v).name },
+    { of: o => (blank_(o) ? 1 : ''), t: () => 'No name yet' },
+    { of: o => (PLANTS.includes(ty(o.type).look) ? ty(o.type).look : ''), t: v => 'All ' + v + 's' },
+    { of: o => (PLANTS.includes(ty(o.type).look) ? 1 : ''), t: () => 'All plants' },
+    { of: o => (isPlant(o) ? ftS(wide(o)) : ''), t: v => v + ' wide' },
+    { of: o => (isPlant(o) ? ty(o.type).size : ''), t: v => 'Size: ' + v },
+    { of: o => (isPlant(o) ? '' : madeOf(ty(o.type))), t: v => 'Made of ' + v.toLowerCase() },
+    { of: o => factOf(o, 'finish'), t: v => 'Finish: ' + v.toLowerCase() },
+    { of: o => (isPlant(o) ? '' : factOf(o, 'pattern')), t: v => 'Pattern: ' + v.toLowerCase() },
+    { of: o => (isPlant(o) ? '' : ty(o.type).group), t: v => 'All ' + v.toLowerCase() },
+    { of: o => (hasPrice(o) ? '' : 1), t: () => 'No price yet' },
+    { of: o => (o.in ? 1 : 2), t: v => (v === 1 ? 'New' : 'Existing') },
+    {
+      of: o => (D.sites.length > 1 ? parOf(o) : ''),
+      t: v => 'On ' + ((D.sites.find(s => s.id === v) || {}).name || 'this lot')
+    }
+  ],
+  factOf = (o, k) => {
+    const c = colsFor(rowOf([o])).find(c => c.k === k),
+      v = c ? valueOf(c, [o]) : '';
+    return v === 'None' ? '' : v;
+  },
+  hasPrice = o => ty(o.type).unit_cost > 0,
+  // what can be selected on this sheet
+  poolOf = () =>
+    here().filter(o => o.type !== undefined && o.id >= 0 && !o.only && !isF(o) && !isG(o) && !unseen(o) && !held_(o));
+function likeOf(l) {
+  const pool = poolOf(),
+    ids = new Set(l.map(o => o.id)),
+    seen = new Set();
+  return LIKE.flatMap((k, i) => {
+    const v = k.of(l[0]);
+    if (!v || !l.every(o => k.of(o) === v)) return [];
+    const m = pool.filter(o => ids.has(o.id) || k.of(o) === v).map(o => o.id),
+      s = m.join();
+    // one that adds nothing, or is the same things as another
+    if (m.length <= l.length || seen.has(s)) return [];
+    seen.add(s);
+    return [{ i, t: k.t(v), ids: m }];
+  });
+}
+// the things a row would select, along with what was ticked
+const likeIds = r => {
+    const on = SAY.like.filter(x => SAY.picks.has(x.i) || x === r);
+    return on.length ? on[0].ids.filter(id => on.every(x => x.ids.includes(id))) : [];
+  },
+  likeRows = q =>
+    SAY.like
+      .filter(r => !q || r.t.toLowerCase().includes(q.trim().toLowerCase()))
+      .map(r => ({
+        t: (SAY.picks.has(r.i) ? '\u2713 ' : '') + r.t,
+        h: String(likeIds(r).length),
+        like: r,
+        stay: 1,
+        go: () => pickLike(r)
+      })),
+  // what lights up in the drawing
+  likeLit = () => (SAYING && SAY.view === 'like' && sug[si] && sug[si].like ? likeIds(sug[si].like) : []);
+function openLike(from = tellOf().map(o => o.id)) {
+  const l = from.map(byId).filter(Boolean);
+  if (!l.length) return;
+  SAY = { view: 'like', at: 0, picks: new Set(), from, like: likeOf(l) };
+  bar.value = '';
+  listSug();
+  over();
+}
+function pickLike(r) {
+  const l = likeIds(r).map(byId).filter(Boolean),
+    { from } = SAY;
+  if (!l.length) return;
+  SAY = { view: 'list', at: 0, from };
+  choose(l, l.length + ' selected.');
+  backToFacts();
+}
+/* ---------- in the box ---------- */
+const factSug = (l, q) =>
+  SAY.view === 'like' ? likeRows(q) : SAY.view === 'edit' ? fillRows(l, q) : q.trim() ? describe(l, q) : factRows(l);
+// the line over the list
+function factHead() {
+  const l = tellOf();
+  if (!SAYING || !l.length) return '';
+  if (SAY.view === 'like')
+    return SAY.like.length ? 'Select. Space to combine.' : 'Nothing else like it on this sheet.';
+  if (SAY.view === 'edit')
+    return sug.length
+      ? ''
+      : bar.value.trim() === SAY.raw || !bar.value.trim()
+        ? 'Type it, then Enter.'
+        : 'Keep typing.';
+  if (bar.value.trim()) return '';
+  if (l.length > 1) return l.length + ' selected. / again for more like them.';
+  const n = poolOf().filter(o => o.type === l[0].type).length;
+  return (n > 1 ? 'This one of ' + n + '. ' : '') + '/ again for more like it.';
+}
+// typing in the box. true: it was taken care of
+function factInput() {
+  const v = bar.value;
+  if (SAY.view === 'list' && v[0] === '/') {
+    openLike();
+    return true;
+  }
+  // a letter with a fact picked out goes into that fact
+  if (SAY.view === 'list' && v.length === 1 && si > 0 && SAY.blank) {
+    const c = toSay(tellOf())[si];
+    if (c) {
+      openFact(c.k, si, v);
+      return true;
+    }
+  }
+  if (SAY.view === 'like' && v[0] === '/') bar.value = v.slice(1);
+  return false;
+}
+function factKey(e) {
+  const k = e.key,
+    v = bar.value,
+    go = () => {
+      e.preventDefault();
+      return true;
+    },
+    start = !bar.selectionStart && !bar.selectionEnd;
+  // undo what was just filled in, and stay in the list
+  if (SAY.view === 'list' && !v && (e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') {
+    e.shiftKey ? hist(redo, undo) : hist(undo, redo);
+    backToFacts();
+    return go();
+  }
+  if (SAY.view === 'like') {
+    if (k === ' ' && !v && sug[si]) {
+      const { i } = sug[si].like;
+      SAY.at = si;
+      SAY.picks.has(i) ? SAY.picks.delete(i) : SAY.picks.add(i);
+      listSug();
+      over();
+      return go();
+    }
+    if (k === 'Escape' || (k === 'ArrowLeft' && start)) {
+      choose(SAY.from.map(byId).filter(Boolean), '');
+      SAY = { view: 'list', at: 0 };
+      backToFacts();
+      over();
+      return go();
+    }
+    if ((k === 'Enter' || (k === 'ArrowRight' && !v)) && sug[si]) {
+      runSug(sug[si]);
+      return go();
+    }
+    return k === 'Enter' ? go() : false;
+  }
+  if (SAY.view === 'edit') {
+    if (
+      k === 'Escape' ||
+      (k === 'ArrowLeft' && (start || (v === SAY.raw && bar.selectionEnd > bar.selectionStart)))
+    ) {
+      backToFacts();
+      return go();
+    }
+    if (k === 'Enter') {
+      if (sug[si] && (v.trim() !== SAY.raw || SAY.moved)) runSug(sug[si]);
+      else if (v.trim() === SAY.raw) backToFacts();
+      else say('Nothing matches \u201c' + v.trim() + '\u201d.');
+      return go();
+    }
+    return false;
+  }
+  if (v) return false;
+  if ((k === 'Enter' || k === 'ArrowRight') && sug[si]) {
+    runSug(sug[si]);
+    return go();
+  }
+  if (k === 'ArrowLeft' && SAY.from) {
+    openLike(SAY.from);
+    return go();
+  }
+  return false;
 }
 
 // The keyboard. As in Rayon, a command starts the moment its letters are complete. Words still work, through the search bar
@@ -31319,6 +31861,7 @@ const HINT = {
   knit: '',
   split: 'Pick two points across the shape.',
   overlaps: 'Click what stays. Click again to switch.',
+  match: 'Click what it should be the same as.',
   space: 'Click an empty space to fill it.',
   straight: 'Pick two points on a shape. The edge between them goes straight.',
   addpt: 'Click along an edge, or type a distance from its nearer end.',
@@ -33051,6 +33594,7 @@ function click_(p) {
   if (k === 'guide') return guideClick(p);
   if (k === 'addpt') return ptClick(p);
   if (k === 'overlaps') return cutClick(p);
+  if (k === 'match') return matchClick(p);
   if (k === 'space') return fillClick(p);
   if (k === 'straight') return straightClick(p);
   if (k === 'extend') {
@@ -36165,7 +36709,7 @@ function splitLine(o, a, b) {
 }
 
 /* join, subtract, common: what will happen is drawn before the click */
-const RAWT = ['trim', 'knit', 'addpt', 'space', 'straight', 'overlaps'];
+const RAWT = ['trim', 'knit', 'addpt', 'space', 'straight', 'overlaps', 'match'];
 const rawTool = k => RAWT.includes(k) || k === 'guide';
 
 const KNIT = {
@@ -36304,6 +36848,7 @@ let KG = {};
 
 function ghostKnit() {
   if (T.k === 'overlaps') return ghostCuts();
+  if (T.k === 'match') return ghostMatch();
   if (['space', 'straight'].includes(T.k)) return ghostEdges();
   if (T.k === 'knit') {
     const { a, o } = knitAim();
@@ -39045,6 +39590,89 @@ function ghostCuts() {
   return h;
 }
 
+// Match: click the thing these should be the same as
+const okMatch = o =>
+    !!o && o.type !== undefined && !isF(o) && !isG(o) && !isSk(ty(o.type)) && ty(o.type).plan !== 'base',
+  // whether one can turn into the kind the other is
+  fitsMatch = (o, s) => o !== s && (o.k !== 'point' || ty(s.type).kind === 'point'),
+  matchName = o => (isET(o) ? cap1(o.sp || 'existing tree') : ty(o.type).name),
+  toMatch = () => (T.ids || []).map(byId).filter(Boolean);
+function startMatch() {
+  if (onDetail() || ds) return say('Things are matched on a plan.');
+  const ids = tellOf().map(o => o.id);
+  setTool('match', { ids });
+  say(ids.length ? 'Click what it should be the same as.' : 'Click the one to copy from.');
+}
+/* the same kind, size and finish as s. Where it is, its shape and its own note stay */
+function matchTo(l, s) {
+  l = l.filter(o => fitsMatch(o, s));
+  if (!l.length) return 0;
+  const ids = l.map(o => o.id);
+  commit(() => {
+    const was = new Set(l.map(o => o.type)),
+      t = ty(s.type),
+      old = l.filter(isET),
+      rest = l.filter(o => !isET(o));
+    // a tree that was already there takes the species. How big it is was measured
+    if (old.length) nameTrees(old, isET(s) ? s.sp || 'Tree' : t.name);
+    if (old.length && !isET(s) && t.botanical) old.forEach(o => (o.bot = t.botanical));
+    if (isET(s)) return rest.length ? beIt(rest, s.sp || 'Tree') : undefined;
+    rest.forEach(o => {
+      if (o.type !== t.id && become(o, t, isBand(s) ? wide(s) * 12 : 0) === false) return;
+      ['w', 'h', 'fin', 'ring', 'pen'].forEach(k => {
+        if (k === 'h' && o.k !== 'point') return;
+        if (s[k] === undefined) delete o[k];
+        else o[k] = s[k];
+      });
+      delete o.fins;
+    });
+    memo = new Map();
+    putAway(was);
+  });
+  sel = new Set(ids.filter(byId));
+  say((l.length > 1 ? l.length + ' are ' : 'Now ') + matchName(byId(ids[0]) || s).toLowerCase() + '.');
+  return l.length;
+}
+function matchClick(p) {
+  const o = pick(p),
+    l = toMatch(),
+    s = T.src && byId(T.src);
+  if (!okMatch(o)) return say('Nothing to match there.');
+  if (l.length) {
+    if (!l.some(x => fitsMatch(x, o)))
+      return say(l.includes(o) ? 'Click a different one.' : "It can't be the same as that.");
+    matchTo(l, o);
+    const keep = new Set(sel),
+      m = $('#hint').textContent;
+    setTool('select');
+    sel = keep;
+    opts();
+    over();
+    panel();
+    return say(m);
+  }
+  if (!s) {
+    T.src = o.id;
+    over();
+    return say(matchName(o) + '. Now click what should be the same. Esc to finish.');
+  }
+  if (!fitsMatch(o, s)) return say(o === s ? 'Click a different one.' : "It can't be the same as that.");
+  matchTo([o], s);
+  sel.clear();
+  over();
+}
+// what is changing, and what it would match
+function ghostMatch() {
+  const o = inWin(S(cur)) && pick(RAW),
+    s = T.src && byId(T.src),
+    l = toMatch(),
+    ok = okMatch(o) && (l.length ? l.some(x => fitsMatch(x, o)) : !s || fitsMatch(o, s));
+  return (
+    [...l, s].filter(Boolean).map(litUp).join('') +
+    (ok ? litUp(o) + tag_(S(RAW), s ? 'Make it ' + matchName(s).toLowerCase() : matchName(o)) : '')
+  );
+}
+
 // A project as plain files: drawings as SVG, the table as CSV, the rest as JSON
 const FILES = [
     ['plan/1-ground.svg', 'ground'],
@@ -39082,7 +39710,6 @@ function tagOf(o) {
     'fa',
     'jt',
     'trunk',
-    'shade',
     'pc',
     'fin',
     'pen',
@@ -39192,6 +39819,7 @@ function files() {
         notes: D.kn,
         issues: D.issues,
         blocks: lean(D).blocks,
+        ...(D.shade ? { shadows: 1 } : {}),
         ...(D.sun ? { sun: D.sun } : {}),
         ...(D.nat ? { patterns: D.nat } : {}),
         ...(D.iv ? { contours_every_ft: D.iv } : {}),
@@ -39427,6 +40055,7 @@ function load(f) {
     ...(Array.isArray(J.issues) ? { issues: J.issues } : {}),
     ...(J.notes && !Array.isArray(J.notes) ? { kn: J.notes } : {}),
     ...(+J.patterns ? { nat: +J.patterns } : {}),
+    ...(J.shadows ? { shade: 1 } : {}),
     ...(J.sun && SEASONS[J.sun.season] && HOURS.includes(+J.sun.hour)
       ? { sun: { hour: +J.sun.hour, season: J.sun.season } }
       : {}),
@@ -39568,19 +40197,25 @@ const headKey = h => {
       .join('\n');
     return uncsv(q);
   };
-function codeFor(n) {
-  const w = String(n)
+// the words of a name, less any cultivar
+const lettersOf = n =>
+    String(n || '')
       .replace(/['"‘’“”].*$/, '')
       .replace(/[^\p{L} ]/gu, ' ')
       .trim()
       .split(/\s+/)
-      .filter(x => x.toLowerCase() !== 'x')
+      .filter(x => x && !/^x$/i.test(x))
       .map(x => x.toUpperCase()),
-    used = c => D.types.some(t => t.id.toUpperCase() === c),
-    a = w[0] || 'P',
-    b = w[1] || a.slice(1) || 'X',
-    L = [a[0] + b[0], a[0] + b.slice(0, 2), a.slice(0, 2) + b[0], a.slice(0, 2) + b.slice(0, 2)];
-  const c = L.find(c => !used(c));
+  // the short keys a plant can have inside a project. Its tag on a sheet comes from its botanical name
+  codesOf = n => {
+    const [a = 'P', w] = lettersOf(n),
+      b = w || a.slice(1) || 'X';
+    return [a[0] + b[0], a[0] + b.slice(0, 2), a.slice(0, 2) + b[0], a.slice(0, 2) + b.slice(0, 2)];
+  };
+function codeFor(n) {
+  const used = c => D.types.some(t => t.id.toUpperCase() === c),
+    L = codesOf(n),
+    c = L.find(c => !used(c));
   if (c) return c;
   let i = 2;
   while (used(L[0] + i)) i++;
@@ -39672,6 +40307,7 @@ function addRows(txt) {
           t.look = LOOK[r.look] ? r.look : { area: 'lawn', line: 'edging', point: 'shrub' }[r.kind];
         }
         t.name = r.name || r.botanical || t.id;
+        if (r.id && isPL(t) && !r.tag) t.tag = String(r.id).toUpperCase();
         const i = D.types.map(x => x.plan).lastIndexOf('plant');
         D.types.splice(t.plan === 'plant' && i >= 0 ? i + 1 : D.types.length, 0, t);
         a++;
@@ -39699,94 +40335,6 @@ function addRows(txt) {
     '.'
   );
 }
-// a new key follows the plant everywhere it is used
-const codesOf = n => {
-  const w = String(n || '')
-      .replace(/['"‘’“”].*$/, '')
-      .replace(/[^\p{L} ]/gu, ' ')
-      .trim()
-      .split(/\s+/)
-      .filter(x => x.toLowerCase() !== 'x')
-      .map(x => x.toUpperCase()),
-    a = w[0] || 'P',
-    b = w[1] || a.slice(1) || 'X';
-  return [a[0] + b[0], a[0] + b.slice(0, 2), a.slice(0, 2) + b[0], a.slice(0, 2) + b.slice(0, 2)];
-};
-/* a plant's tag comes from its botanical name, or its common name until it has one. A project issued from an older version keeps the tags it went out with */
-function reCode(t, n0) {
-  if (!PLANTS.includes(t.look) || t.ownkey || D.issues?.length || isET({ type: t.id })) return;
-  const id = t.id.replace(/\d+$/, ''),
-    want = t.botanical || t.name;
-  if (codesOf(want).includes(id)) return;
-  if (
-    !codesOf(n0).includes(id) &&
-    !codesOf(t.name).includes(id) &&
-    !t.auto_ &&
-    ![...defTypes(), ...BASIC()].some(d => d.id === t.id && !sameF(d.name, t.name))
-  )
-    return;
-  const o = t.id;
-  t.id = '\u0000';
-  const v = codeFor(want);
-  t.auto_ = 1;
-  reId(t, o, v);
-}
-const eyeIds = (o, v) =>
-  ['eye', 'lock'].forEach(w => {
-    if (D[w]) D[w] = D[w].map(k => (k === o ? v : k === 'x:' + o ? 'x:' + v : k));
-  });
-function reId(t, o, v) {
-  t.id = v;
-  D.items.forEach(x => {
-    if (x.type === o) x.type = v;
-  });
-  D.frames.forEach(f => {
-    if (f.key === o && isD(f)) f.key = v;
-    if (f.about === o) f.about = v;
-  });
-  if (D.blocks && D.blocks[o]) {
-    D.blocks[v] = D.blocks[o];
-    delete D.blocks[o];
-  }
-  eyeIds(o, v);
-  for (const k of Object.keys(D.kn || {})) {
-    const n = k
-      .split(':')
-      .map(x => (x === o ? v : x))
-      .join(':');
-    if (n !== k) {
-      D.kn[n] = D.kn[k];
-      delete D.kn[k];
-    }
-  }
-  if (D.base === o) D.base = v;
-  if (opt.type === o) opt.type = v;
-  if (NEWT === o) NEWT = v;
-  memo = new Map();
-}
-function rekey(t, v) {
-  v = v.trim();
-  if (v === t.id) return;
-  if (!/^[\w.-]{1,8}$/.test(v) || D.types.some(x => x.id.toLowerCase() === v.toLowerCase() && x !== t)) {
-    panel();
-    return say('Tag must be 1 to 8 characters and unique.');
-  }
-  const o = t.id;
-  commit(() => {
-    t.id = v;
-    D.items.forEach(x => {
-      if (x.type === o) x.type = v;
-    });
-    D.frames.forEach(f => {
-      if (f.key === o && isD(f)) f.key = v;
-      if (f.about === o) f.about = v;
-    });
-    eyeIds(o, v);
-    if (D.base === o) D.base = v;
-    if (opt.type === o) opt.type = v;
-  });
-  say('Now ' + v + '.');
-}
 
 // What older projects carry, brought up to date when they open
 function tidyD() {
@@ -39808,9 +40356,31 @@ function tidyD() {
       D.prt = { ...D.prt, 'c:office note': 0 };
     }
   }
-  D.types
-    .filter(t => isPL(t) && t.botanical && !t.ownkey && D.items.some(o => o.type === t.id))
-    .forEach(t => reCode(t, t.name));
+  if (!(D.nat > 2)) {
+    const own = [...defTypes(), ...BASIC()].map(t => t.id);
+    D.types
+      .filter(t => isPL(t) && !isET({ type: t.id }))
+      .forEach(t => {
+        // a tag that somebody chose, or that went out on a sheet, stays
+        const id = t.id.replace(/\d+$/, '');
+        if (
+          !t.tag &&
+          (t.ownkey || D.issues?.length || ![...own, ...codesOf(t.botanical), ...codesOf(t.name)].includes(id))
+        )
+          t.tag = t.id.toUpperCase();
+        t.ownkey = '';
+        // any tree by name used to start out as big as a red maple
+        if (t.width_ft === 40 && t.height_ft === 50 && t.spacing_ft === 30) Object.assign(t, sizeFor(t.name));
+      });
+    // shadows were turned on one thing at a time. A deck or a bed that had one keeps the height it cast it from
+    D.items.forEach(o => {
+      if (!o.shade) return;
+      if (!o.only) D.shade = 1;
+      if (o.k === 'area' && !tall(o)) o.h = shadeH(o);
+      delete o.shade;
+    });
+    D.frames.forEach(f => delete f.shade);
+  }
   D.types.forEach(t => {
     // granite in blocks used to be drawn as gravel
     const words = t.name + ' ' + t.made + ' ' + t.layers;
@@ -39824,7 +40394,7 @@ function tidyD() {
     }
     ownTone(t);
   });
-  D.nat = 2;
+  D.nat = 3;
   // what comes out had two kinds of row. Notes kept on one move to the other
   Object.keys(D.kn || {})
     .filter(k => k.startsWith('x:'))

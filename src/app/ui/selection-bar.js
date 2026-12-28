@@ -267,7 +267,6 @@ function typedBar(k, l, typed) {
   if (!typed.some(o => isBlock(o) || isET(o))) materialField(k, typed, same);
   if (typed.length === l.length && splitOff()) k.act('Make unique', makeUnique, { title: 'Key: Ctrl+U' });
   if (!ds && same) finUI(k, typed);
-  if (typed.length === l.length) shadowFields(k, typed);
   hiddenLabelAct(k, typed);
   if (ds) labelFields(k, x, typed, all);
   else if (grade) {

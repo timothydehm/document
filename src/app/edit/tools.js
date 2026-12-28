@@ -117,6 +117,7 @@ const HINT = {
   knit: '',
   split: 'Pick two points across the shape.',
   overlaps: 'Click what stays. Click again to switch.',
+  match: 'Click what it should be the same as.',
   space: 'Click an empty space to fill it.',
   straight: 'Pick two points on a shape. The edge between them goes straight.',
   addpt: 'Click along an edge, or type a distance from its nearer end.',

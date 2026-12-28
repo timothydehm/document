@@ -74,19 +74,25 @@ const headKey = h => {
       .join('\n');
     return uncsv(q);
   };
-function codeFor(n) {
-  const w = String(n)
+// the words of a name, less any cultivar
+const lettersOf = n =>
+    String(n || '')
       .replace(/['"‘’“”].*$/, '')
       .replace(/[^\p{L} ]/gu, ' ')
       .trim()
       .split(/\s+/)
-      .filter(x => x.toLowerCase() !== 'x')
+      .filter(x => x && !/^x$/i.test(x))
       .map(x => x.toUpperCase()),
-    used = c => D.types.some(t => t.id.toUpperCase() === c),
-    a = w[0] || 'P',
-    b = w[1] || a.slice(1) || 'X',
-    L = [a[0] + b[0], a[0] + b.slice(0, 2), a.slice(0, 2) + b[0], a.slice(0, 2) + b.slice(0, 2)];
-  const c = L.find(c => !used(c));
+  // the short keys a plant can have inside a project. Its tag on a sheet comes from its botanical name
+  codesOf = n => {
+    const [a = 'P', w] = lettersOf(n),
+      b = w || a.slice(1) || 'X';
+    return [a[0] + b[0], a[0] + b.slice(0, 2), a.slice(0, 2) + b[0], a.slice(0, 2) + b.slice(0, 2)];
+  };
+function codeFor(n) {
+  const used = c => D.types.some(t => t.id.toUpperCase() === c),
+    L = codesOf(n),
+    c = L.find(c => !used(c));
   if (c) return c;
   let i = 2;
   while (used(L[0] + i)) i++;
@@ -178,6 +184,7 @@ function addRows(txt) {
           t.look = LOOK[r.look] ? r.look : { area: 'lawn', line: 'edging', point: 'shrub' }[r.kind];
         }
         t.name = r.name || r.botanical || t.id;
+        if (r.id && isPL(t) && !r.tag) t.tag = String(r.id).toUpperCase();
         const i = D.types.map(x => x.plan).lastIndexOf('plant');
         D.types.splice(t.plan === 'plant' && i >= 0 ? i + 1 : D.types.length, 0, t);
         a++;
@@ -204,92 +211,4 @@ function addRows(txt) {
     [a && a + ' added', u && u + ' updated', c && c + ' new column' + (c > 1 ? 's' : '')].filter(Boolean).join(', ') +
     '.'
   );
-}
-// a new key follows the plant everywhere it is used
-const codesOf = n => {
-  const w = String(n || '')
-      .replace(/['"‘’“”].*$/, '')
-      .replace(/[^\p{L} ]/gu, ' ')
-      .trim()
-      .split(/\s+/)
-      .filter(x => x.toLowerCase() !== 'x')
-      .map(x => x.toUpperCase()),
-    a = w[0] || 'P',
-    b = w[1] || a.slice(1) || 'X';
-  return [a[0] + b[0], a[0] + b.slice(0, 2), a.slice(0, 2) + b[0], a.slice(0, 2) + b.slice(0, 2)];
-};
-/* a plant's tag comes from its botanical name, or its common name until it has one. A project issued from an older version keeps the tags it went out with */
-function reCode(t, n0) {
-  if (!PLANTS.includes(t.look) || t.ownkey || D.issues?.length || isET({ type: t.id })) return;
-  const id = t.id.replace(/\d+$/, ''),
-    want = t.botanical || t.name;
-  if (codesOf(want).includes(id)) return;
-  if (
-    !codesOf(n0).includes(id) &&
-    !codesOf(t.name).includes(id) &&
-    !t.auto_ &&
-    ![...defTypes(), ...BASIC()].some(d => d.id === t.id && !sameF(d.name, t.name))
-  )
-    return;
-  const o = t.id;
-  t.id = '\u0000';
-  const v = codeFor(want);
-  t.auto_ = 1;
-  reId(t, o, v);
-}
-const eyeIds = (o, v) =>
-  ['eye', 'lock'].forEach(w => {
-    if (D[w]) D[w] = D[w].map(k => (k === o ? v : k === 'x:' + o ? 'x:' + v : k));
-  });
-function reId(t, o, v) {
-  t.id = v;
-  D.items.forEach(x => {
-    if (x.type === o) x.type = v;
-  });
-  D.frames.forEach(f => {
-    if (f.key === o && isD(f)) f.key = v;
-    if (f.about === o) f.about = v;
-  });
-  if (D.blocks && D.blocks[o]) {
-    D.blocks[v] = D.blocks[o];
-    delete D.blocks[o];
-  }
-  eyeIds(o, v);
-  for (const k of Object.keys(D.kn || {})) {
-    const n = k
-      .split(':')
-      .map(x => (x === o ? v : x))
-      .join(':');
-    if (n !== k) {
-      D.kn[n] = D.kn[k];
-      delete D.kn[k];
-    }
-  }
-  if (D.base === o) D.base = v;
-  if (opt.type === o) opt.type = v;
-  if (NEWT === o) NEWT = v;
-  memo = new Map();
-}
-function rekey(t, v) {
-  v = v.trim();
-  if (v === t.id) return;
-  if (!/^[\w.-]{1,8}$/.test(v) || D.types.some(x => x.id.toLowerCase() === v.toLowerCase() && x !== t)) {
-    panel();
-    return say('Tag must be 1 to 8 characters and unique.');
-  }
-  const o = t.id;
-  commit(() => {
-    t.id = v;
-    D.items.forEach(x => {
-      if (x.type === o) x.type = v;
-    });
-    D.frames.forEach(f => {
-      if (f.key === o && isD(f)) f.key = v;
-      if (f.about === o) f.about = v;
-    });
-    eyeIds(o, v);
-    if (D.base === o) D.base = v;
-    if (opt.type === o) opt.type = v;
-  });
-  say('Now ' + v + '.');
 }

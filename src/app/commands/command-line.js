@@ -23,7 +23,7 @@ const OTHERS = [
 /* with something selected, words can be about it. What has no name yet is named by them. For the rest, drawing comes first unless it can only be a fact, and "/" makes every word about it */
 function suggest(q) {
   const l = tellOf();
-  if (SAYING && l.length) return describe(l, q);
+  if (SAYING && l.length) return factSug(l, q);
   const L = lookUp(q);
   if (!l.length || q.trim().length < 3) return L;
   const to = /^(change |turn |make )?(it |this )?(in)?to\b/i.test(q.trim()),
@@ -199,10 +199,22 @@ function listSug(on = true) {
   bar.placeholder = SAYING ? 'What it is, or its height' : 'Type a command';
   findE.classList.toggle('say_', SAYING);
   sug = on && !num_ ? suggest(q) : [];
-  si = 0;
-  b.hidden = !sug.length && !(on && q.trim() && !num_);
+  const head = on ? factHead() : '';
+  si = SAYING && SAY.view !== 'edit' && !q ? Math.max(0, Math.min(SAY.at, sug.length - 1)) : 0;
+  // the choice it has now is the one picked out
+  if (SAYING && SAY.view === 'edit' && q === SAY.raw)
+    si = Math.max(
+      0,
+      sug.findIndex(s => s.h === 'now')
+    );
+  SAY.moved = false;
+  SAY.blank = !q;
+  const c_ = SAYING && SAY.view === 'edit' && toSay(tellOf()).find(c => c.k === SAY.key);
+  findE.style.setProperty('--fact', c_ ? JSON.stringify(factName(c_)) : '');
+  findE.classList.toggle('fact_', !!c_);
+  b.hidden = !sug.length && !head && !(on && q.trim() && !num_);
   b.replaceChildren(
-    ...(sug.length ? [] : [E('p', { className: 'mute', textContent: 'No match.' })]),
+    ...(head || !sug.length ? [E('p', { className: 'mute', textContent: head || 'No match.' })] : []),
     ...sug.map((s, i) => {
       const e = E(
         'button',
@@ -212,13 +224,30 @@ function listSug(on = true) {
       );
       e.onpointerdown = v => v.preventDefault();
       e.onclick = () => runSug(s);
+      if (s.like) e.onpointerenter = () => pointSug(i);
       return e;
     })
   );
+  pointSug(si);
+}
+// the row the arrows are on
+function pointSug(i) {
+  si = i;
+  const l = [...$('#sug').querySelectorAll('button')];
+  l.forEach((c, j) => (c.className = j === i ? 'on' : ''));
+  if (l[i]) l[i].scrollIntoView({ block: 'nearest' });
+  if (!SAYING) return;
+  if (SAY.view !== 'edit') SAY.at = i;
+  if (SAY.view === 'like') over();
 }
 function runSug(s) {
   const b = $('#bar');
-  SAYING = false;
+  // a fact is filled in and the list comes back, ready for the next one
+  if (SAYING) {
+    s.go();
+    if (!s.stay) backToFacts();
+    return;
+  }
   if (!s.t || !/^Go to/.test(s.t)) last = s;
   b.value = '';
   b.blur();
@@ -330,7 +359,7 @@ bar.onfocus = () => {
 bar.onblur = () =>
   setTimeout(() => {
     if (document.activeElement !== bar && !buf) {
-      SAYING = false;
+      if (SAYING) closeFacts();
       listSug(false);
       $('#find').classList.remove('open');
     }
@@ -339,9 +368,11 @@ bar.oninput = () => {
   const v = bar.value.toLowerCase();
   if (!SAYING && v[0] === '/' && tellOf().length) {
     SAYING = true;
+    SAY = { view: 'list', at: 0 };
     bar.value = bar.value.slice(1);
     return listSug();
   }
+  if (SAYING && factInput()) return;
   if (!SAYING && keyMode === 'now' && /^\d+[a-wyz]+$/.test(v) && codes_().includes(v)) {
     bar.blur();
     return fire(v);
@@ -352,15 +383,16 @@ bar.onkeydown = e => {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
     if (sug.length) {
-      si = (si + (e.key === 'ArrowDown' ? 1 : -1) + sug.length) % sug.length;
-      [...$('#sug').children].forEach((c, i) => (c.className = i === si ? 'on' : ''));
+      pointSug((si + (e.key === 'ArrowDown' ? 1 : -1) + sug.length) % sug.length);
+      SAY.moved = true;
     }
     return;
   }
+  if (SAYING && tellOf().length && factKey(e)) return;
   if (e.key === 'Escape') {
+    if (SAYING) return closeFacts();
     bar.value = '';
     bar.blur();
-    if (SAYING) return void (SAYING = false);
     return esc_();
   }
   if (e.key === ' ' && !SAYING) {

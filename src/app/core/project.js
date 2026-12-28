@@ -288,6 +288,7 @@ function changed() {
 function inStep() {
   memo = new Map();
   treeFix();
+  evenSizes();
   memo = new Map();
   hold(() => {
     if (!byId(ap)) ap = cs;

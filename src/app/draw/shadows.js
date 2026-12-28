@@ -1,14 +1,21 @@
 // Shadows: how far each thing's shadow reaches follows from its height, the hour and which way is north
 const SHADE = 0.2,
-  SEASONS = { summer: ['Summer', 172], spring: ['Spring and fall', 80], winter: ['Winter', 355] },
+  SEASONS = { summer: 172, spring: 80, winter: 355 },
   HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
-  hourName = h => (h > 12 ? h - 12 : h) + (h < 12 ? ' am' : ' pm'),
+  // the few times worth showing: name, hour, season
+  SUNS = [
+    ['Summer morning', 9, 'summer'],
+    ['Summer noon', 13, 'summer'],
+    ['Summer afternoon', 16, 'summer'],
+    ['Spring or fall afternoon', 16, 'spring'],
+    ['Winter afternoon', 14, 'winter']
+  ],
   sunOf = () => ({ hour: 16, season: 'summer', ...D.sun });
 // where the sun is: degrees above the horizon, and clockwise from north
 function sunAt({ hour, season }) {
   const lat = rad(+D.loc.lat || 40),
     lon = +D.loc.lon || 0,
-    tilt = rad(23.45) * Math.sin((2 * Math.PI * (SEASONS[season][1] - 80)) / 365),
+    tilt = rad(23.45) * Math.sin((2 * Math.PI * (SEASONS[season] - 80)) / 365),
     // the clock runs an hour ahead except in winter, and the sun is late toward the west of a time zone
     late = (season === 'winter' ? 0 : 1) - (lon / 15 - Math.round(lon / 15)),
     turn = rad((hour - late - 12) * 15),
@@ -52,28 +59,16 @@ const canShade = o =>
     );
   },
   hasSize = o => canShade(o) && (tall(o) > 0 || isFoot(o)),
-  shaded = () => D.items.some(o => o.shade && !o.only);
-function setShade(l, on) {
-  commit(() =>
-    l.filter(canShade).forEach(o => {
-      if (on) o.shade = 1;
-      else delete o.shade;
-    })
-  );
-}
-// everything that stands up, or nothing
+  // one switch for the whole drawing. Everything with a height casts a shadow, or nothing does
+  shaded = () => !!D.shade,
+  casts_ = o => shaded() && hasSize(o);
 function shadeAll() {
-  const on = !shaded(),
-    l = D.items.filter(o => (on ? hasSize(o) : o.shade));
-  if (!l.length) return say('Nothing here has a height yet.');
-  setShade(l, on);
-  say(on ? 'Shadows on for ' + l.length + (l.length === 1 ? ' thing.' : ' things.') : 'Shadows off.');
+  commit(() => {
+    if (shaded()) delete D.shade;
+    else D.shade = 1;
+  });
+  say(shaded() ? 'Shadows on.' : 'Shadows off.');
 }
-const shadeCmd = () => {
-  const l = picked().filter(canShade);
-  if (!l.length) return shadeAll();
-  setShade(l, !l.every(o => o.shade));
-};
 const slid = (p, v) => p.map(q => ({ X: Math.round(q.X + v[0] * K), Y: Math.round(q.Y + v[1] * K) })),
   // what an outline covers while it slides from one place to another
   swept = (ps, a, b) => {
@@ -137,16 +132,15 @@ function footOf(o, seen) {
 }
 // each thing that casts a shadow: its outline from above, its height, and what it darkens at a given height
 function casters(l, v, seen) {
-  const on = new Set(l.filter(o => o.shade && canShade(o))),
-    grown_ = new Set([...on].filter(isBed).flatMap(growsIn));
+  const on = new Set(l.filter(casts_));
   return (
     l
-      .filter(o => on.has(o) || grown_.has(o) || ty(o.type).look === 'building')
+      .filter(o => on.has(o) || ty(o.type).look === 'building')
       // on a sheet without its plants, a bed stands for them
       .filter(o => !(isBed(o) && growsIn(o).some(x => l.includes(x))))
       .map(o => {
         const h = shadeH(o) * 12,
-          casts = on.has(o) || grown_.has(o),
+          casts = on.has(o),
           look = ty(o.type).look;
         if (joins(o)) {
           const C = circlesOf(o);
@@ -176,7 +170,7 @@ function casters(l, v, seen) {
 }
 // A shadow lands on the ground, or on whatever lower thing it meets, a little shorter there
 function shadowPrims(l, key, seen) {
-  if (!l.some(o => o.shade)) return [];
+  if (!l.some(casts_)) return [];
   const v = shadeV(),
     k = [
       'sh',
@@ -186,8 +180,7 @@ function shadowPrims(l, key, seen) {
         .filter(canShade)
         .map(o => [
           o.id,
-          o.shade,
-          (o.shade && seen && seen.get(o.id)) || 0,
+          (casts_(o) && seen && seen.get(o.id)) || 0,
           o.pts || [o.x, o.y],
           o.closed,
           o.rot,

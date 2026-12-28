@@ -9,7 +9,7 @@ const BASIC = () => [
     ...defTypes()
       .filter(t => !SPECIES.has(t.id) && !['concrete', 'footprint'].includes(t.id))
       .map(t => (t.plan === 'detail' ? t : { ...t, unit_cost: 0 })),
-    { ...defOf('AR'), ...PLAIN_, id: 'TR', name: 'Tree', width_ft: 25, height_ft: 30 },
+    { ...defOf('AR'), ...PLAIN_, id: 'TR', name: 'Tree', width_ft: 25, height_ft: 30, spacing_ft: 18 },
     { ...defOf('CS'), ...PLAIN_, id: 'SB', name: 'Shrub', width_ft: 4, height_ft: 4, spacing_ft: 4 },
     {
       ...defOf('AR'),
@@ -117,7 +117,16 @@ function makeT(name, want) {
   if (like === 'footprint') Object.assign(t, { fill: 'gray', count: 'yes' });
   if (like === 'edging' || like === 'fence') t.width_ft = 0;
   if (d === has) t.id = D.types.some(x => x.id === has.id) ? codeFor(name) : has.id;
-  if (PLANTS.includes(t.look) && !t.botanical) t.botanical = latinOf(name);
+  if (PLANTS.includes(t.look)) {
+    if (!t.botanical) t.botanical = latinOf(name);
+    // one nobody has heard of starts at a middling size, not at a red maple's
+    const mid = T_LOOK.includes(t.look) ? BASIC_.get('TR') : t.look === 'shrub' ? BASIC_.get('SB') : t;
+    if (d !== has || sizeFor(name))
+      Object.assign(
+        t,
+        sizeFor(name) || { width_ft: mid.width_ft, height_ft: mid.height_ft, spacing_ft: mid.spacing_ft }
+      );
+  }
   const m =
     /^(.*?)\s*(\d+(?:\.\d+)?\s*(?:"|”)\s*(?:crushed\s+)?(?:concrete|asphalt|gravel|limestone|mulch|chips|pavers?|brick|stone))\b/i.exec(
       name
