@@ -109,7 +109,6 @@ function makeT(name, want) {
       finish: '',
       tag: '',
       layers: '',
-      shortcut: '',
       project: 'yes',
       regular: 'yes'
     };
@@ -305,66 +304,3 @@ function reKind(k) {
   drawT(t);
 }
 const kindIs = t => (PLANTS.includes(t.look) ? 'tree' : t.kind);
-// naming what you drew. If it is the only one of its kind it is renamed; if not, it becomes a thing of its own
-function nameO(l, v) {
-  v = v.trim();
-  const t = ty(l[0].type);
-  if (!v || sameF(v, t.name)) {
-    if (v && v !== t.name) commit(() => (t.name = v));
-    return;
-  }
-  const pl = PLANTS.includes(t.look),
-    same = D.types.find(
-      x =>
-        x !== t &&
-        sameF(x.name, v) &&
-        x.plan !== 'detail' &&
-        x.plan !== 'grade' &&
-        PLANTS.includes(x.look) === pl &&
-        (x.kind === 'point') === (l[0].k === 'point')
-    );
-  let m = '';
-  commit(() => {
-    const ids = new Set(l.map(o => o.id)),
-      rest = D.items.filter(x => x.type === t.id && !ids.has(x.id)).length;
-    l.forEach(o => {
-      if (o.note !== '-') delete o.note;
-    });
-    if (same) {
-      l.forEach(o => retype(o, same));
-      joinT(same);
-      m = 'One of the ' + same.name.toLowerCase() + ' now.';
-    } else if (!rest && !plainT(t) && t.plan !== 'base') {
-      t.tag = '';
-      nameT(t, v);
-    } else {
-      const n =
-        t.plan === 'base' || (t.look === 'lawn' && l[0].k === 'area')
-          ? makeT(v, l[0].k === 'line' ? 'line' : l[0].k === 'point' ? 'point' : 'area')
-          : {
-              ...clone(t),
-              id: pl ? codeFor(v) : tidFor(v),
-              name: cap1(v),
-              tag: '',
-              shortcut: '',
-              notes: '',
-              project: 'yes',
-              regular: 'yes',
-              ...(pl ? PLAIN_ : {})
-            };
-      D.types.splice(D.types.indexOf(t) + 1, 0, n);
-      memo = new Map();
-      l.forEach(o => (o.type = n.id));
-      if (rest)
-        m =
-          cap1(v) +
-          ' is its own thing now. ' +
-          (rest > 1 ? 'The other ' + rest + ' are' : 'The other one is') +
-          ' still ' +
-          t.name.toLowerCase() +
-          '.';
-    }
-    if (!D.items.some(x => x.type === t.id)) t.project = 'no';
-  });
-  if (m) say(m);
-}

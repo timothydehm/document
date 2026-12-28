@@ -103,12 +103,10 @@ const DIMN = /(\d+\s*'\s*-?\s*\d[\d./]*(?:\s\d+\/\d+)?|\d[\d./]*(?:\s\d+\/\d+)?)
   };
 const nameT = (t, v) => tieN(t, () => nameT_(t, v)),
   nameT_ = (t, v) => {
-    const n0 = t.name,
-      u = new Set([...CM.map(c => c.a), ...D.types.filter(x => x !== t).map(codeT)]),
-      was = autoCode(t, u);
+    const n0 = t.name;
     t.name = v.trim() || t.name;
     reCode(t, n0);
-    if (!t.own && (t.auto || t.shortcut === was)) t.shortcut = '';
+    if (isPL(t) && !t.botanical) t.botanical = latinOf(t.name);
   },
   setFin = (t, i, v) => {
     const q = finsOf(t);

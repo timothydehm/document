@@ -42,7 +42,7 @@ const hlFix = (L, set, A, t_) => {
   }
 };
 
-const hlFixD = (L, f) => {
+const hlFixD = L => {
   if (RAWL) {
     RAW_ = L.slice();
     L.length = 0;
@@ -306,17 +306,13 @@ function labClick(p) {
 /* the arrow end moves too */
 {
   let g = null;
-  const ps = e => {
-    const r = cv.getBoundingClientRect();
-    return [e.clientX - r.left, e.clientY - r.top];
-  };
   cv.addEventListener(
     'pointerdown',
     e => {
       if (T.k !== 'select' || e.button || !lk) return;
       const l = curLabels().find(x => x.key === lk),
         o = l && !l.tag && byId(l.id);
-      if (!o || o.type === undefined || dist(S(V.rot(l.tip || l.u, ds ? 0 : -rot_(page()))), ps(e)) > 9) return;
+      if (!o || o.type === undefined || dist(S(V.rot(l.tip || l.u, ds ? 0 : -rot_(page()))), loc(e)) > 9) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       g = { o, k: lk, was: JSON.stringify(D), l, mv: 0 };
@@ -329,7 +325,7 @@ function labClick(p) {
     e => {
       if (!g) return;
       e.stopImmediatePropagation();
-      let p = M(ps(e));
+      let p = M(loc(e));
       const o = byId(g.o.id);
       if (o.k === 'line') p = near(o.pts, p, closed(o)).p;
       if (!tipIn(o, p)) return;

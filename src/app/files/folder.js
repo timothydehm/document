@@ -295,7 +295,7 @@ async function scan() {
   const byDir = new Map([...IX.values()].filter(l => l.dir).map(l => [l.dir, l]));
   for (const [n, { J, at }] of seen) {
     if (byDir.has(n)) continue;
-    let l = J.id && IX.get(J.id);
+    const l = J.id && IX.get(J.id);
     if (l && (!l.dir || !seen.has(l.dir))) {
       l.dir = n;
       await putIx(l);
@@ -424,7 +424,7 @@ const bootF = async () => {
   } catch (e) {}
   const h = await db_('root').catch(() => null);
   if (!h) return;
-  let p = 'prompt';
+  let p;
   try {
     p = await h.queryPermission({ mode: 'readwrite' });
   } catch (e) {

@@ -85,9 +85,6 @@ function seatHint() {
   }
 }
 
-function rowMark() {
-  return '';
-}
 /* the bar and the card, redrawn after every change */
 function panel() {
   endLens();

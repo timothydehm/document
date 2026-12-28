@@ -66,7 +66,7 @@ function addParcels(txt) {
       D.loc = { ...D.loc, lat: q.lat.toFixed(6), lon: q.lon.toFixed(6), north: 0, ref: q };
     }
     if (fresh) D.sites = [];
-    R.forEach(([r, n], i) => {
+    R.forEach(([r, n]) => {
       const p = r.map(c => pos(c, q));
       if (dist(p[0], p[p.length - 1]) < 1) p.pop();
       D.sites.push({

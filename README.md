@@ -71,11 +71,11 @@ The code is in `src/`. `npm run build` puts it together into `index.html`, which
 | Folder | What is in it |
 | --- | --- |
 | `src/app/core` | The project, undo, geometry, units, and what a new project starts with |
-| `src/app/model` | What things are: materials, plants, ground, grading, drainage, quantities, checks |
+| `src/app/model` | What things are: materials, plants, names, ground, grading, drainage, quantities, checks |
 | `src/app/draw` | How things look on a plan: hatches, joints, line weights, dimensions, labels |
 | `src/app/sheets` | Sheets, layouts, sections, details, insets, schedules, title block |
 | `src/app/view` | Drawing to the screen, zooming, wireframe |
-| `src/app/ui` | Page list, table, bars, Print card |
+| `src/app/ui` | Page list, the table and its columns, the bar, Print card |
 | `src/app/edit` | Tools, pointer, snapping, edges, guides, typing on the sheet |
 | `src/app/photo` | Aerials and surveys, and fitting them to measurements |
 | `src/app/commands` | Typed commands and keys |
@@ -93,7 +93,7 @@ You need [Node](https://nodejs.org). Run `npm install` once, and `npx playwright
 | Command | What it does |
 | --- | --- |
 | `npm run build` | Makes `index.html` |
-| `npm run check` | Tries undo, saving, two open tabs, PDF, DXF and zip in a real browser |
+| `npm run check` | Tries the drawing tools, the table, typing, undo, saving, two open tabs, PDF, DXF and zip in a real browser |
 | `npm run check -- older.html` | Also compares every sample sheet, the PDF, the DXF and the project files with an older version |
 | `npm run format` | Lays the code out and builds |
 

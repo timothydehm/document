@@ -12,132 +12,8 @@ const tellOf = () => {
     const o = lk && labelOwner();
     return o ? [o] : picked().filter(o => o.type !== undefined && !isF(o) && !isG(o) && o.id >= 0);
   },
-  isSk = t => !!t && t.look === 'sketch',
   // nothing says yet what it is, so a name is the first thing it needs
-  blank_ = o => isSk(ty(o.type)) || (isET(o) ? !o.sp : PLANTS.includes(ty(o.type).look) && plainT(ty(o.type))),
-  openL = o => !!o.pts && !closed(o),
-  PATHW = /\b(path|walk|walkway|sidewalk|drive|driveway|road|lane|trail|alley|strip)$/i,
-  sorted_ = v => SORTS.some(s => s[2].test(v.trim())),
-  // a type that goes by this name already, if these can be one
-  typeNamed = (v, l) =>
-    D.types.find(
-      t =>
-        sameF(t.name, v) &&
-        !['detail', 'grade'].includes(t.plan) &&
-        !isET({ type: t.id }) &&
-        l.every(o => (o.k === 'point' ? t.kind === 'point' : t.kind !== 'point' || PLANTS.includes(t.look)))
-    ),
-  // a new one of that name, of the kind these shapes can be
-  typeFor = (v, l) => {
-    const n = makeT(v),
-      pl = PLANTS.includes(n.look);
-    if (l[0].k === 'point') return n.kind === 'point' ? n : makeT(v, 'point');
-    if (n.kind === 'point') return pl ? n : makeT(v, l.every(openL) ? 'line' : 'area');
-    // a word that says nothing about its kind is what was drawn: a line, or an area
-    return l.every(openL) && n.kind === 'area' && !sorted_(v) && !madeOf(n) && !PATHW.test(v) ? makeT(v, 'line') : n;
-  };
-// a line given a width: its two sides, and square ends or round ones
-function bandPts(p, d, rd) {
-  const a = offsetPath(p, false, d / 2),
-    b = offsetPath(p, false, -d / 2);
-  if (!a || !b) return null;
-  const c = revPath(b),
-    k = [1, -1]
-      .map(k => [
-        k,
-        V.dot(V.sub(at({ a: xy(a[a.length - 1]), b: xy(c[0]), k }, 0.5), a[a.length - 1]), tan(segs(p).pop(), 1))
-      ])
-      .sort((x, y) => y[1] - x[1])[0][0],
-    e = p => (rd ? [...xy(p), k] : xy(p));
-  return [...a.slice(0, -1), e(a[a.length - 1]), ...c.slice(0, -1), e(c[c.length - 1])];
-}
-const bandW = v => (/\b(drive|driveway|road|lane|alley)$/i.test(v) ? 120 : 60);
-// one shape becomes one of these, and changes its kind if it has to
-function become(o, t, w) {
-  if (o.k === 'point') return void (o.type = t.id);
-  if (openL(o) && t.kind === 'area') {
-    const p = bandPts(o.pts, w || bandW(t.name));
-    if (!p) return false;
-    o.pts = p;
-    o.closed = true;
-  }
-  if (openL(o) && t.kind === 'point') Object.assign(o, { k: 'fill', row: 1, type: t.id });
-  else {
-    if (t.kind !== 'line' && o.pts.length < 3 && !o.pts.some(p => p[2])) return false;
-    delete o.row;
-    if (!openL(o) || t.kind === 'line') retype(o, t);
-  }
-  if (t.kind !== 'line') delete o.w;
-  delete o.pen;
-}
-/* these are now one of those. A name that is known is joined. A new one is made, and what they were before stays as it was for the rest */
-function beIt(l, v, w) {
-  v = cap1(v.trim());
-  if (!v || !l.length) return;
-  if (l.every(isET)) return nameTrees(l, v);
-  const t0 = ty(l[0].type),
-    all = new Set(l),
-    pl = PLANTS.includes(t0.look),
-    s = sortOf(v)[0],
-    m = MADE_W(v);
-  let t = typeNamed(v, l);
-  if (t === t0) return void (t.name = v);
-  if (!t) {
-    const rest = D.items.some(x => x.type === t0.id && !all.has(x)),
-      n = typeFor(v, l),
-      // a tree stays a tree whatever it is called, unless the name is a kind of thing that it is not
-      kin = pl
-        ? PLANTS.includes(n.look)
-          ? T_LOOK.includes(t0.look) || !T_LOOK.includes(n.look)
-          : !sorted_(v)
-        : !isSk(t0) &&
-          t0.plan !== 'base' &&
-          !plainT(t0) &&
-          (n.look === t0.look || !sorted_(v)) &&
-          !(m && catOf(m) !== catOf(madeOf(t0))) &&
-          l.every(o => (t0.kind === 'line') === (o.k === 'line'));
-    if (kin && !rest && !plainT(t0) && l.every(o => o.type === t0.id)) {
-      t0.tag = '';
-      nameT(t0, v);
-      if (pl && !t0.botanical) t0.botanical = latinOf(v);
-      return;
-    }
-    t = kin
-      ? {
-          ...clone(t0),
-          id: pl ? codeFor(v) : tidFor(v),
-          name: v,
-          tag: '',
-          shortcut: '',
-          ...(pl ? PLAIN_ : { notes: '' }),
-          project: 'yes',
-          regular: 'yes'
-        }
-      : n;
-    if (kin && pl) {
-      if (s === 'evergreen' && t0.look === 'tree') t.look = s;
-      if (DEF_.some(d => SPECIES.has(d.id) && sameF(d.name, v)))
-        ['width_ft', 'height_ft'].forEach(k => (t[k] = n[k]));
-      t.botanical = botOf(v);
-    }
-    D.types.splice(D.types.indexOf(t0) + 1, 0, t);
-    memo = new Map();
-    ownTone(t);
-  }
-  joinT(t);
-  const was = new Set(l.map(o => o.type));
-  let no = 0;
-  l.forEach(o => {
-    if (become(o, t, w) === false) return no++;
-    if (o.note !== '-') delete o.note;
-  });
-  memo = new Map();
-  was.forEach(id => {
-    const x = ty(id);
-    if (!isSk(x) && x.plan !== 'base' && !D.items.some(o => o.type === id)) x.project = 'no';
-  });
-  if (no) queueMicrotask(() => say((no > 1 ? no + ' of them have' : 'It has') + ' no room to be that.'));
-}
+  blank_ = o => isSk(ty(o.type)) || (isET(o) ? !o.sp : PLANTS.includes(ty(o.type).look) && plainT(ty(o.type)));
 /* what can be said about these, as a row of the table that holds only them */
 const rowOf = (l, t = ty(l[0].type)) => ({
     k: '',
@@ -312,7 +188,6 @@ function describe(l, q) {
       s: 1,
       t: c.k === 'name' ? 'What it is' : c.h,
       h: String((c.k === 'name' && isSk(q0.t) ? '' : c.get(q0)) || '\u2014'),
-      c: '',
       go: () => (c.k === 'name' ? sayIt(isSk(q0.t) ? '' : q0.t.name) : sayIt(c.h.toLowerCase() + ' '))
     }));
   }
@@ -325,13 +200,7 @@ function describe(l, q) {
     ok = r => r.every(Boolean);
   f0.forEach((f, i) => {
     if (!f.v) {
-      out.push({
-        s: 140,
-        t: f.c.h,
-        h: String(f.c.get(q0) || '\u2014'),
-        c: '',
-        go: () => sayIt(f.c.h.toLowerCase() + ' ')
-      });
+      out.push({ s: 140, t: f.c.h, h: String(f.c.get(q0) || '\u2014'), go: () => sayIt(f.c.h.toLowerCase() + ' ') });
       return;
     }
     const r = i ? [] : tail(q0.t);
@@ -343,7 +212,6 @@ function describe(l, q) {
           s,
           t: L_.map((x, i) => (i ? words(x).toLowerCase() : words(x))).join(', '),
           h,
-          c: '',
           fact: 1,
           sure: f.sure,
           go: go(
@@ -387,10 +255,9 @@ function describe(l, q) {
           s,
           t: 'Make it ' + v,
           h: h[0] ? h.join(', ') : { area: 'area', line: 'line' }[t.kind] || '',
-          c: '',
           go: go(
             [
-              a => beIt(a, v, w),
+              a => beIt(a, v, { w }),
               ...(w && !band ? [a => a.forEach(o => (o.w = r2(w / 12)))] : []),
               ...r.map(f => fact(f, false))
             ],

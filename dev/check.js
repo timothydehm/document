@@ -708,6 +708,23 @@ async function edits(browser, url) {
     Object.values(pic).every(x => x === true),
     JSON.stringify(pic)
   );
+  const nm = await p.evaluate(() => {
+    const was = JSON.stringify(D),
+      wall = D.items.find(o => o.type === 'wall'),
+      n = D.types.length;
+    nameO([wall], 'Paving');
+    const joined = wall.type === 'paving' && wall.k === 'area' && D.types.length === n;
+    hist(undo, redo);
+    nameO([D.items.find(o => o.type === 'bench')], 'Teak seat');
+    const own = D.types.filter(t => t.name === 'Teak seat').length === 1;
+    hist(undo, redo);
+    return { joined, own, back: JSON.stringify(D.items) === JSON.stringify(JSON.parse(was).items) };
+  });
+  ok(
+    'a name that is known is joined, and one that is new gets its own row',
+    nm.joined && nm.own && nm.back,
+    JSON.stringify(nm)
+  );
   const says = await p.evaluate(() => {
     const r = {},
       n0 = undo.length,

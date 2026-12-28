@@ -196,9 +196,10 @@ const tabRows = () => {
     ...LO_.filter(q => q.pre)
   ];
 };
-const fullC = L =>
-    ((MB = L.some(q => isPL(q.t))), 0) ||
-    COLS().filter(c => c.k === 'name' || L.some(q => c.on(q) && (c.get(q) || !/^c:/.test(c.k)))),
+const fullC = L => {
+    MB = L.some(q => isPL(q.t));
+    return COLS().filter(c => c.k === 'name' || L.some(q => c.on(q) && (c.get(q) || !/^c:/.test(c.k))));
+  },
   norm_ = t => String(t).replace(/\s+/g, ' ').trim();
 const outRows = () => {
   const L = tabRows(),

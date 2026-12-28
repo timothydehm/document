@@ -19,15 +19,7 @@ function trimAt(o, p, oth) {
   const N = S_.length,
     lo = cuts.filter(c => c < u - 1e-4).pop(),
     hi = cuts.find(c => c > u + 1e-4),
-    take = (a, b) => {
-      const l = [];
-      for (let i = Math.floor(a); i < b - 1e-6; i++) {
-        const t0 = Math.max(0, a - i),
-          t1 = Math.min(1, b - i);
-        if (t1 - t0 > 1e-5) l.push(part(S_[i % N], t0, t1));
-      }
-      return l.length ? rejoin(l, false) : null;
-    };
+    take = (a, b) => stretch(S_, a, b);
   if (lo === undefined && hi === undefined) return null;
   if (o.closed) {
     if (cuts.length < 2) return null;

@@ -107,7 +107,7 @@ function guideAim() {
       hold = snapAt && (gdPt() || snapAt === 'guide' || snapAt === 'edge'),
       v = off_(g0, RAW),
       e = gdGrid();
-    let d = hold ? off_(g0, q) : free_ || noSnap ? v : Math.round(v / e) * e;
+    const d = hold ? off_(g0, q) : free_ || noSnap ? v : Math.round(v / e) * e;
     if (!hold) snapAt = null;
     GL = [];
     return { k: 'off', d, g: { a: V.add(g0.a, V.n(g0.u), d), u: g0.u }, p: hold ? q : V.add(RAW, V.n(g0.u), d - v) };

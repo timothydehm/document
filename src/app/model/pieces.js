@@ -32,18 +32,19 @@ const sf = ps => Math.abs(ps.reduce((s, p) => s + CL.Clipper.Area(p), 0)) / K / 
 const rank = o => o.key ?? ty(o.type).order,
   ringOf = o => o.ring ?? (!o.in && isPlant(o) ? 0 : ty(o.type).mulch_ring_ft);
 const isFoot = o => o.k === 'area' && ty(o.type).look === 'footprint';
-const bandC = o =>
-    cached('bd' + o.id, () => {
-      const c = new CL.ClipperOffset(4, 25),
-        out = [];
-      c.AddPath(
-        flat(o.pts, o.closed).map(a => ({ X: Math.round(a[0] * K), Y: Math.round(a[1] * K) })),
-        CL.JoinType.jtMiter,
-        o.closed ? CL.EndType.etClosedLine : CL.EndType.etOpenButt
-      );
-      c.Execute(out, wide(o) * 6 * K);
-      return out;
-    }),
+// a line given a width, half to each side
+const thicken = (o, half) => {
+    const c = new CL.ClipperOffset(4, 25),
+      out = [];
+    c.AddPath(
+      flat(o.pts, o.closed).map(a => ({ X: Math.round(a[0] * K), Y: Math.round(a[1] * K) })),
+      CL.JoinType.jtMiter,
+      o.closed ? CL.EndType.etClosedLine : CL.EndType.etOpenButt
+    );
+    c.Execute(out, half * K);
+    return out;
+  },
+  bandC = o => cached('bd' + o.id, () => thicken(o, wide(o) * 6)),
   isBand = o => o.k === 'line' && o.type !== undefined && !isG(o) && wide(o) > 0;
 // posts at every corner, then evenly between, never farther apart than the type says
 const posts = o =>

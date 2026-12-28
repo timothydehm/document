@@ -195,7 +195,7 @@ function followPath(pts, cl, E_, tie, side, see, hard) {
   }
   if (!cl) out.push([end(subs[n - 1], subs[n - 1].b), pts.length - 1, null]);
   if (!hit) return null;
-  let r = out.map(([p, id, w]) => {
+  const r = out.map(([p, id, w]) => {
     let k = 0;
     if (w) {
       if (w.e && (w.e.k0 || w.e.k1)) k = same5(w.a, w.e.a0) ? w.e.k1 : -w.e.k1;
@@ -584,7 +584,7 @@ const linkD = d => {
     live = mine5(),
     ids = new Set(d.k === 'h' ? [d.o.id] : live.filter(o => sel.has(o.id)).map(o => o.id));
   if (!ids.size) return;
-  let was = clone(w5);
+  const was = clone(w5);
   if (d.k === 'h') {
     const w = was.find(o => o.id === d.o.id);
     if (w) w.pts = clone(d.o.pts);

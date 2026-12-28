@@ -210,9 +210,7 @@ function over() {
   overFollow();
 }
 function overMain() {
-  let h =
-    rowMark() +
-    ((GRID || (drag && drag.moved && ['paper', 'size', 'label'].includes(drag.k))) && !ds ? gridSvg() : '');
+  let h = (GRID || (drag && drag.moved && ['paper', 'size', 'label'].includes(drag.k))) && !ds ? gridSvg() : '';
   const ho = hov && !sel.has(hov) && T.k === 'select' && !drag && byId(hov);
   if (ho && !isF(ho))
     h +=

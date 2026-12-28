@@ -84,8 +84,7 @@ function matching(q) {
       .map(n => CM.find(c => c.n === n))
       .map(c => ({ s: 0, t: c.n, h: c.h, c: c.a, go: () => c.run('') }));
   CM.forEach(c => {
-    const n = c.n.toLowerCase(),
-      k = c.a;
+    const n = c.n.toLowerCase();
     let s = 0,
       a = '';
     if (c.a && (l === c.a || l.startsWith(c.a + ' '))) {
@@ -97,23 +96,21 @@ function matching(q) {
     } else if (n.startsWith(l)) s = 80;
     else if (n.split(' ').includes(l)) s = 59.8;
     else if (n.split(' ').some(w => w.startsWith(l))) s = 50;
-    if (s) out.push({ s, t: c.n + (a.trim() ? ' ' + a.trim() : ''), h: c.h, c: k, go: () => c.run(a) });
+    if (s) out.push({ s, t: c.n + (a.trim() ? ' ' + a.trim() : ''), h: c.h, go: () => c.run(a) });
   });
   OTHERS.forEach(o => {
-    if (o.w.includes(l) && !out.some(x => x.s >= 99)) out.push({ s: 99, t: o.t, h: '', c: '', go: o.go });
+    if (o.w.includes(l) && !out.some(x => x.s >= 99)) out.push({ s: 99, t: o.t, h: '', go: o.go });
   });
   const found = here().filter(o => o.type !== undefined && matches(o, q));
   (l => {
     const a = l.filter(fitsT);
     return (a.length ? a : l).sort((x, y) => inProj(y) - inProj(x));
   })(
-    D.types.filter(
-      t =>
-        codeT(t) === l ||
-        hits(
-          tw(t).flatMap(w => [w, sing(w)]),
-          q
-        )
+    D.types.filter(t =>
+      hits(
+        tw(t).flatMap(w => [w, sing(w)]),
+        q
+      )
     )
   )
     .slice(0, 5)
@@ -126,14 +123,11 @@ function matching(q) {
             ? 97
             : t.name.toLowerCase().startsWith(l)
               ? 90
-              : l === codeT(t)
-                ? 98
-                : l === t.id.toLowerCase()
-                  ? 95
-                  : 60,
+              : l === t.id.toLowerCase()
+                ? 95
+                : 60,
         t: 'Draw ' + t.name.toLowerCase(),
         h: usedT().has(t.id) ? '' : t.plan === 'detail' ? t.group : '',
-        c: usedT().has(t.id) || t.plan === 'detail' ? codeT(t) : '',
         go: () => drawT(t)
       })
     );
@@ -154,7 +148,6 @@ function matching(q) {
         line: 'line',
         point: PLANTS.includes(g.look) ? (g.look === 'evergreen' ? 'tree' : g.look) : 'object'
       }[g.kind],
-      c: '',
       go: () => newThing(q)
     });
   }
@@ -168,7 +161,6 @@ function matching(q) {
           s: s.n.toLowerCase().startsWith(l) && /[a-z]/i.test(s.n[l.length]) ? 89 : 56,
           t: 'Draw ' + s.n.toLowerCase(),
           h: '',
-          c: '',
           go: () => newThing(s.n)
         })
       );
@@ -347,7 +339,7 @@ bar.oninput = () => {
     bar.value = bar.value.slice(1);
     return listSug();
   }
-  if (!SAYING && keyMode === 'now' && /^\d+[a-wyz]+$/.test(v) && (codes_().includes(v) || spare_().includes(v))) {
+  if (!SAYING && keyMode === 'now' && /^\d+[a-wyz]+$/.test(v) && codes_().includes(v)) {
     bar.blur();
     return fire(v);
   }
@@ -371,7 +363,7 @@ bar.onkeydown = e => {
   if (e.key === ' ' && !SAYING) {
     const v = bar.value.trim().toLowerCase(),
       c = CM.find(c => c.a === v && !NEEDS.includes(v)),
-      t = !c && byCode(v),
+      t = !c && byKey(v),
       g =
         /^\d+$/.test(v) &&
         T.k === 'select' &&

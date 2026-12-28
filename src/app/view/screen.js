@@ -34,7 +34,7 @@ function svg(l, Tf, z, raw, force, bump = 0) {
   const f = raw ? r2 : r1;
   let h = '',
     dim = false;
-  for (let p of l) {
+  for (const p of l) {
     if (!!p.faint !== dim) h += (dim = !dim) ? '<g opacity=".3">' : '</g>';
     const col = force || p.col || INK;
     if (p.k === 'hatch') {

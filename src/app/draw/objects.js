@@ -27,17 +27,7 @@ const THICK = { fence: 2.25, edging: 0.1875, building: 8 },
           ? 'light'
           : t.weight
         : (n => (n ? truePen(n, A) : t.kind === 'area' ? (hardT(t) ? 'light' : 'fine') : 'light'))(thickOf(t, o));
-const faces2 = (o, n) => {
-  const c = new CL.ClipperOffset(4, 25),
-    out = [];
-  c.AddPath(
-    flat(o.pts, o.closed).map(a => ({ X: Math.round(a[0] * K), Y: Math.round(a[1] * K) })),
-    CL.JoinType.jtMiter,
-    o.closed ? CL.EndType.etClosedLine : CL.EndType.etOpenButt
-  );
-  c.Execute(out, (n / 2) * K);
-  return out.map(frC);
-};
+const faces2 = (o, n) => thicken(o, n / 2).map(frC);
 const inch = n => {
   let q = Math.round(n * 16),
     w = Math.floor(q / 16),

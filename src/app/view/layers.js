@@ -27,7 +27,7 @@ function setLens(l) {
   if (l.length) LENS0 = D.next;
 }
 // The eye beside a sheet in the list: that sheet shows through the one you are on, in gray. It is only to look at, and it never prints
-let SEEN = new Set();
+const SEEN = new Set();
 const SEEC = '#a4a4a4',
   through = (s, A) =>
     plans()
