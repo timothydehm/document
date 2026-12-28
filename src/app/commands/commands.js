@@ -102,7 +102,7 @@ const CM = [
       say('Offset ' + fmt(T.d) + (t ? ' as ' + t.name.toLowerCase() : '') + '. Pick side, or type distance.');
     }
   ],
-  ['Trim hidden', '', 'cut away what is under other shapes', () => trimHidden()],
+  ['Trim overlaps', 'ov', 'click what stays', () => startCuts()],
   ['Trim', 'tr', '', () => setTool('trim', sel.size ? {} : { cut: 'all' })],
   ['Extend', 'tx', '', () => setTool('extend')],
   [

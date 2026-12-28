@@ -95,6 +95,7 @@
   "edit/shared-edges",
   "edit/neighbors",
   "edit/edge-tools",
+  "edit/overlaps",
   "files/project-files",
   "files/spreadsheet",
   "files/older-projects",

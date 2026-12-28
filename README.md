@@ -37,10 +37,11 @@ Choosing a folder needs Chrome or Edge on a computer. In other browsers, use **E
 - **Draw:** type what a thing is, such as `driveway` or `hackberry 25'`, press Enter, and draw it.
 - **Shapes:** outline, curve, freehand, box, angled box or circle. `A` steps through them. While placing a point of an outline, press and drag to curve that piece.
 - **Edges and points:** select a shape, then click one of its edges. Type a length, or press `A` to switch it between straight and curved. Double-click an edge to add a point and keep dragging. Click a point and press `A` to round it.
-- **Shared edges:** on a plan, shapes that meet at an edge share it. Move a patio and the beds and lawn around it follow. Hold `Ctrl` to move it alone. Buildings, locked things and, on a proposed plan, existing things never change shape.
+- **Moving with neighbors:** on a plan, moving a shape moves only that shape. Press `N` while you drag to bring along the shapes that share its edges, just for that move, and `N` again to leave them. Buildings, locked things and, on a proposed plan, existing things never change shape.
 - **Drawing off an edge:** start an outline on the edge of a shape, draw only the outside, and click back on that edge. The shared side is traced for you, curves too. Hold `Ctrl` to skip that.
 - **Straighten:** type `ST` and pick two points on a shape. The edge between them becomes one straight line, and what shares it comes along.
-- **Fill:** type `FS` and click an empty space to fill it up to the edges around it, or name what goes there: `fill lawn`. **Trim hidden** cuts away the parts of shapes that lie under others.
+- **Fill:** type `FS` and click an empty space to fill it up to the edges around it, or name what goes there: `fill lawn`. With a shape selected, `FS` grows that shape into the space you click.
+- **Trim overlaps:** draw roughly, then type `OV`. Everywhere shapes lie on each other is hatched in red. Click a spot and the shape on top stays there; click again to give it to the other one. Click a shape anywhere else and all of it stays. **Trim all** does the rest by what is on top. A shape in the middle of another is left as it is.
 - **Join, subtract, split:** select shapes and press `J` to make them one, `SU` to cut one out of the other, or `SP` to cut a shape in two.
 - **Curves:** click a curved edge or a point and pull its handles. `H` puts handles on a corner, or takes them off. With the curve tool, press and pull as you place a point.
 - **Sizes:** select a rectangle and type its width and length in the bar at the top, whichever way it is turned. Circles have a diameter, and walls and paths a width. For boards, pavers and lines there is an angle: 0 is along the long side, 90 is across.

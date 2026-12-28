@@ -90,6 +90,9 @@ function matching(q) {
     if (c.a && (l === c.a || l.startsWith(c.a + ' '))) {
       s = 100;
       a = q.slice(c.a.length);
+    } else if (l.includes(' ') && n.startsWith(l)) {
+      // well into a longer name: "trim over" is Trim overlaps, not Trim
+      s = 99.5;
     } else if (l === n || l.startsWith(n + ' ')) {
       s = 99;
       a = q.slice(n.length);

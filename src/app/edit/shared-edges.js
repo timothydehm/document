@@ -605,7 +605,6 @@ const linkD = d => {
 };
 
 const link5 = (mode, ids, i, fn) => {
-  if (!ds) return followAfter(ids, fn);
   const f = linkF();
   if (!f) return fn();
   const was = clone(mine5()),

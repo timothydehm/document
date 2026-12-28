@@ -1,4 +1,4 @@
-// Working off the edges that are there: draw from one back to it, fill the space between, cut away what is hidden, straighten between two points
+// Working off the edges that are there: draw from one back to it, fill the space between, straighten between two points
 // d: what was drawn, open. Gives the closed shape, and the part of it that was traced
 function traceBack(d) {
   if (d.length < 2) return null;
@@ -104,6 +104,13 @@ function startFill(s) {
   const t = s && findType(s);
   if (s && (!t || t.kind !== 'area' || !fitsT(t))) return say('Nothing to fill with by that name.');
   if (onDetail()) return say('Spaces are filled on a plan.');
+  // with a shape selected and no name, the shape grows
+  const g = !s && one();
+  if (g && g.k === 'area' && g.pts && !isG(g)) {
+    if (stays(g)) return say('That one is locked, or was there before.');
+    setTool('space', { grow: g.id });
+    return say('Click an empty space beside it to grow into it.');
+  }
   const last = ty(opt.type);
   opt.type = t
     ? t.id
@@ -121,43 +128,26 @@ function fillClick(p) {
         ? 'Something is there already.'
         : 'Click inside the property line.'
     );
-  commit(() => put({ k: 'area', type: opt.type, pts: clone(r) }));
+  if (!T.grow) return commit(() => put({ k: 'area', type: opt.type, pts: clone(r) }));
+  const o = byId(T.grow),
+    q = o && grownInto(o, r);
+  if (!q) return say('That space does not touch it.');
+  const was = tiedNow(D.items);
+  commit(() => {
+    o.pts = q;
+    retie(was, [o], new Map(was.map(x => [x.id, x])));
+  });
+  setTool('select');
+  sel = new Set([o.id]);
+  opts();
+  over();
+  panel();
 }
-/* ---- cutting away what is hidden under other shapes ---- */
-const above = (a, b) => rank(a) > rank(b) || (rank(a) === rank(b) && D.items.indexOf(a) > D.items.indexOf(b));
-function trimTo(o) {
-  let L = [o.pts],
-    cut = false;
-  groundOn()
-    .filter(x => x !== o && above(x, o))
-    .forEach(x => {
-      L = L.flatMap(r => {
-        if (overlap(r, x.pts) < 2) return [r];
-        const q = shapeOp('take', r, x.pts);
-        // what stands in the middle of it stays on top
-        if (q.some(y => y.hole)) return [r];
-        cut = true;
-        return q.map(y => y.pts).filter(y => Math.abs(areaR(y)) > 72);
-      });
-    });
-  return cut ? L.sort((a, b) => Math.abs(areaR(b)) - Math.abs(areaR(a))) : null;
-}
-function trimHidden() {
-  if (onDetail()) return say('Hidden parts are trimmed on a plan.');
-  const l = (sel.size ? picked() : groundOn()).filter(o => o.k === 'area' && !isG(o) && !stays(o));
-  let n = 0;
-  commit(() =>
-    l.forEach(o => {
-      memo = new Map();
-      const L = trimTo(o);
-      if (!L || !L.length) return;
-      untie(o.id);
-      n++;
-      o.pts = L[0];
-      L.slice(1).forEach(pts => D.items.splice(D.items.indexOf(o) + 1, 0, { ...clone(o), id: D.next++, pts }));
-    })
-  );
-  say(n ? 'Trimmed ' + n + (n > 1 ? ' shapes.' : ' shape.') : 'Nothing is hidden at an edge.');
+// a shape and the space beside it as one, if they share an edge
+function grownInto(o, r) {
+  if (!sharedBits(o.pts, r).some(s => s.on)) return null;
+  const q = shapeOp('join', o.pts, r);
+  return q.length === 1 && !q[0].hole ? q[0].pts : null;
 }
 /* ---- straightening ---- */
 // the spot on an edge nearest to p, a corner first. from: only on shapes that have that spot on them too
@@ -252,7 +242,8 @@ function straightClick(p) {
 // what a click would do, before it is made
 function ghostEdges() {
   if (T.k === 'space') {
-    const r = inWin(S(cur)) && spaceNow(RAW);
+    const n = inWin(S(cur)) && spaceNow(RAW),
+      r = n && T.grow ? byId(T.grow) && grownInto(byId(T.grow), n) : n;
     return r
       ? `<path d="${dOf(r, true, S, Z, r1)}" fill="${RED}" fill-opacity=".12" stroke="${RED}" stroke-width="2"/>`
       : '';

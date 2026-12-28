@@ -23817,7 +23817,7 @@ function overMain() {
       q = G(cur),
       dn_ = dimNow(xy(cur));
     if (dn_) h += svg(itemPrims({ ...dn_, tr: AS.t }, siteA(), RED), S, Z, false, RED, 0.5);
-    else if (dr.length && !['rotate', 'label', 'guide', 'align', 'straight'].includes(T.k)) {
+    else if (dr.length && !['rotate', 'label', 'guide', 'align', 'straight', 'overlaps'].includes(T.k)) {
       let pts = [...dr];
       const box = T.k === 'view' || T.k === 'frame' || (T.k === 'draw' && opt.shape === 'box' && shp());
       if (box) pts = pbox(dr[0], cur);
@@ -23850,7 +23850,7 @@ function overMain() {
               .join('')
           : '');
     }
-    h += ['knit', 'addpt', 'space', 'straight'].includes(T.k)
+    h += ['knit', 'addpt', 'space', 'straight', 'overlaps'].includes(T.k)
       ? ''
       : snapAt
         ? `<rect x="${q[0] - 5}" y="${q[1] - 5}" width="10" height="10" fill="none" stroke="${RED}" stroke-width="1.6"/><text x="${q[0] + 9}" y="${q[1] + 18}" font-size="11" fill="${RED}">${snapAt}</text>`
@@ -27030,7 +27030,8 @@ function optsTool() {
             knit: { join: 'Join', take: 'Subtract', common: 'Common' }[T.op],
             addpt: 'Add point',
             straight: 'Straighten',
-            space: 'Fill: ' + ty(opt.type).name
+            overlaps: 'Trim overlaps',
+            space: T.grow ? 'Grow' : 'Fill: ' + ty(opt.type).name
           }[T.k] || T.k[0].toUpperCase() + T.k.slice(1)
       }),
       ...(T.k === 'rotate'
@@ -27063,6 +27064,7 @@ function optsTool() {
             })
           )
         : []),
+      ...(T.k === 'overlaps' && overlapsNow().length ? [B('Trim all', cutRest)] : []),
       ...again(),
       done
     );
@@ -28195,6 +28197,8 @@ const SHORTCUTS = [
       ['SU', 'Subtract'],
       ['SP', 'Split'],
       ['ST', 'Straighten between two points'],
+      ['OV', 'Trim overlaps: click what stays'],
+      ['N', 'While dragging: bring neighbors along'],
       [[']', '['], 'Bring above, send below'],
       [['Ctrl', 'Z'], 'Undo']
     ]
@@ -29540,7 +29544,7 @@ const CM = [
       say('Offset ' + fmt(T.d) + (t ? ' as ' + t.name.toLowerCase() : '') + '. Pick side, or type distance.');
     }
   ],
-  ['Trim hidden', '', 'cut away what is under other shapes', () => trimHidden()],
+  ['Trim overlaps', 'ov', 'click what stays', () => startCuts()],
   ['Trim', 'tr', '', () => setTool('trim', sel.size ? {} : { cut: 'all' })],
   ['Extend', 'tx', '', () => setTool('extend')],
   [
@@ -30063,6 +30067,9 @@ function matching(q) {
     if (c.a && (l === c.a || l.startsWith(c.a + ' '))) {
       s = 100;
       a = q.slice(c.a.length);
+    } else if (l.includes(' ') && n.startsWith(l)) {
+      // well into a longer name: "trim over" is Trim overlaps, not Trim
+      s = 99.5;
     } else if (l === n || l.startsWith(n + ' ')) {
       s = 99;
       a = q.slice(n.length);
@@ -31311,6 +31318,7 @@ const HINT = {
   guide: 'Click an edge to go off it, or a point to start. To turn one, select it and drag a dot.',
   knit: '',
   split: 'Pick two points across the shape.',
+  overlaps: 'Click what stays. Click again to switch.',
   space: 'Click an empty space to fill it.',
   straight: 'Pick two points on a shape. The edge between them goes straight.',
   addpt: 'Click along an edge, or type a distance from its nearer end.',
@@ -33042,6 +33050,7 @@ function click_(p) {
   if (k === 'knit') return knitClick(p);
   if (k === 'guide') return guideClick(p);
   if (k === 'addpt') return ptClick(p);
+  if (k === 'overlaps') return cutClick(p);
   if (k === 'space') return fillClick(p);
   if (k === 'straight') return straightClick(p);
   if (k === 'extend') {
@@ -36156,7 +36165,7 @@ function splitLine(o, a, b) {
 }
 
 /* join, subtract, common: what will happen is drawn before the click */
-const RAWT = ['trim', 'knit', 'addpt', 'space', 'straight'];
+const RAWT = ['trim', 'knit', 'addpt', 'space', 'straight', 'overlaps'];
 const rawTool = k => RAWT.includes(k) || k === 'guide';
 
 const KNIT = {
@@ -36294,6 +36303,7 @@ const knitClick = p => {
 let KG = {};
 
 function ghostKnit() {
+  if (T.k === 'overlaps') return ghostCuts();
   if (['space', 'straight'].includes(T.k)) return ghostEdges();
   if (T.k === 'knit') {
     const { a, o } = knitAim();
@@ -38029,7 +38039,6 @@ const linkD = d => {
 };
 
 const link5 = (mode, ids, i, fn) => {
-  if (!ds) return followAfter(ids, fn);
   const f = linkF();
   if (!f) return fn();
   const was = clone(mine5()),
@@ -38154,7 +38163,7 @@ const gline = (f, o) => {
 
 const neat5 = p => p.filter((b, i) => !i || i === p.length - 1 || offL(b, p[i - 1], p[i + 1]) > 0.005);
 
-// Shapes on a plan that meet at an edge share it: move one and its neighbors follow
+// Shapes on a plan that meet at an edge: their neighbors come along with a move when that is asked for
 // Which one gives way: lawn and meadow first, then beds, then paving. Buildings, and what is locked or was there before, never do
 const firm = o => {
     const k = ty(o.type).look;
@@ -38525,37 +38534,56 @@ function retie(was, all, W) {
       });
   });
 }
-/* where it plugs in: drags, arrows, the move tool and typed lengths. Ctrl moves a shape alone */
-const tiedNow = l => clone(l.filter(o => (o.k === 'area' && !o.only) || o.ra || o.rb));
-let TOLD_P = false;
-const followDrag = d => {
-    if (d.dup || !['move', 'h'].includes(d.k) || (d.h && d.h.k === 'c')) return;
-    const was = d.was5 || (d.was5 = tiedNow(JSON.parse(d.before).items)),
-      ids = new Set(d.k === 'h' ? [d.o.id] : was.filter(o => sel.has(o.id)).map(o => o.id));
-    if (!was.some(o => ids.has(o.id) && o.k === 'area')) return;
-    if (d.k === 'move')
-      was.forEach(w => {
-        const o = w.k === 'area' && ids.has(w.id) && byId(w.id);
-        if (o) o.pts = w.pts.map(p => [...V.add(p, d.done), ...p.slice(2)]);
-      });
-    memo = new Map();
-    d.fol = follow(was, ids, '', free_);
-    memo = new Map();
-    if (d.fol.size && !TOLD_P) {
-      TOLD_P = true;
-      say(touch ? 'Neighbors follow.' : 'Neighbors follow. Hold Ctrl to move it alone.');
-    }
+/* only when asked: N during a drag brings the neighbors along for that one move, and N again leaves them */
+const tiedNow = l => clone(l.filter(o => (o.k === 'area' && !o.only) || o.ra || o.rb)),
+  movedIn = d => (d.k === 'h' ? [d.o.id] : [...sel]),
+  canBring = d => !!d && !ds && !d.dup && ['move', 'h'].includes(d.k) && !(d.h && d.h.k === 'c');
+let TOLD_N = false;
+function followDrag(d) {
+  if (!canBring(d)) return;
+  if (d.bring === undefined) {
+    // said once, the first time something with neighbors is moved
+    if (TOLD_N || !d.moved) return;
+    const W = JSON.parse(d.before).items,
+      l = movedIn(d)
+        .map(id => W.find(o => o.id === id))
+        .filter(o => o && o.k === 'area' && o.pts);
+    d.bring = false;
+    if (!l.some(o => groundOn().some(x => x.id !== o.id && !sel.has(x.id) && firmIn(x) < 3 && meets(o.pts, x.pts))))
+      return;
+    TOLD_N = true;
+    return say('Press N to bring its neighbors along.');
+  }
+  if (!d.bring && !d.was5) return;
+  const was = d.was5 || (d.was5 = tiedNow(JSON.parse(d.before).items)),
+    ids = new Set(movedIn(d));
+  if (!was.some(o => ids.has(o.id) && o.k === 'area')) return;
+  if (d.k === 'move')
+    was.forEach(w => {
+      const o = w.k === 'area' && ids.has(w.id) && byId(w.id);
+      if (o) o.pts = w.pts.map(p => [...V.add(p, d.done), ...p.slice(2)]);
+    });
+  memo = new Map();
+  follow(was, ids, '', !d.bring);
+  memo = new Map();
+}
+addEventListener(
+  'keydown',
+  e => {
+    if (!canBring(drag) || e.key.toLowerCase() !== 'n' || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.repeat) return;
+    drag.bring = !drag.bring;
+    TOLD_N = true;
+    followDrag(drag);
+    render();
+    say(drag.bring ? 'Neighbors come along. N to leave them.' : 'Neighbors stay.');
   },
-  followAfter = (ids, fn) => {
-    const was = tiedNow(D.items),
-      r = fn();
-    memo = new Map();
-    follow(was, new Set(ids));
-    memo = new Map();
-    return r;
-  };
+  true
+);
 
-// Working off the edges that are there: draw from one back to it, fill the space between, cut away what is hidden, straighten between two points
+// Working off the edges that are there: draw from one back to it, fill the space between, straighten between two points
 // d: what was drawn, open. Gives the closed shape, and the part of it that was traced
 function traceBack(d) {
   if (d.length < 2) return null;
@@ -38661,6 +38689,13 @@ function startFill(s) {
   const t = s && findType(s);
   if (s && (!t || t.kind !== 'area' || !fitsT(t))) return say('Nothing to fill with by that name.');
   if (onDetail()) return say('Spaces are filled on a plan.');
+  // with a shape selected and no name, the shape grows
+  const g = !s && one();
+  if (g && g.k === 'area' && g.pts && !isG(g)) {
+    if (stays(g)) return say('That one is locked, or was there before.');
+    setTool('space', { grow: g.id });
+    return say('Click an empty space beside it to grow into it.');
+  }
   const last = ty(opt.type);
   opt.type = t
     ? t.id
@@ -38678,43 +38713,26 @@ function fillClick(p) {
         ? 'Something is there already.'
         : 'Click inside the property line.'
     );
-  commit(() => put({ k: 'area', type: opt.type, pts: clone(r) }));
+  if (!T.grow) return commit(() => put({ k: 'area', type: opt.type, pts: clone(r) }));
+  const o = byId(T.grow),
+    q = o && grownInto(o, r);
+  if (!q) return say('That space does not touch it.');
+  const was = tiedNow(D.items);
+  commit(() => {
+    o.pts = q;
+    retie(was, [o], new Map(was.map(x => [x.id, x])));
+  });
+  setTool('select');
+  sel = new Set([o.id]);
+  opts();
+  over();
+  panel();
 }
-/* ---- cutting away what is hidden under other shapes ---- */
-const above = (a, b) => rank(a) > rank(b) || (rank(a) === rank(b) && D.items.indexOf(a) > D.items.indexOf(b));
-function trimTo(o) {
-  let L = [o.pts],
-    cut = false;
-  groundOn()
-    .filter(x => x !== o && above(x, o))
-    .forEach(x => {
-      L = L.flatMap(r => {
-        if (overlap(r, x.pts) < 2) return [r];
-        const q = shapeOp('take', r, x.pts);
-        // what stands in the middle of it stays on top
-        if (q.some(y => y.hole)) return [r];
-        cut = true;
-        return q.map(y => y.pts).filter(y => Math.abs(areaR(y)) > 72);
-      });
-    });
-  return cut ? L.sort((a, b) => Math.abs(areaR(b)) - Math.abs(areaR(a))) : null;
-}
-function trimHidden() {
-  if (onDetail()) return say('Hidden parts are trimmed on a plan.');
-  const l = (sel.size ? picked() : groundOn()).filter(o => o.k === 'area' && !isG(o) && !stays(o));
-  let n = 0;
-  commit(() =>
-    l.forEach(o => {
-      memo = new Map();
-      const L = trimTo(o);
-      if (!L || !L.length) return;
-      untie(o.id);
-      n++;
-      o.pts = L[0];
-      L.slice(1).forEach(pts => D.items.splice(D.items.indexOf(o) + 1, 0, { ...clone(o), id: D.next++, pts }));
-    })
-  );
-  say(n ? 'Trimmed ' + n + (n > 1 ? ' shapes.' : ' shape.') : 'Nothing is hidden at an edge.');
+// a shape and the space beside it as one, if they share an edge
+function grownInto(o, r) {
+  if (!sharedBits(o.pts, r).some(s => s.on)) return null;
+  const q = shapeOp('join', o.pts, r);
+  return q.length === 1 && !q[0].hole ? q[0].pts : null;
 }
 /* ---- straightening ---- */
 // the spot on an edge nearest to p, a corner first. from: only on shapes that have that spot on them too
@@ -38809,7 +38827,8 @@ function straightClick(p) {
 // what a click would do, before it is made
 function ghostEdges() {
   if (T.k === 'space') {
-    const r = inWin(S(cur)) && spaceNow(RAW);
+    const n = inWin(S(cur)) && spaceNow(RAW),
+      r = n && T.grow ? byId(T.grow) && grownInto(byId(T.grow), n) : n;
     return r
       ? `<path d="${dOf(r, true, S, Z, r1)}" fill="${RED}" fill-opacity=".12" stroke="${RED}" stroke-width="2"/>`
       : '';
@@ -38832,6 +38851,197 @@ function ghostEdges() {
     h += line_(q.w, false, 6, 'opacity=".3"') + `<path d="M${S(a)}L${S(b)}" stroke="${RED}" stroke-width="2"/>`;
   if (a) h += dot(a, 5);
   if (b) h += dot(b, 5);
+  return h;
+}
+
+// Trim overlaps: draw roughly, then see where shapes lie on each other and click what stays there
+const above = (a, b) => rank(a) > rank(b) || (rank(a) === rank(b) && D.items.indexOf(a) > D.items.indexOf(b));
+// what is left of o without r, biggest piece first. Nothing when it would be a ring around r, or hardly anything
+function without(o, r) {
+  const q = shapeOp('take', o.pts, r);
+  if (q.some(x => x.hole)) return null;
+  const l = q
+    .map(x => x.pts)
+    .filter(p => Math.abs(areaR(p)) > 72)
+    .sort((a, b) => Math.abs(areaR(b)) - Math.abs(areaR(a)));
+  return l.length ? l : null;
+}
+/* where two shapes lie on each other, one entry for each piece: the shapes, the one on top first, and which of them could stay.
+   A shape in the middle of another is no overlap: it stands on it. Buildings, and what is locked or was there before, are never cut */
+function overlapsOf() {
+  const l = groundOn().filter(o => !isFoot(o)),
+    out = [];
+  l.forEach((a, i) =>
+    l.slice(i + 1).forEach(b => {
+      if (apart(a.pts, b.pts)) return;
+      const f = firmIn(a) === 3 ? a : firmIn(b) === 3 ? b : null;
+      if (firmIn(a) === 3 && firmIn(b) === 3) return;
+      const top = f || (above(a, b) ? a : b),
+        low = top === a ? b : a;
+      // new work over what was there before is demolition, not an overlap
+      if (f && firm(f) !== 3 && !above(f, low)) return;
+      shapeOp('common', a.pts, b.pts)
+        .filter(x => !x.hole && Math.abs(areaR(x.pts)) > 12)
+        .forEach(({ pts }) => {
+          if (!without(low, pts)) return;
+          out.push({ pts, top: top.id, low: low.id, can: !f && without(top, pts) ? [top.id, low.id] : [top.id] });
+        });
+    })
+  );
+  return out;
+}
+let OVL = { k: '', l: [] }; // the overlaps of the drawing as it stands
+const overlapsNow = () => {
+  const k = [edits, ap, D.items.length].join();
+  if (OVL.k !== k) OVL = { k, l: overlapsOf() };
+  return OVL.l;
+};
+/* what was decided is kept while the tool is on, as {p, stays} for one spot or {stays, whole} for a whole shape, and worked out again
+   from the drawing as it was when the tool started. So a second click on a spot can give it to the other shape */
+const freshCuts = () => ({ base: clone(D.items), said: [], now: JSON.stringify(D.items) });
+const cutsNow = () => {
+  // something else changed the drawing, or an undo did
+  if (!T.cuts || (!T.cuts.busy && T.cuts.now !== JSON.stringify(D.items))) T.cuts = freshCuts();
+  return T.cuts;
+};
+function cutOff(id, r) {
+  const o = byId(id),
+    q = o && without(o, r);
+  if (!q) return;
+  o.pts = q[0];
+  q.slice(1).forEach(pts => D.items.splice(D.items.indexOf(o) + 1, 0, { ...clone(o), id: D.next++, pts }));
+}
+function recut(C) {
+  D.items = clone(C.base);
+  C.said.forEach(d => {
+    d.r = [];
+    // a shape kept whole is still cut at a building, and that can bring out more to cut
+    for (let i = 0; i < (d.whole ? 3 : 1); i++) {
+      memo = new Map();
+      const l = overlapsOf().filter(
+        x =>
+          [x.top, x.low].includes(d.stays) && (d.whole || (x.can.includes(d.stays) && inside(d.p, flat(x.pts, true))))
+      );
+      l.forEach(x => {
+        d.r.push(x);
+        const w = x.can.includes(d.stays) ? d.stays : x.top;
+        cutOff(w === x.top ? x.low : x.top, x.pts);
+      });
+      if (!l.length) break;
+    }
+  });
+  memo = new Map();
+  const W = new Map(C.base.map(o => [o.id, o]));
+  retie(
+    C.base,
+    D.items.filter(o => o.k === 'area' && o.pts && W.has(o.id)),
+    W
+  );
+}
+// what a click at p would do: who stays, and the pieces the others lose
+function cutAim(p) {
+  const l = overlapsNow(),
+    hit = l.filter(x => inside(p, flat(x.pts, true)));
+  if (hit.length) {
+    // the one on top of everything here
+    const w = hit.map(x => x.top).find(id => !hit.some(x => x.low === id)) ?? hit[0].top;
+    return { stays: w, p, r: hit.filter(x => x.top === w || (x.low === w && x.can.includes(w))) };
+  }
+  for (const d of cutsNow().said) {
+    const x = d.r.find(x => inside(p, flat(x.pts, true)));
+    if (!x) continue;
+    if (x.can.length < 2) return { fixed: x.top, r: [x] };
+    return { stays: x.can.find(id => id !== d.stays), p, r: [x], again: d };
+  }
+  const o = groundOn()
+    .filter(o => inside(p, flat(o.pts, true)))
+    .sort((a, b) => (above(a, b) ? -1 : 1))[0];
+  if (!o) return null;
+  return { stays: o.id, whole: true, r: l.filter(x => [x.top, x.low].includes(o.id)) };
+}
+const nameOf_ = id => (byId(id) ? ty(byId(id).type).name : '');
+function cutClick(p) {
+  const C = cutsNow(),
+    a = cutAim(p);
+  if (!a || (!a.r.length && !a.fixed))
+    return say(overlapsNow().length ? 'Nothing overlaps there.' : 'Nothing overlaps.');
+  if (a.fixed) return say(nameOf_(a.fixed) + ' always stays.');
+  if (a.again && !a.again.whole) C.said = C.said.filter(d => d !== a.again);
+  const d = { stays: a.stays, whole: !!a.whole, p: a.p, r: [] };
+  // a spot that is decided again comes first, before what decided it the last time
+  if (a.again) C.said.unshift(d);
+  else C.said.push(d);
+  commitCuts(C);
+  const n = overlapsNow().length;
+  say(nameOf_(a.stays) + ' stays. ' + (n ? n + ' left.' : 'No overlaps left. Enter to finish.'));
+}
+function commitCuts(C) {
+  T.cuts = C;
+  C.busy = true;
+  try {
+    commit(() => recut(C));
+  } finally {
+    C.busy = false;
+    C.now = JSON.stringify(D.items);
+  }
+  opts();
+  over();
+}
+// the rest as they look: what is on top stays
+function cutRest() {
+  const C = cutsNow(),
+    n = overlapsNow().length;
+  if (!n) return;
+  // cutting one can bring out another
+  for (let i = 0, was = ''; i < 5 && overlapsNow().length && was !== C.now; i++) {
+    was = C.now;
+    overlapsNow().forEach(x => {
+      const p = middleOf(x.pts);
+      if (p) C.said.push({ stays: x.top, p, r: [] });
+    });
+    commitCuts(C);
+  }
+  say('Trimmed to what is on top.');
+}
+// a spot well inside a ring
+function middleOf(r) {
+  const f = flat(r, true),
+    b = bbox(f);
+  let best = null;
+  for (let i = 1; i < 12; i++)
+    for (let j = 1; j < 12; j++) {
+      const p = [b[0] + ((b[2] - b[0]) * i) / 12, b[1] + ((b[3] - b[1]) * j) / 12],
+        d = inside(p, f) ? near(r, p, true).d : 0;
+      if (d > (best ? best.d : 0)) best = { p, d };
+    }
+  return best && best.p;
+}
+function startCuts() {
+  if (onDetail()) return say('Overlaps are trimmed on a plan.');
+  setTool('overlaps');
+  const n = overlapsNow().length;
+  say(n ? 'Click what stays. Click again to switch.' : 'Nothing overlaps.');
+}
+function ghostCuts() {
+  const d = r => dOf(r, true, S, Z, r1),
+    a = inWin(S(cur)) && cutAim(RAW),
+    on = a ? a.r : [];
+  let h = `<defs><pattern id="cutH" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V7" stroke="${RED}" stroke-width="1.4"/></pattern></defs>`;
+  cutsNow().said.forEach(x =>
+    x.r.forEach(
+      q =>
+        (h += `<path d="${d(q.pts)}" fill="none" stroke="${RED}" stroke-width="1" stroke-dasharray="3 3" opacity=".6"/>`)
+    )
+  );
+  overlapsNow().forEach(
+    x =>
+      (h += `<path d="${d(x.pts)}" fill="url(#cutH)" stroke="${RED}" stroke-width="1.5" ${on.includes(x) ? '' : 'opacity=".55"'}/>`)
+  );
+  const o = a && on.length && byId(a.stays ?? a.fixed);
+  if (o) {
+    if (a.again) h += `<path d="${d(on[0].pts)}" fill="${RED}" fill-opacity=".12"/>`;
+    h += line_(o.pts, true, 3) + tag_(S(RAW), nameOf_(o.id) + ' stays');
+  }
   return h;
 }
 

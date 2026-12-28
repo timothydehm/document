@@ -215,7 +215,7 @@ function splitLine(o, a, b) {
 }
 
 /* join, subtract, common: what will happen is drawn before the click */
-const RAWT = ['trim', 'knit', 'addpt', 'space', 'straight'];
+const RAWT = ['trim', 'knit', 'addpt', 'space', 'straight', 'overlaps'];
 const rawTool = k => RAWT.includes(k) || k === 'guide';
 
 const KNIT = {
@@ -353,6 +353,7 @@ const knitClick = p => {
 let KG = {};
 
 function ghostKnit() {
+  if (T.k === 'overlaps') return ghostCuts();
   if (['space', 'straight'].includes(T.k)) return ghostEdges();
   if (T.k === 'knit') {
     const { a, o } = knitAim();

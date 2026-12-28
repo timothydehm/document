@@ -1,4 +1,4 @@
-// Shapes on a plan that meet at an edge share it: move one and its neighbors follow
+// Shapes on a plan that meet at an edge: their neighbors come along with a move when that is asked for
 // Which one gives way: lawn and meadow first, then beds, then paving. Buildings, and what is locked or was there before, never do
 const firm = o => {
     const k = ty(o.type).look;
@@ -369,32 +369,51 @@ function retie(was, all, W) {
       });
   });
 }
-/* where it plugs in: drags, arrows, the move tool and typed lengths. Ctrl moves a shape alone */
-const tiedNow = l => clone(l.filter(o => (o.k === 'area' && !o.only) || o.ra || o.rb));
-let TOLD_P = false;
-const followDrag = d => {
-    if (d.dup || !['move', 'h'].includes(d.k) || (d.h && d.h.k === 'c')) return;
-    const was = d.was5 || (d.was5 = tiedNow(JSON.parse(d.before).items)),
-      ids = new Set(d.k === 'h' ? [d.o.id] : was.filter(o => sel.has(o.id)).map(o => o.id));
-    if (!was.some(o => ids.has(o.id) && o.k === 'area')) return;
-    if (d.k === 'move')
-      was.forEach(w => {
-        const o = w.k === 'area' && ids.has(w.id) && byId(w.id);
-        if (o) o.pts = w.pts.map(p => [...V.add(p, d.done), ...p.slice(2)]);
-      });
-    memo = new Map();
-    d.fol = follow(was, ids, '', free_);
-    memo = new Map();
-    if (d.fol.size && !TOLD_P) {
-      TOLD_P = true;
-      say(touch ? 'Neighbors follow.' : 'Neighbors follow. Hold Ctrl to move it alone.');
-    }
+/* only when asked: N during a drag brings the neighbors along for that one move, and N again leaves them */
+const tiedNow = l => clone(l.filter(o => (o.k === 'area' && !o.only) || o.ra || o.rb)),
+  movedIn = d => (d.k === 'h' ? [d.o.id] : [...sel]),
+  canBring = d => !!d && !ds && !d.dup && ['move', 'h'].includes(d.k) && !(d.h && d.h.k === 'c');
+let TOLD_N = false;
+function followDrag(d) {
+  if (!canBring(d)) return;
+  if (d.bring === undefined) {
+    // said once, the first time something with neighbors is moved
+    if (TOLD_N || !d.moved) return;
+    const W = JSON.parse(d.before).items,
+      l = movedIn(d)
+        .map(id => W.find(o => o.id === id))
+        .filter(o => o && o.k === 'area' && o.pts);
+    d.bring = false;
+    if (!l.some(o => groundOn().some(x => x.id !== o.id && !sel.has(x.id) && firmIn(x) < 3 && meets(o.pts, x.pts))))
+      return;
+    TOLD_N = true;
+    return say('Press N to bring its neighbors along.');
+  }
+  if (!d.bring && !d.was5) return;
+  const was = d.was5 || (d.was5 = tiedNow(JSON.parse(d.before).items)),
+    ids = new Set(movedIn(d));
+  if (!was.some(o => ids.has(o.id) && o.k === 'area')) return;
+  if (d.k === 'move')
+    was.forEach(w => {
+      const o = w.k === 'area' && ids.has(w.id) && byId(w.id);
+      if (o) o.pts = w.pts.map(p => [...V.add(p, d.done), ...p.slice(2)]);
+    });
+  memo = new Map();
+  follow(was, ids, '', !d.bring);
+  memo = new Map();
+}
+addEventListener(
+  'keydown',
+  e => {
+    if (!canBring(drag) || e.key.toLowerCase() !== 'n' || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.repeat) return;
+    drag.bring = !drag.bring;
+    TOLD_N = true;
+    followDrag(drag);
+    render();
+    say(drag.bring ? 'Neighbors come along. N to leave them.' : 'Neighbors stay.');
   },
-  followAfter = (ids, fn) => {
-    const was = tiedNow(D.items),
-      r = fn();
-    memo = new Map();
-    follow(was, new Set(ids));
-    memo = new Map();
-    return r;
-  };
+  true
+);

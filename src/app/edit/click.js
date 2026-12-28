@@ -175,6 +175,7 @@ function click_(p) {
   if (k === 'knit') return knitClick(p);
   if (k === 'guide') return guideClick(p);
   if (k === 'addpt') return ptClick(p);
+  if (k === 'overlaps') return cutClick(p);
   if (k === 'space') return fillClick(p);
   if (k === 'straight') return straightClick(p);
   if (k === 'extend') {

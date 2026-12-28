@@ -360,7 +360,7 @@ function overMain() {
       q = G(cur),
       dn_ = dimNow(xy(cur));
     if (dn_) h += svg(itemPrims({ ...dn_, tr: AS.t }, siteA(), RED), S, Z, false, RED, 0.5);
-    else if (dr.length && !['rotate', 'label', 'guide', 'align', 'straight'].includes(T.k)) {
+    else if (dr.length && !['rotate', 'label', 'guide', 'align', 'straight', 'overlaps'].includes(T.k)) {
       let pts = [...dr];
       const box = T.k === 'view' || T.k === 'frame' || (T.k === 'draw' && opt.shape === 'box' && shp());
       if (box) pts = pbox(dr[0], cur);
@@ -393,7 +393,7 @@ function overMain() {
               .join('')
           : '');
     }
-    h += ['knit', 'addpt', 'space', 'straight'].includes(T.k)
+    h += ['knit', 'addpt', 'space', 'straight', 'overlaps'].includes(T.k)
       ? ''
       : snapAt
         ? `<rect x="${q[0] - 5}" y="${q[1] - 5}" width="10" height="10" fill="none" stroke="${RED}" stroke-width="1.6"/><text x="${q[0] + 9}" y="${q[1] + 18}" font-size="11" fill="${RED}">${snapAt}</text>`
