@@ -265,7 +265,9 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey) {
     if (k === 'z') {
       e.preventDefault();
-      e.shiftKey ? hist(redo, undo) : hist(undo, redo);
+      const go = () => (e.shiftKey ? hist(redo, undo) : hist(undo, redo));
+      adjDone();
+      T.k === 'adjust' ? stay(go) : go();
     }
     if (k === 'y') {
       e.preventDefault();
@@ -322,8 +324,9 @@ addEventListener('keydown', e => {
     }
     return;
   }
+  if (T.k === 'adjust' && !buf && adjKey(k, e.shiftKey)) return e.preventDefault();
   const ar_ = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
-  if (ar_ && dr.length && !['select', 'slide'].includes(T.k)) {
+  if (ar_ && dr.length && T.k !== 'select') {
     e.preventDefault();
     const same = T.dir && T.dir.join() === ar_.join();
     T.dir = same ? null : ar_;

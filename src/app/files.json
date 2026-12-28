@@ -100,6 +100,8 @@
   "edit/edge-tools",
   "edit/overlaps",
   "edit/match",
+  "edit/adjust",
+  "edit/box-select",
   "files/project-files",
   "files/spreadsheet",
   "files/older-projects",

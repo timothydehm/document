@@ -160,8 +160,9 @@ cv.onpointerdown = e => {
     drag = { k: 'pan', s, rc: e.button === 2 };
     return;
   }
-  if (T.k === 'slide') {
-    drag = { k: 'slide', s, before: JSON.stringify(D), c: layOf(page()).c, w: Mw(s) };
+  if (T.k === 'adjust') {
+    adjDone();
+    drag = { k: 'adjust', s, before: JSON.stringify(D), w: Mw(s) };
     return;
   }
   if (T.k !== 'select') {
@@ -208,6 +209,10 @@ cv.onpointerdown = e => {
       drag = { ...base, k: 'h', h: e5, o: clone(o1) };
       return;
     }
+  }
+  if (o1 && portGrip(o1) && dist(portGrip(o1), s) < 12) {
+    drag = { ...base, k: 'port', w: Mw(s), o: o1, src: [...o1.src] };
+    return;
   }
   if (o1 && isP(o1) && o1.on === ap) {
     const q = Sw(pBox(o1).slice(2));
@@ -392,7 +397,7 @@ cv.onpointermove = e => {
         !dr.length &&
         !['curve', 'tilt', 'free', 'cell'].includes(T.k === 'draw' && !T.par ? opt.shape : '') &&
         dist(s, drag.s) > 8 &&
-        (['view', 'frame', 'section'].includes(T.k) ||
+        (['view', 'section'].includes(T.k) ||
           (T.k === 'draw' && !rowNow() && !arcOn && ['area', 'line'].includes(kindNow())))
       ) {
         drag.rub = opt.shape;
@@ -456,6 +461,8 @@ cv.onpointermove = e => {
   drag.moved = true;
   const p = M(s);
   if (drag.k === 'box') {
+    if (!T.box || boxLeft(T.box) !== boxLeft([drag.s, s]))
+      say(boxLeft([drag.s, s]) ? 'Everything the box touches.' : 'Only what is fully inside.');
     T.box = [drag.s, s];
     return over();
   }
@@ -521,10 +528,9 @@ cv.onpointermove = e => {
     arrange();
     return render();
   }
-  if (drag.k === 'slide') {
-    const l = layOf(page());
-    l.auto = false;
-    l.c = V.sub(drag.c, AS.I([w[0] - drag.w[0], w[1] - drag.w[1]]));
+  if (drag.k === 'adjust') {
+    adjBy(...V.sub(w, drag.w).map(n => n / D.scale));
+    drag.w = w;
     memo = new Map();
     arrange();
     return render();
@@ -546,6 +552,11 @@ cv.onpointermove = e => {
       n = !(free_ || noSnap) ? r2(nearW(n_)) : n_;
     if (f.h) f.h = r2((drag.h0 * n) / drag.w0);
     f.w = n;
+    memo = new Map();
+    return render();
+  }
+  if (drag.k === 'port') {
+    dragPort(drag, w);
     memo = new Map();
     return render();
   }
@@ -792,19 +803,14 @@ cv.onpointerup = cv.onpointercancel = e => {
     if (d.k === 'move') unmove(picked());
     changed();
   } else if (d.k === 'box' && d.moved) {
-    const b = bbox([AS.R(d.p), AS.R(M(loc(e)))]);
     T.box = null;
-    const l = here()
-      .filter(o => !unseen(o) && !locked(o))
-      .filter(o => {
-        const q = bbox(corners(bounds(o)).map(AS.R));
-        return q[0] >= b[0] && q[1] >= b[1] && q[2] <= b[2] && q[3] <= b[3];
-      });
+    const l = boxHits([d.s, loc(e)]);
+    say('');
     if (onDemo()) {
       over();
-      return markGone(l.filter(o => lensed(() => onPage(o))));
+      return markGone(l);
     }
-    sel = new Set([...(d.add ? sel : []), ...l.filter(o => ds || lensed(() => onPage(o))).map(o => o.id)]);
+    sel = new Set([...(d.add ? sel : []), ...l.map(o => o.id)]);
     if (sel.size) over();
     panel();
   } else if (!d.moved && d.block) tapBlock(d.block, d.p);
@@ -896,6 +902,7 @@ cv.onpointerup = cv.onpointercancel = e => {
 cv.onwheel = e => {
   e.preventDefault();
   const pad = !e.ctrlKey && e.deltaMode === 0 && (e.deltaX !== 0 || Math.abs(e.deltaY) < 50);
+  if (T.k === 'adjust') return adjWheel(e, pad);
   if (pad) {
     off = [off[0] - e.deltaX, off[1] - e.deltaY];
     return glide();

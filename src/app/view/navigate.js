@@ -177,6 +177,11 @@ function newPage(v) {
   goPage(f);
   panel();
 }
+// a sheet for part of a plan: say which part, and it is made to fit
+function enlargeNew() {
+  toPg = 'new';
+  needPlan('view');
+}
 function pageTo(id, to) {
   if (id === to) return;
   commit(() => {

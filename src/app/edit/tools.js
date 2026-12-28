@@ -126,7 +126,7 @@ const HINT = {
   text: 'Pick text location.',
   dim: 'Pick start, end, then line position.',
   radius: 'Pick a curve, then text location.',
-  view: 'Drag a box on the plan.',
+  view: 'Drag a box around the part to enlarge.',
   section: 'Pick start and end of cut.',
   relocate: 'Click where it goes.',
   offset: 'Pick side.',
@@ -141,8 +141,7 @@ const HINT = {
   measure: 'Pick two points.',
   pin: 'Pick field points.',
   align: 'Click a spot on the picture.',
-  frame: 'Drag a box to set the view.',
-  slide: 'Drag to move the drawing.',
+  adjust: 'Drag to move it. Scroll to change the scale. Enter when done.',
   movepar: 'Pick base point, then destination.',
   rotate: ''
 };
@@ -175,7 +174,7 @@ function takeTool(k, x = {}) {
       opt.type = t;
     }
   }
-  if (ds && !onDetail() && ['section', 'view', 'frame', 'slide'].includes(k)) goto(page());
+  if (ds && !onDetail() && ['section', 'view', 'adjust'].includes(k)) goto(page());
   if (k === 'section' && onDetail()) return needPlan(k);
   if (onDetail() && !ds && !['select', ...ON_SEL].includes(k)) {
     const q = one(),
@@ -230,7 +229,7 @@ function takeTool(k, x = {}) {
           ] || ''
   );
 }
-const ON_SEL = ['knit', 'split', 'addpt', 'offset', 'fillet', 'move', 'copy', 'mirror', 'array', 'rotate'];
+const ON_SEL = ['adjust', 'knit', 'split', 'addpt', 'offset', 'fillet', 'move', 'copy', 'mirror', 'array', 'rotate'];
 // drawing something this page leaves out: lay that kind over it in gray while the tool is on
 function borrow(t) {
   const p = pg(cs),

@@ -562,6 +562,8 @@ const dLabels = f =>
             })
         );
       if (HD) hlFixD(L);
+      // an enlargement names what it shows, whatever that is after its view is adjusted
+      if (f.t === 'view' && !f.map) L.push(...viewNames(f));
       const bin = l => Math.round(l.u[1] / (0.3 * A));
       L.sort((a, b) => bin(a) - bin(b) || b.u[0] - a.u[0]);
       const h = l => (l.l.length * 0.14 + 0.07) * A;

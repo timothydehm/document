@@ -327,32 +327,11 @@ function click_(p) {
         put({ k: s, type: opt.type, pts: circlePts(a, dist(a, c)), ...(s === 'line' ? { closed: true } : {}) })
       );
     }
-    if (s === 'frame') {
-      dr = [];
-      const z = psize(a, c);
-      if (Math.min(...z) < 12) return over();
-      const m = pbox(a, c),
-        s_ = page(),
-        w = win(s_),
-        W = w[2] - w[0] - 0.3,
-        H = w[3] - w[1] - 0.3,
-        q =
-          SCALES.find(x => x[1] >= 12 && ![96, 192].includes(x[1]) && z[0] / x[1] <= W && z[1] / x[1] <= H) ||
-          SCALES[SCALES.length - 1];
-      setLay(l => {
-        l.auto = false;
-        delete l.par;
-        l.scale = q[1];
-        l.c = [(m[0][0] + m[2][0]) / 2, (m[0][1] + m[2][1]) / 2];
-      });
-      setTool('select');
-      jump(ap);
-      return say('View set at ' + scaleName(q[1]) + '.');
-    }
     if (s === 'view') {
       dr = [];
       const q = bbox([AS.R(a), AS.R(c)]);
       if (q[2] - q[0] < 12 || q[3] - q[1] < 12) return over();
+      if (toPg === 'new') return enlargeOwn(q);
       if (!toPg && !onDetail()) return addInset(q);
       const w = paperOf()[0] - 1.2,
         h = paperOf()[1] - TBH - 1.6,
@@ -442,6 +421,36 @@ function click_(p) {
   over();
 }
 // change where this page looks; every page sharing the layout follows
+// part of the plan on a sheet of its own
+function enlargeOwn(q) {
+  let f;
+  commit(() => {
+    const s = ownSheet();
+    f = putF({
+      t: 'view',
+      on: s.id,
+      src: q.map(r2),
+      scale: 48,
+      title: 'Enlarged plan',
+      set: cs,
+      hide: '',
+      turn: layOf(page()).turn
+    });
+    fillSheet(f);
+  });
+  toPg = BACK = 0;
+  T = { k: 'select' };
+  seeDrawing(f);
+  say('Added at ' + scaleName(f.scale) + '.');
+}
+// go to the sheet a drawing is on, with it selected
+function seeDrawing(f) {
+  flip(byId(f.on));
+  sel = new Set([f.id]);
+  opts();
+  over();
+  panel();
+}
 function setLay(fn) {
   const n = mates(page()).length;
   commit(() => fn(layOf(page())));

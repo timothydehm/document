@@ -38,7 +38,7 @@ function startMove() {
   if (REFV) return matchPic();
   if (gsOn()) return say('Drag the guide to move it, or a dot on it to turn it.');
   const w = whatFor();
-  if (w === 'sheet') return onDetail() ? say('Select a drawing.') : setTool('slide');
+  if (w === 'sheet') return onDetail() ? say('Select a drawing.') : startAdjust();
   if (w === 'site') return setTool('movepar', { id: one().id });
   setTool('move');
 }

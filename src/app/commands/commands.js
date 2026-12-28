@@ -217,9 +217,10 @@ const CM = [
   ['Measure', 'ds', '', () => setTool('measure')],
   ['Section', 'se', '', () => needPlan('section')],
   ['Grading', '', '', () => drawT(ty('mound'))],
-  ['Enlarge', 'v', 'plan inset', () => needPlan('view')],
+  ['Enlarge', 'v', 'part of the plan, larger', () => needPlan('view')],
   ['New detail', 'nd', '', () => addDrawing('')],
-  ['Set view', '', '', () => needPlan('frame')],
+  ['Adjust view', 'av', 'move the drawing on its sheet, or set its scale', () => startAdjust()],
+  ['Fit to sheet', '', 'the whole plan', () => fitSheet()],
   ['Site boundary', '', '', () => drawParcel()],
   [
     'Straighten',

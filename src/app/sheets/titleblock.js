@@ -140,22 +140,7 @@ function tapBlock(s, p) {
   if (!h) return false;
   const [k, b] = h;
   if (k === 'scale' && s.kind === 'plan') {
-    const l = layOf(s);
-    return pop(
-      b,
-      pickList(
-        [['auto', 'Fit to sheet'], ...scaleList()],
-        l.auto ? 'auto' : l.scale,
-        v => {
-          setLay(l => {
-            l.auto = v === 'auto';
-            if (!l.auto) l.scale = +v;
-          });
-          if (v === 'auto') jump(ap);
-        },
-        'Scale'
-      )
-    );
+    return pop(b, scalePick());
   }
   if (k === 'num')
     return pop(

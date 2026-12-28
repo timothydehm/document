@@ -56,7 +56,12 @@ function tidyD() {
     }
     ownTone(t);
   });
-  D.nat = 3;
+  // the Labels box on an enlargement did nothing. Now that it does, one made before stays as it was
+  if (!(D.nat > 3))
+    D.frames.forEach(f => {
+      if (f.t === 'view' && f.labels === undefined && !D.items.some(o => o.only === f.id)) f.labels = false;
+    });
+  D.nat = 4;
   // what comes out had two kinds of row. Notes kept on one move to the other
   Object.keys(D.kn || {})
     .filter(k => k.startsWith('x:'))

@@ -20,7 +20,8 @@ const SHORTCUTS = [
       ['TT', 'Note'],
       ['DI', 'Dimension'],
       ['DS', 'Measure'],
-      ['SE', 'Section']
+      ['SE', 'Section'],
+      ['V', 'Enlarge part of a plan']
     ]
   ],
   [
@@ -62,6 +63,9 @@ const SHORTCUTS = [
       ['Tab', 'Last sheet, and back again'],
       [['3', 'Space'], 'Go to sheet 3'],
       ['Shift', 'Hold to keep it straight'],
+      ['AV', 'Adjust view: move the plan on its sheet, or set its scale'],
+      ['Drag right', 'Select what is fully inside'],
+      ['Drag left', 'Select everything it touches'],
       [['Shift', 'W'], 'Wireframe'],
       [['Shift', 'A'], 'Aerial on or off']
     ]

@@ -807,6 +807,7 @@ button.bx.on:hover {
   line-height: 25px;
 }
 #main.up #hint {
+  z-index: 9;
   inset: 0 auto auto;
   text-align: right;
   color: var(--mute);

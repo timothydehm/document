@@ -132,13 +132,7 @@ function findSnap(p, skip) {
   GL = [];
   if (T.k === 'fall' || T.k === 'label' || T.k === 'knit' || T.k === 'addpt') return p;
   const a = dr[dr.length - 1];
-  if (
-    (ortho || shift) &&
-    a &&
-    !arcOn &&
-    !['view', 'frame'].includes(T.k) &&
-    !(T.k === 'draw' && opt.shape === 'box' && shp())
-  ) {
+  if ((ortho || shift) && a && !arcOn && T.k !== 'view' && !(T.k === 'draw' && opt.shape === 'box' && shp())) {
     const v = AS.R(V.sub(p, a));
     p = V.add(a, AS.I(Math.abs(v[0]) > Math.abs(v[1]) ? [v[0], 0] : [0, v[1]]));
   }
@@ -315,7 +309,7 @@ function findSnap(p, skip) {
     return close[0].p;
   }
   const g = ds ? fine() : Z > 2.5 ? 1 : Z > 0.9 ? 3 : 6;
-  if (!arcOn && !['view', 'frame', 'section', 'fall', 'slide'].includes(T.k)) {
+  if (!arcOn && !['view', 'section', 'fall', 'adjust'].includes(T.k)) {
     const P = AS.R(p),
       bx = lineTo(P, 0, skip),
       by = lineTo(P, 1, skip);

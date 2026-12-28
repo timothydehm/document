@@ -17,6 +17,7 @@ function idleBar() {
             w('Note', () => setTool('text')),
             w('Dimension', () => setTool('dim')),
             w('Section', () => setTool('section')),
+            w('Enlarge', () => needPlan('view')),
             w('Guide', () => setTool('guide')),
             ...(ADDS ? [ADDS] : [])
           ]),

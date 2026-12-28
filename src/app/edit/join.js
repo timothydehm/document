@@ -215,7 +215,7 @@ function splitLine(o, a, b) {
 }
 
 /* join, subtract, common: what will happen is drawn before the click */
-const RAWT = ['trim', 'knit', 'addpt', 'space', 'straight', 'overlaps', 'match'];
+const RAWT = ['trim', 'knit', 'addpt', 'space', 'straight', 'overlaps', 'match', 'adjust'];
 const rawTool = k => RAWT.includes(k) || k === 'guide';
 
 const KNIT = {

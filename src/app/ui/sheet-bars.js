@@ -77,7 +77,7 @@ function frameBar(k, x) {
   if (isD(x) && !isIns(x)) k.box('Labels', x.labels !== false, v => set('labels', v));
   if (x.t === 'draw' && (x.key || x.typ !== undefined))
     k.box('Marked typical', x.typ !== 0, v => set('typ', v ? 1 : 0));
-  if (isD(x) && !x.map && !isIns(x) && (thumbs() || !x.key)) aboutField(k, x);
+  if (isD(x) && !x.map && !isIns(x) && (thumbs() || (!x.key && (x.t !== 'view' || x.about)))) aboutField(k, x);
   if (x.key) {
     const t = x.key[0] === '*' ? null : ty(x.key);
     if (t && layersOf(t.layers).length) layerFields(k, t);
@@ -128,26 +128,18 @@ function viewFields(k, x) {
   const inset = isIns(x);
   if (!x.map)
     k.pick(
-      'Sits on',
-      sheets()
-        .filter(p => p.id === x.set || (p.kind === 'detail' && !p.cover && !p.secs))
-        .map(p => [p.id, p.title]),
+      'On sheet',
+      [
+        ...sheets()
+          .filter(p => p.id === x.set || (p.kind === 'detail' && !p.cover && !p.secs))
+          .map(p => [p.id, p.title]),
+        ['new', 'New sheet']
+      ],
       x.on,
-      v => {
-        commit(() => {
-          x.on = +v;
-          delete x.hand;
-          delete x.px;
-          memo = new Map();
-          if (byId(x.on).kind === 'detail') place(x);
-          else x.sp = 1;
-        });
-        flip(byId(x.on));
-        sel = new Set([x.id]);
-        over();
-        panel();
-      }
+      v => moveDrawing(x, v)
     );
+  if (!x.map && x.on === ap) k.act('Adjust view', startAdjust);
+  if (x.on !== ap) k.act('Go to sheet', () => seeDrawing(x));
   if (inset && x.hand)
     k.act('Back in line', () =>
       commit(() => {
@@ -156,9 +148,8 @@ function viewFields(k, x) {
     );
   k.box('Patterns', x.fills !== false, v => commit(() => (x.fills = v)));
   if (inset) return;
-  k.box('Location map, boxes the others', x.map, v => commit(() => (x.map = v ? 1 : 0)));
   k.pick(
-    'Looks like',
+    'Shows',
     plans().map(p => [p.id, p.title]),
     x.set,
     v => commit(() => (x.set = +v))
