@@ -708,6 +708,162 @@ async function edits(browser, url) {
     Object.values(pic).every(x => x === true),
     JSON.stringify(pic)
   );
+  const se = await p.evaluate(() => {
+    const r = {},
+      was = JSON.stringify(D),
+      on = ap,
+      sq = (type, pts, x) => ({ id: D.next++, k: 'area', type, in: 1, pts, ...x }),
+      wavy = [
+        [6000, 200],
+        [5990, 150],
+        [6012, 60],
+        [6000, 0]
+      ],
+      scene = x =>
+        commit(() => {
+          D.items = [
+            sq('building', [
+              [5800, -100],
+              [6200, -100],
+              [6200, 0],
+              [5800, 0]
+            ]),
+            sq('paving', [
+              [5850, 0],
+              [6000, 0],
+              [6000, 200],
+              [5850, 200]
+            ]),
+            sq(
+              'mulch',
+              [
+                [6000, 0],
+                [6100, 0],
+                [6100, 260],
+                [5900, 260],
+                [5900, 200],
+                [6000, 200]
+              ],
+              x
+            )
+          ];
+        }),
+      push = (o, v, bring) => {
+        const before = JSON.stringify(D);
+        sel = new Set([o.id]);
+        commit(() => {
+          shiftItem(o, v);
+          followDrag({ k: 'move', before, done: v, moved: 1, bring });
+        });
+      },
+      has = (o, p) => o.pts.some(q => dist(q, p) < 0.1);
+    jump(sheets().find(s => s.title === 'Materials Plan').id);
+    scene();
+    let [house, patio, bed] = D.items;
+    push(patio, [20, 40]);
+    r.alone = has(bed, [6000, 200]) && !has(bed, [6020, 240]);
+    hist(undo, redo);
+    [house, patio, bed] = D.items;
+    push(patio, [20, 40], true);
+    r.follow = has(bed, [6020, 240]) && overlap(bed.pts, patio.pts) < 1 && house.pts[2].join() === '6200,0';
+    hist(undo, redo);
+    r.back = has(D.items[2], [6000, 200]) && has(D.items[1], [5850, 0]);
+    scene({ in: 0 });
+    [house, patio, bed] = D.items;
+    push(patio, [20, 40], true);
+    r.existing = has(bed, [6000, 200]) && !has(bed, [6020, 240]);
+    scene();
+    [house, patio, bed] = D.items;
+    opt.type = 'mulch';
+    opt.shape = 'path';
+    setTool('draw');
+    dr = [
+      [5850, 60],
+      [5780, 60],
+      [5780, 260],
+      [5880, 260]
+    ];
+    const tb = traceNow([5880, 200]);
+    r.trace = !!tb && tb.pts.some(q => dist(q, [5850, 200]) < 0.1) && overlap(tb.pts, patio.pts) < 1;
+    dr = [];
+    commit(() => {
+      patio.pts = [[5850, 0], ...wavy.slice().reverse(), [5850, 200]];
+      bed.pts = [...wavy, [6100, 0], [6100, 260], [5900, 260], [5900, 200]];
+    });
+    setTool('straight');
+    click([5850, 0]);
+    click([6000, 200]);
+    r.across = patio.pts.length === 6;
+    setTool('straight');
+    dr = [];
+    click([6000, 0]);
+    click([6000, 200]);
+    [house, patio, bed] = D.items;
+    r.straight =
+      patio.pts.length === 4 && !has(bed, [5990, 150]) && has(bed, [6000, 0]) && overlap(bed.pts, patio.pts) < 1;
+    // drawn roughly over each other: a click says what stays, a second one switches, a third is back
+    commit(() => {
+      patio.pts = [
+        [5850, 0],
+        [6020, 0],
+        [6020, 200],
+        [5850, 200]
+      ];
+      bed.pts = [
+        [5990, 0],
+        [6100, 0],
+        [6100, 260],
+        [5990, 260]
+      ];
+    });
+    startCuts();
+    r.found = overlapsNow().length === 1;
+    const area = () =>
+      D.items
+        .slice(1)
+        .map(o => Math.round(Math.abs(areaR(o.pts))))
+        .join();
+    cutClick([6005, 100]);
+    const first = area();
+    cutClick([6005, 100]);
+    const second = area();
+    cutClick([6005, 100]);
+    r.trim = first === '34000,22600' && second === '28000,28600' && area() === first && !overlapsNow().length;
+    // a gap goes to the shape that is selected
+    commit(() => {
+      D.items[1].pts = [
+        [5850, 0],
+        [5950, 0],
+        [5950, 200],
+        [5850, 200]
+      ];
+      D.items[2].pts = [
+        [6000, 0],
+        [6100, 0],
+        [6100, 200],
+        [6000, 200]
+      ];
+    });
+    const q = grownInto(D.items[2], [
+      [5950, 0],
+      [6000, 0],
+      [6000, 200],
+      [5950, 200]
+    ]);
+    r.grow = !!q && Math.round(Math.abs(areaR(q))) === 30000;
+    setTool('select');
+    commit(() => {
+      const w = JSON.parse(was);
+      D.items = w.items;
+    });
+    jump(on);
+    return r;
+  });
+  ok(
+    'on a plan, neighbors come along when asked, outlines trace edges, edges go straight, and overlaps are trimmed',
+    Object.values(se).every(x => x === true),
+    JSON.stringify(se)
+  );
   const nm = await p.evaluate(() => {
     const was = JSON.stringify(D),
       wall = D.items.find(o => o.type === 'wall'),

@@ -220,7 +220,10 @@ function optsTool() {
             pin: 'Fit to measurements',
             align: 'Match',
             knit: { join: 'Join', take: 'Subtract', common: 'Common' }[T.op],
-            addpt: 'Add point'
+            addpt: 'Add point',
+            straight: 'Straighten',
+            overlaps: 'Trim overlaps',
+            space: T.grow ? 'Grow' : 'Fill: ' + ty(opt.type).name
           }[T.k] || T.k[0].toUpperCase() + T.k.slice(1)
       }),
       ...(T.k === 'rotate'
@@ -253,6 +256,7 @@ function optsTool() {
             })
           )
         : []),
+      ...(T.k === 'overlaps' && overlapsNow().length ? [B('Trim all', cutRest)] : []),
       ...again(),
       done
     );

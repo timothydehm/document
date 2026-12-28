@@ -578,6 +578,7 @@ const deep5 = p => {
 };
 let TOLD5 = false;
 const linkD = d => {
+  if (!ds) return followDrag(d);
   const f = linkF();
   if (!f || d.dup || !['move', 'h'].includes(d.k) || (d.h && d.h.k === 'c')) return;
   const w5 = d.was5 || (d.was5 = JSON.parse(d.before).items.filter(o => o.only === ds)),

@@ -81,7 +81,7 @@ const loopOf = () =>
         ? ty(opt.type).kind === 'point'
           ? 'plant'
           : 'shape'
-        : { dim: 'dim', radius: 'dim', label: 'label', text: 'note', copy: 'copy' }[T.k] || '',
+        : { space: 'shape', dim: 'dim', radius: 'dim', label: 'label', text: 'note', copy: 'copy' }[T.k] || '',
   setLoop = on => {
     LOOPS[loopOf()] = on;
     try {
@@ -104,7 +104,7 @@ const loopOf = () =>
   };
 const over1 = n => {
   const k = loopOf(),
-    drew = T.k === 'draw';
+    drew = ['draw', 'space'].includes(T.k);
   if (!k || edits <= n || (dr.length && !T.chain) || (drew && !D.items.some(o => o.type === opt.type))) return;
   const first = drew && opt.type === NEWT;
   if (first) NEWT = '';
@@ -175,6 +175,9 @@ function click_(p) {
   if (k === 'knit') return knitClick(p);
   if (k === 'guide') return guideClick(p);
   if (k === 'addpt') return ptClick(p);
+  if (k === 'overlaps') return cutClick(p);
+  if (k === 'space') return fillClick(p);
+  if (k === 'straight') return straightClick(p);
   if (k === 'extend') {
     const c = nearestPath(p, o => o.k === 'line' && !o.closed);
     if (!c || c.n.d > 30 / Z) return say('Pick the end of an open line.');
@@ -290,6 +293,14 @@ function click_(p) {
     if (dist(q[1], q[2]) < (ds ? 0.2 : 1)) return;
     dr = [];
     return commit(() => put({ k: s, type: opt.type, ...(s === 'line' ? { ...SZ(), closed: true } : {}), pts: q }));
+  }
+  const tb = traceNow(p);
+  if (tb) {
+    dr = [];
+    arcOn = false;
+    commit(() => put({ k: 'area', type: opt.type, pts: tb.pts }));
+    opts();
+    return over();
   }
   const b = nextBulge(p);
   if (b) dr[dr.length - 1] = [...xy(dr[dr.length - 1]), b];

@@ -658,6 +658,7 @@ cv.onpointermove = e => {
         const to = [i, (i + 1) % n].map(k => [k, V.add(xy(o.pts[k]), u, d)]);
         if (hasCv(o)) {
           setPath(t, movePts(o.pts, closed(o), to));
+          if (!ds) linkD(drag);
           memo = new Map();
           return rT > 90 ? over() : render();
         }
