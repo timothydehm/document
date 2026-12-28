@@ -109,7 +109,9 @@ const over1 = n => {
   const first = drew && opt.type === NEWT;
   if (first) NEWT = '';
   if (LOOPS[k]) {
+    if (k === 'plant') JUST = { id: D.items[D.items.length - 1].id, n: edits };
     if (first) opts();
+    if (k === 'plant' && blank_(D.items[D.items.length - 1])) return say('Type its name, or pick the next location.');
     return first && k === 'plant' ? say('Pick next location. Enter to finish.') : undefined;
   }
   const o = drew && D.items[D.items.length - 1];
@@ -293,6 +295,7 @@ function click_(p) {
   if (b) dr[dr.length - 1] = [...xy(dr[dr.length - 1]), b];
   T.r = 0;
   dr.push([...p]);
+  if (PULL) dr[dr.length - 1].h = PULL.h;
   if (k === 'dim') {
     if (dr.length === 1) refs = [];
     refs.push(snapRef);
@@ -497,8 +500,8 @@ const tiltBox = (a, b, c) => {
 };
 const soften = (p, c) =>
   opt.shape === 'curve' && !T.par && T.k === 'draw'
-    ? p.length > 2
-      ? smoothPath(p, c)
+    ? p.length > 2 || p.some(q => q.h)
+      ? curveVia(p, c)
       : p
     : ty(opt.type).plan === 'grade' && opt.type !== 'level' && p.length > 2 && !p.some(q => q[2])
       ? smoothPath(p, c)
@@ -530,7 +533,11 @@ function finish_(close) {
       );
     else if (rowNow() && p.length > 1)
       commit(() => put({ k: 'fill', row: 1, type: opt.type, pts: p, ...(close ? { closed: true } : {}) }));
-    else if ((s === 'area' || s === 'fill') && !rowNow() && (p.length > 2 || (p.length === 2 && p.some(q => q[2]))))
+    else if (
+      (s === 'area' || s === 'fill') &&
+      !rowNow() &&
+      (p.length > 2 || (p.length === 2 && p.some(q => q[2] || q.h)))
+    )
       commit(() => put({ k: s, type: opt.type, pts: soften(p, true) }));
   }
   arcOn = false;

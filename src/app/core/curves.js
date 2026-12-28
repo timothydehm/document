@@ -21,8 +21,21 @@ function arc(s) {
     t = V.rot(V.unit(V.sub(s.b, s.a)), -th / 2);
   return { c: V.add(s.a, V.n(t), r), r: Math.abs(r), th };
 }
-const segs = (p, closed) =>
-  p.slice(0, closed ? p.length : -1).map((a, i) => ({ a: xy(a), b: xy(p[(i + 1) % p.length]), k: a[2] || 0, i }));
+const segs = (p, closed) => {
+  let g = null;
+  return p.slice(0, closed ? p.length : -1).map((a, i) => {
+    const s = { a: xy(a), b: xy(p[(i + 1) % p.length]), k: a[2] || 0, i };
+    // the pieces of one curve with handles all carry the same card, so they can be put back together after a cut
+    if (a.length < 4) g = null;
+    else {
+      if (a[3] > 0 || !g) g = { l: a[3] > 0 ? a.slice(3) : null, a: s.a, n: 0 };
+      g.n++;
+      g.b = s.b;
+      s.cv = g;
+    }
+    return s;
+  });
+};
 const at = (s, t) => {
   if (!s.k) return [s.a[0] + (s.b[0] - s.a[0]) * t, s.a[1] + (s.b[1] - s.a[1]) * t];
   const q = arc(s);
@@ -53,9 +66,14 @@ function flat(p, closed) {
   return out;
 }
 const plen = (p, c) => segs(p, c).reduce((t, s) => t + slen(s), 0);
-const part = (s, t0, t1) => ({ a: at(s, t0), b: at(s, t1), k: s.k ? Math.tan(Math.atan(s.k) * (t1 - t0)) : 0 });
+const part = (s, t0, t1) => ({
+  a: at(s, t0),
+  b: at(s, t1),
+  k: s.k ? Math.tan(Math.atan(s.k) * (t1 - t0)) : 0,
+  ...(s.cv ? { cv: s.cv } : {})
+});
 const rejoin = (l, closed) => {
-  const p = l.map(s => (s.k ? [...s.a, s.k] : s.a));
+  const p = l.some(s => s.cv) ? joinCv(l, closed) : l.map(s => (s.k ? [...s.a, s.k] : s.a));
   if (!closed) p.push(l[l.length - 1].b);
   return p;
 };
@@ -132,7 +150,7 @@ function offsetPath(p, closed, d) {
         r = q.th > 0 ? q.r - d : q.r + d;
       if (r <= 0.01) return null;
     }
-    O.push({ a: V.add(s.a, ta, d), b: V.add(s.b, tb, d), k: s.k });
+    O.push({ a: V.add(s.a, ta, d), b: V.add(s.b, tb, d), k: s.k, cv: s.cv });
   }
   const n = O.length,
     J = [];
@@ -153,14 +171,14 @@ function offsetPath(p, closed, d) {
       b = i < n - 1 || closed ? J[i] : s.b;
     if (!s.k) {
       if (V.dot(V.sub(b, a), V.sub(s.b, s.a)) <= 0) return null;
-      return { a, b, k: 0 };
+      return { a, b, k: 0, cv: s.cv };
     }
     const q = arc(s);
     let th = ang(V.sub(a, q.c), V.sub(b, q.c));
     if (q.th > 0 && th <= 0) th += 2 * Math.PI;
     if (q.th < 0 && th >= 0) th -= 2 * Math.PI;
     if (Math.abs(th) > Math.abs(q.th) + Math.PI) return null;
-    return { a, b, k: Math.tan(th / 4) };
+    return { a, b, k: Math.tan(th / 4), cv: s.cv };
   });
   return R.includes(null) ? null : rejoin(R, closed);
 }
@@ -170,7 +188,7 @@ function filletAt(p, closed, i, r) {
   const A = p[(i + n - 1) % n],
     B = p[i],
     C = p[(i + 1) % n];
-  if (A[2] || B[2]) return null;
+  if (A[2] || B[2] || A.length > 3 || B.length > 3) return null;
   const u = V.unit(V.sub(A, B)),
     w = V.unit(V.sub(C, B)),
     t = Math.acos(Math.max(-1, Math.min(1, V.dot(u, w))));
@@ -180,33 +198,38 @@ function filletAt(p, closed, i, r) {
   const k = Math.tan((Math.PI - t) / 4) * Math.sign(V.x(V.sub(B, A), V.sub(C, B)));
   return [...p.slice(0, i), [...V.add(B, u, d), k], V.add(B, w, d), ...p.slice(i + 1)];
 }
+// two arcs that leave a along s and reach b along e
+function biarc(a, s, b, e) {
+  const v = V.sub(b, a),
+    t = V.add(s, e),
+    D2 = 2 * (1 - V.dot(s, e)),
+    vt = V.dot(v, t),
+    d = D2 < 1e-6 ? V.dot(v, v) / (2 * vt || 1) : (-vt + Math.sqrt(vt * vt + D2 * V.dot(v, v))) / D2,
+    m = V.add(V.add(a, b), V.sub(s, e), d).map(x => x / 2);
+  return [
+    [...a, Math.tan(ang(s, V.sub(m, a)) / 2)],
+    [...m, Math.tan(ang(V.sub(b, m), e) / 2)]
+  ];
+}
+// which way a smooth curve runs at each of its points
+const throughT = (q, closed) =>
+  q.map((_, i) => {
+    const n = q.length;
+    return V.unit(
+      closed || (i && i < n - 1)
+        ? V.sub(q[(i + 1) % n], q[(i + n - 1) % n])
+        : i
+          ? V.sub(q[i], q[i - 1])
+          : V.sub(q[1], q[0])
+    );
+  });
 // a smooth curve through the points, made of tangent arcs
 function smoothPath(p, closed) {
   const n = p.length,
     q = p.map(xy),
-    T_ = q.map((_, i) =>
-      V.unit(
-        closed || (i && i < n - 1)
-          ? V.sub(q[(i + 1) % n], q[(i + n - 1) % n])
-          : i
-            ? V.sub(q[i], q[i - 1])
-            : V.sub(q[1], q[0])
-      )
-    ),
+    T_ = throughT(q, closed),
     out = [];
-  for (let i = 0; i < (closed ? n : n - 1); i++) {
-    const a = q[i],
-      b = q[(i + 1) % n],
-      s = T_[i],
-      e = T_[(i + 1) % n],
-      v = V.sub(b, a),
-      t = V.add(s, e),
-      D2 = 2 * (1 - V.dot(s, e)),
-      vt = V.dot(v, t),
-      d = D2 < 1e-6 ? V.dot(v, v) / (2 * vt || 1) : (-vt + Math.sqrt(vt * vt + D2 * V.dot(v, v))) / D2,
-      m = V.add(V.add(a, b), V.sub(s, e), d).map(x => x / 2);
-    out.push([...a, Math.tan(ang(s, V.sub(m, a)) / 2)], [...m, Math.tan(ang(V.sub(b, m), e) / 2)]);
-  }
+  for (let i = 0; i < (closed ? n : n - 1); i++) out.push(...biarc(q[i], T_[i], q[(i + 1) % n], T_[(i + 1) % n]));
   if (!closed) out.push(q[n - 1]);
   return out;
 }

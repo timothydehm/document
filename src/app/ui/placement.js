@@ -1,10 +1,11 @@
 // Where everything sits, and redrawing it after a change
+const barUp = () => (REFV ? sel.size > 0 : !!(sel.size || lk || lvOn() || gsOn()));
 function seat() {
   if (!AS) return;
   const r = stE.getBoundingClientRect(),
     ph_ = phone(),
     pb = REFV && D.field ? refPx() : pageBox(),
-    held = !!(sel.size || lk || lvOn() || gsOn()) && !REFV,
+    held = barUp(),
     tool = T.k !== 'select',
     home_ = !$('#home').hidden;
   mainE.classList.toggle('tool', tool);
@@ -59,6 +60,7 @@ function roomFor() {
   if (!at) return;
   stE.style.setProperty('--tl', at.offsetLeft + 'px');
   stE.style.setProperty('--tr', stE.clientWidth - at.offsetLeft - at.offsetWidth + 'px');
+  seatHint();
 }
 // a word of help goes in the empty part of the bar, or just under it when the bar is full
 function seatHint() {
@@ -89,8 +91,8 @@ function rowMark() {
 /* the bar and the card, redrawn after every change */
 function panel() {
   endLens();
-  if (REFV) sel.clear();
-  const held = !!(sel.size || lk || lvOn() || gsOn()) && !REFV,
+  if (REFV) sel = new Set(picked().map(o => o.id));
+  const held = barUp(),
     at = !touch && !phone() ? document.activeElement : null,
     was = at && selE.contains(at) ? at.ariaLabel : '';
   if (held) {

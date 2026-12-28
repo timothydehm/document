@@ -26,15 +26,22 @@ const grabEdge = p => {
   return editable(o) && o.k !== 'site' && edgeNear(o, p) ? o : null;
 };
 
+// a curve with handles is one edge, so where its pieces meet is not an end
+const onEdge = n => !!n.s.cv || (n.t > 0.001 && n.t < 0.999);
 const edgeTap = p => {
   const o = one();
   if (!editable(o) || (isG(o) && ty(o.type).look === 'contour')) return false;
   const n = edgeNear(o, p);
   if (!n) return false;
   PT = null;
-  EDG = { id: o.id, i: n.s.i };
+  const c = spanAt(o, n.s.i);
+  EDG = { id: o.id, i: c.i };
   fresh_();
-  say('A: ' + (n.s.k ? 'straight' : 'curve') + '. Double-click: add a point. Or type a length.');
+  say(
+    c.on
+      ? 'Pull a handle to shape it. A: straight. Or type a length.'
+      : 'A: curve. Double-click: add a point. Or type a length.'
+  );
   return true;
 };
 
@@ -43,28 +50,42 @@ const pickPt = (id, i) => {
   PT = { id, i };
   fresh_();
   const o = byId(id);
-  if (o) say(roundable(o, i) ? 'A: round this corner. Delete removes it.' : 'Delete removes this point.');
+  if (!o) return;
+  if (cvHandles(o).length) return say('Pull a handle to shape it. H: corner. Delete removes the point.');
+  say(
+    roundable(o, i)
+      ? 'A: round it. H: curve through it. Delete removes it.'
+      : 'H: curve through it. Delete removes it.'
+  );
 };
 
 const roundable = (o, i) => {
   const p = o.pts,
     n = p.length,
     c = closed(o);
-  return (c || (i > 0 && i < n - 1)) && !p[i][2] && !p[(i + n - 1) % n][2];
+  return (
+    (c || (i > 0 && i < n - 1)) &&
+    !p[i][2] &&
+    !p[(i + n - 1) % n][2] &&
+    p[i].length < 4 &&
+    p[(i + n - 1) % n].length < 4
+  );
 };
 // a curve starts as a quarter circle, bowed away from the shape, or carries on from the edge before it
 function flipEdge() {
   const o = edOn();
   if (!o) return;
-  const s = segs(o.pts, closed(o))[EDG.i];
-  setBend(s.k ? 0 : -0.414 * outSide(o, s));
-  say(s.k ? 'Straight.' : 'Curve. Drag its middle to shape it.');
+  const s = segs(o.pts, closed(o))[EDG.i],
+    on = spanAt(o, EDG.i).on;
+  setBend(on ? 0 : -0.414 * outSide(o, s));
+  say(on ? 'Straight.' : 'Curve. Pull a handle, or drag its middle.');
 }
 const setBend = k => {
   const o = edOn(),
     i = EDG.i;
   commit(() =>
     link5('edge', [o.id], i, () => {
+      if (hasCv(o)) return plainEdge(o, i, k);
       const p = clone(o.pts);
       p[i] = Math.abs(k) > 1e-4 ? [...xy(p[i]), k] : xy(p[i]);
       o.pts = p;
@@ -125,16 +146,27 @@ function edgeLen(L) {
     S_ = segs(o.pts, c),
     s = S_[i],
     n = o.pts.length,
-    j = (i + 1) % n;
+    j = (i + 1) % n,
+    cv = spanAt(o, i);
+  // a curve grows or shrinks from its first point, handles and all
+  if (cv.cv) {
+    const q = L / plen(spanPath(o, i), false),
+      C = cvOf(o.pts, c),
+      g = p => V.add(cv.a, V.sub(p, cv.a), q),
+      nx = C.S[c ? (cv.j + 1) % C.S.length : cv.j + 1],
+      b = g(cv.b);
+    if (nx) Object.assign(nx, { a: b, c1: V.add(nx.c1, V.sub(b, cv.b)), new: nx.cv });
+    else C.end = b;
+    Object.assign(C.S[cv.j], { b, c1: g(cv.c1), c2: g(cv.c2), new: true });
+    commit(() => setPath(o, ptsOf(C)));
+    return say('Set to ' + fmt(L) + '.');
+  }
   if (s.k) {
     const q = L / slen(s);
     if (q <= 0) return;
     commit(() =>
       link5('edge', [o.id], i, () => {
-        const p = clone(o.pts),
-          b = V.add(s.a, V.sub(s.b, s.a), q);
-        p[j] = [...b, ...p[j].slice(2)];
-        o.pts = p;
+        setPath(o, movePts(o.pts, c, [[j, V.add(s.a, V.sub(s.b, s.a), q)]]));
       })
     );
     return say('Set to ' + fmt(L) + '.');
@@ -145,11 +177,15 @@ function edgeLen(L) {
     sq = nx && (c || i < S_.length - 1) && !nx.k && Math.abs(V.dot(tan(nx, 0), u)) < 0.01 && n > 2;
   commit(() =>
     link5('edge', [o.id], i, () => {
-      const p = clone(o.pts),
-        mv = k => (p[k] = [...V.add(p[k], d), ...p[k].slice(2)]);
-      mv(j);
-      if (sq && !(n === 3 && c)) mv((j + 1) % n);
-      o.pts = p;
+      const to = [j, ...(sq && !(n === 3 && c) ? [(j + 1) % n] : [])];
+      setPath(
+        o,
+        movePts(
+          o.pts,
+          c,
+          to.map(k => [k, V.add(xy(o.pts[k]), d)])
+        )
+      );
     })
   );
   say('Set to ' + fmt(L) + '.');
@@ -160,8 +196,9 @@ function edgeRad(R) {
   if (!o || !(R > 0)) return;
   const c = closed(o),
     i = EDG.i,
-    s = segs(o.pts, c)[i],
-    w = cornerOf(o.pts, c, i),
+    cv = spanAt(o, i),
+    s = cv.cv ? { a: cv.a, b: cv.b, k: cv.raw.reduce((t, p) => t + (p[2] || 0), 0) } : segs(o.pts, c)[i],
+    w = !cv.cv && cornerOf(o.pts, c, i),
     n = o.pts.length,
     j = (i + 1) % n;
   if (w) {
@@ -212,9 +249,10 @@ cv.addEventListener(
       twice = now - TAPT < 420 && dist(s, TAPP) < 6;
     TAPT = twice ? 0 : now;
     TAPP = s;
-    if (!twice || !editable(o) || (ds && o.gr) || handles(o).some(h => h.k === 'v' && dist(S(h.p), s) < 8)) return;
+    if (!twice || !editable(o) || (ds && o.gr) || handles(o).some(h => 'vc'.includes(h.k) && dist(S(h.p), s) < 8))
+      return;
     const n = edgeNear(o, M(s));
-    if (!n || n.t <= 0.001 || n.t >= 0.999) return;
+    if (!n || !onEdge(n)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     touch = e.pointerType === 'touch';
@@ -231,7 +269,7 @@ cv.addEventListener(
   true
 );
 /* what the pointer is over, on the shape in hand */
-const hvKey = h => (h ? h.k + h.i + (h.k === 's' ? Math.round(h.t * 400) : '') : '');
+const hvKey = h => (h ? h.k + h.i + (h.k === 's' ? Math.round(h.t * 400) : (h.w ?? '')) : '');
 cv.addEventListener('pointermove', e => {
   if (drag || e.pointerType === 'touch') return;
   let h = null;
@@ -241,10 +279,10 @@ cv.addEventListener('pointermove', e => {
       q = handles(o)
         .map(x => [x, dist(S(x.p), s)])
         .sort((a, b) => a[1] - b[1])[0];
-    if (q && q[1] < 10) h = { k: q[0].k, i: q[0].i, p: q[0].p };
+    if (q && q[1] < 10) h = { k: q[0].k, i: q[0].i, p: q[0].p, w: q[0].w };
     else {
       const n = edgeNear(o, M(s));
-      if (n && n.t > 0.001 && n.t < 0.999) h = { k: 's', i: n.s.i, t: n.t, p: n.p };
+      if (n && onEdge(n)) h = { k: 's', i: n.s.i, t: n.t, p: n.p };
     }
   }
   if (hvKey(h) !== hvKey(HV)) {
@@ -259,15 +297,33 @@ const edgeSay = s => (s.k ? fmt(slen(s)) + ', R ' + fmt(arc(s).r) : fmt(slen(s))
   line_ = (pts, c, w, x = '') =>
     `<path d="${dOf(pts, c, S, Z, r1)}" fill="none" stroke="${RED}" stroke-width="${w}" ${x}/>`;
 // a length sits just off the middle of its edge, on the outside
-const edgeTag = (o, s) => {
-  const m = at(s, 0.5),
+const edgeTag = (o, s0) => {
+  const c = s0.cv ? spanAt(o, s0.i) : null,
+    l = c ? spanPath(o, s0.i) : null,
+    s = l ? segs(l, false)[(l.length - 1) >> 1] : s0,
+    m = l ? bez(c, 0.5) : at(s, 0.5),
     u = S(V.add(m, V.n(tan(s, 0.5)), 1)),
     q = S(m),
-    k = outSide(o, s) * (closed(o) ? 1 : -1),
+    // clear of the handles, which stand on the outside of the bend
+    k = EDG && cvHandles(o).length ? (s.k > 0 ? 1 : -1) : outSide(o, s) * (closed(o) ? 1 : -1),
     v = V.unit(V.sub(u, q)).map(x => x * k);
-  return tag_(q, edgeSay(s), v[0] * 13, v[1] * 13 + 4, v[0] > 0.4 ? 'start' : v[0] < -0.4 ? 'end' : 'middle');
+  return tag_(
+    q,
+    l ? fmt(plen(l, false)) + (tightest(l) < 1e8 ? ', tightest R ' + fmt(tightest(l)) : '') : edgeSay(s),
+    v[0] * 13,
+    v[1] * 13 + 4,
+    v[0] > 0.4 ? 'start' : v[0] < -0.4 ? 'end' : 'middle'
+  );
 };
 
+// the edges that change while a point or a handle is dragged, each by its first piece
+const beside = (o, h) => {
+  const C = cvOf(o.pts, closed(o)),
+    n = C.S.length;
+  if (h.k === 'c') return [C.I[h.j]];
+  const j = C.I.filter(x => x <= h.i).length - 1;
+  return [C.I[closed(o) ? (j + n - 1) % n : j - 1], j < n ? C.I[j] : undefined].filter(x => x !== undefined);
+};
 function overEdges() {
   let h = '';
   const o = one();
@@ -276,32 +332,35 @@ function overEdges() {
       n = S_.length;
     if (drag && drag.k === 'h' && drag.moved) {
       const i = drag.h.i,
-        l =
-          drag.h.k === 'v'
-            ? [closed(o) ? (i + n - 1) % n : i - 1, i]
-            : drag.arc
-              ? [i]
-              : [(i + n - 1) % n, (i + 1) % n];
+        l = 'vc'.includes(drag.h.k) ? beside(o, drag.h) : drag.arc ? [i] : [(i + n - 1) % n, (i + 1) % n];
       [...new Set(l)].forEach(j => S_[j] && (h += edgeTag(o, S_[j])));
-      if (drag.say) h += tag_(S(drag.h.k === 'v' ? o.pts[i] : at(S_[i], 0.5)), drag.say, 14, 24);
+      if (drag.say) h += tag_(drag.at || S(drag.h.k === 'v' ? o.pts[i] : at(S_[i], 0.5)), drag.say, 14, 24);
     } else if (!drag) {
       if (HV) {
         const l =
-          HV.k === 'v' ? o.pts[HV.i] : HV.k === 'e' ? S_[HV.i] && at(S_[HV.i], 0.5) : S_[HV.i] && at(S_[HV.i], HV.t);
+          HV.k === 'c'
+            ? (cvHandles(o).find(q => q.w === HV.w && q.i === HV.i) || {}).p
+            : HV.k === 'v'
+              ? o.pts[HV.i]
+              : HV.k === 'e'
+                ? S_[HV.i] && at(S_[HV.i], 0.5)
+                : S_[HV.i] && at(S_[HV.i], HV.t);
         if (!l || dist(l, HV.p) * Z > 3) HV = null;
       }
       const e = edOn();
       if (e) {
         const s = S_[EDG.i];
-        h += line_(rejoin([s], false), false, 4) + edgeTag(o, s);
+        h += line_(spanPath(o, s.i), false, 4) + edgeTag(o, s);
       }
       if (HV && HV.i < (HV.k === 'v' ? o.pts.length : n)) {
         const q = S(HV.p);
-        if (HV.k === 'v')
+        if (HV.k === 'c') h += `<circle cx="${q[0]}" cy="${q[1]}" r="7" fill="${RED}"/>`;
+        else if (HV.k === 'v')
           h += `<rect x="${q[0] - 7}" y="${q[1] - 7}" width="14" height="14" fill="#fff" stroke="${RED}" stroke-width="2.5"/>`;
         else {
           const s = S_[HV.i];
-          if (!e || EDG.i !== HV.i) h += line_(rejoin([s], false), false, 3, 'opacity=".55"') + edgeTag(o, s);
+          if (!e || spanAt(o, HV.i).i !== spanAt(o, EDG.i).i)
+            h += line_(spanPath(o, HV.i), false, 3, 'opacity=".55"') + edgeTag(o, s);
           h +=
             HV.k === 's'
               ? `<circle cx="${q[0]}" cy="${q[1]}" r="6.5" fill="#fff" stroke="${RED}" stroke-width="1.5"/><path d="M${q[0] - 3} ${q[1]}h6M${q[0]} ${q[1] - 3}v6" stroke="${RED}" stroke-width="1.5"/>`

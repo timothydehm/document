@@ -167,8 +167,11 @@ function findSnap(p, skip) {
     }
     if (o.pts) {
       segs(o.pts, closed(o)).forEach(s => {
-        t(s.a, 'end', { id: o.id, k: 'v', i: s.i });
-        t(s.b, 'end', { id: o.id, k: 'v', i: (s.i + 1) % o.pts.length });
+        const e = (s.i + 1) % o.pts.length;
+        // a curve with handles ends only where its points are
+        if (!isMid(o.pts[s.i])) t(s.a, 'end', { id: o.id, k: 'v', i: s.i });
+        if (!isMid(o.pts[e])) t(s.b, 'end', { id: o.id, k: 'v', i: e });
+        if (s.cv) return;
         t(at(s, 0.5), 'middle', { id: o.id, k: 'e', i: s.i, t: 0.5 });
         if (s.k) t(arc(s).c, 'center');
       });
@@ -337,7 +340,8 @@ const lineP = () =>
         if (isG(o)) return;
         if (o.k === 'point') out.push({ q: [o.x, o.y], r: AS.R([o.x, o.y]), id: o.id });
         else if (o.pts)
-          flat(o.pts, closed(o)).length < 200 && o.pts.forEach(p => out.push({ q: xy(p), r: AS.R(xy(p)), id: o.id }));
+          flat(o.pts, closed(o)).length < 200 &&
+            o.pts.forEach(p => !isMid(p) && out.push({ q: xy(p), r: AS.R(xy(p)), id: o.id }));
       });
     return out;
   });

@@ -90,8 +90,13 @@ function selectionBar(b) {
   const k = barKit(),
     l = lk ? [] : picked();
   fillBar(k);
+  // a shape with no name yet asks for one. A plant that is only a tree or a shrub does too
+  const bl = l.length && !gsOn() && !ptOn() && !edOn() && !lvOn() && tellOf().length === l.length && l.every(blank_),
+    eg = bl && (l[0].k === 'point' ? 'Japanese maple' : l.every(openL) ? 'fence' : 'brick path');
+  if (bl && thumbs()) k.act('Say what it is', () => sayIt());
   b.replaceChildren(
     E('b', { textContent: barTitle(l) }),
+    ...(bl && !thumbs() ? [E('span', { className: 'mute', textContent: 'Type what it is, like ' + eg })] : []),
     ...k.fields,
     ...(k.acts.length ? [E('span', { className: 'acts' }, ...k.acts)] : [])
   );
@@ -120,27 +125,29 @@ const backToShape = k =>
   );
 function pointBar(k) {
   if (roundable(ptOn(), PT.i)) k.act('Round', () => roundPt(), { key: 'A' });
+  k.act(cvHandles(ptOn()).length ? 'Corner' : 'Curve', curvePt, { key: 'H' });
   k.act('Delete point', () => cutPt(), { key: 'Delete' });
   backToShape(k);
 }
 function edgeBar(k) {
   const o = edOn(),
-    s = segs(o.pts, closed(o))[EDG.i];
+    s = segs(o.pts, closed(o))[EDG.i],
+    cv = spanAt(o, EDG.i);
   k.fields.push(
-    barIn('Length', fmt(slen(s)), edgeLen),
+    barIn('Length', fmt(plen(spanPath(o, EDG.i), false)), edgeLen),
     segc(
       [
         [0, 'Straight'],
         [1, 'Curve']
       ],
-      s.k ? 1 : 0,
+      cv.on ? 1 : 0,
       v => {
-        if (!!v !== !!s.k) flipEdge();
+        if (!!v !== cv.on) flipEdge();
       },
       'Edge shape'
     )
   );
-  if (s.k) {
+  if (s.k && !cv.cv) {
     k.fields.push(barIn('Radius', fmt(arc(s).r), edgeRad));
     k.act('Flip', () => setBend(-s.k));
   }
@@ -358,6 +365,8 @@ function sectionBar(k, x) {
 }
 function siteBar(k, x) {
   k.text('Name', x.name || '', v => commit(() => (x.name = v.trim())));
+  // over a picture it is only the outline that is in hand
+  if (REFV) return boxFields(k, x, 12);
   k.field(
     'Starts as',
     typePick(

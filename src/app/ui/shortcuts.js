@@ -28,12 +28,23 @@ const SHORTCUTS = [
       ['MM', 'Move'],
       ['CC', 'Copy'],
       ['OO', 'Offset'],
+      ['H', 'Handles on a corner or curve'],
       ['J', 'Join'],
       ['SU', 'Subtract'],
       ['SP', 'Split'],
-      ['To gravel', 'Change what it is made of'],
       [[']', '['], 'Bring above, send below'],
       [['Ctrl', 'Z'], 'Undo']
+    ]
+  ],
+  [
+    'Say what it is',
+    [
+      ['Brick path', 'Names the new shape you have selected'],
+      ['/', 'Say anything about what is selected'],
+      ['/ $12', 'Its price'],
+      ["/ 6' high", 'Its height'],
+      [['Shift', 'T'], 'Its row in the table, and back'],
+      [['Ctrl', 'U'], 'Make it its own kind']
     ]
   ],
   [

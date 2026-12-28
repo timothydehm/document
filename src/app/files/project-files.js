@@ -8,7 +8,7 @@ const FILES = [
   ],
   planOf = o => (o.type === undefined ? 'base' : ty(o.type).plan);
 const pd = (p, c) =>
-  `d="${dOf(p, c, q => q, 1, r2)}"${p.some(q => q[2]) ? ` data-bulge="${p.map(q => +(q[2] || 0).toFixed(6)).join(',')}"` : ''}`;
+  `d="${dOf(p, c, q => q, 1, r2)}"${p.some(q => q[2]) ? ` data-bulge="${p.map(q => +(q[2] || 0).toFixed(6)).join(',')}"` : ''}${p.some(q => q.length > 3) ? ` data-handles="${p.map(q => q.slice(3).join(' ')).join(',')}"` : ''}`;
 function tagOf(o) {
   const A = 240,
     a = [`data-id="${o.id}"`, `data-kind="${o.k}"`];
@@ -43,6 +43,7 @@ function tagOf(o) {
     'note',
     'say',
     'sp',
+    'bot',
     'ks',
     'name'
   ].forEach(k => {
@@ -188,6 +189,16 @@ function fromD(e) {
         if (l[i]) q[2] = l[i];
       });
   }
+  const h = e.getAttribute('data-handles');
+  if (h) {
+    const l = h.split(',');
+    if (l.length === p.length)
+      p.forEach((q, i) => {
+        if (!l[i]) return;
+        q[2] = q[2] || 0;
+        q.push(...l[i].split(' ').map(Number));
+      });
+  }
   return p.length > 1 ? p : null;
 }
 function untag(e) {
@@ -217,7 +228,7 @@ function untag(e) {
   ].forEach(x => {
     if (a(x) != null) o[x] = +a(x);
   });
-  ['pen', 'tag', 'note', 'say', 'sp', 'ks', 'name', 'set', 'ax', 'pc', 'fin'].forEach(x => {
+  ['pen', 'tag', 'note', 'say', 'sp', 'bot', 'ks', 'name', 'set', 'ax', 'pc', 'fin'].forEach(x => {
     if (a(x)) o[x] = x === 'ax' && isFinite(+a(x)) ? +a(x) : a(x);
   });
   if (o.set && /^\d+$/.test(o.set)) o.set = +o.set;

@@ -20,8 +20,29 @@ const OTHERS = [
   ['duplicate', 'Copy'],
   ['erase', 'Delete']
 ].map(([w, t, go]) => ({ w: w.split(', '), t, go: go || (() => runCmd(t)) }));
-/* "holly 5'" says both at once */
+/* with something selected, words can be about it. What has no name yet is named by them. For the rest, drawing comes first unless it can only be a fact, and "/" makes every word about it */
 function suggest(q) {
+  const l = tellOf();
+  if (SAYING && l.length) return describe(l, q);
+  const L = lookUp(q);
+  if (!l.length || q.trim().length < 3) return L;
+  const to = /^(change |turn |make )?(it |this )?(in)?to\b/i.test(q.trim()),
+    d = describe(l, q),
+    first = d.filter(x => to || (x.fact ? x.sure : blank_(l[0]))),
+    // a command by its whole name is that command
+    cmd = to ? [] : L.filter(x => x.s >= 99 && x.s < 120);
+  return [
+    ...cmd,
+    ...first,
+    ...L.filter(x => !cmd.includes(x)).slice(0, first.length ? 3 : 2),
+    ...d.filter(x => !first.includes(x)),
+    ...L.slice(2)
+  ]
+    .filter((x, i, a) => a.findIndex(y => y.t === x.t && y.h === x.h) === i)
+    .slice(0, 8);
+}
+/* "holly 5'" says both at once */
+function lookUp(q) {
   const m = /^(.*\p{L}\S*)\s+(\d[\d.]*\s*(?:'|\u2019|ft\b|feet\b)[\d\s."\u201d-]*|\d{1,3})$/iu.exec(q.trim()),
     // "holly 5" is feet too, but only for a plant: "bench 2" may be a name
     bare = m && /^\d+$/.test(m[2]),
@@ -81,29 +102,6 @@ function matching(q) {
   OTHERS.forEach(o => {
     if (o.w.includes(l) && !out.some(x => x.s >= 99)) out.push({ s: 99, t: o.t, h: '', c: '', go: o.go });
   });
-  // "to gravel" makes what is selected gravel
-  const to = l.match(/^(?:change )?to(?: (.*))?$/),
-    mine = to ? picked().filter(o => o.type !== undefined && !isG(o)) : [];
-  if (mine.length) {
-    const pt = mine[0].k === 'point',
-      w = (to[1] || '').trim();
-    D.types
-      .filter(t => (t.kind === 'point') === pt && fitsT(t) && t.plan !== 'grade' && t.id !== mine[0].type)
-      .filter(t =>
-        w
-          ? hits(
-              tw(t).flatMap(w => [w, sing(w)]),
-              w
-            )
-          : inProj(t)
-      )
-      .sort((a, b) => inProj(b) - inProj(a))
-      .slice(0, 8)
-      .forEach((t, i) =>
-        out.push({ s: 120 - i, t: 'Change to ' + t.name.toLowerCase(), h: '', c: '', go: () => changeTo(t.name) })
-      );
-    if (out.length) return out.sort((a, b) => b.s - a.s).slice(0, 8);
-  }
   const found = here().filter(o => o.type !== undefined && matches(o, q));
   (l => {
     const a = l.filter(fitsT);
@@ -142,7 +140,8 @@ function matching(q) {
   if (
     !onDetail() &&
     l.length > 2 &&
-    !/^\d+$/.test(l) &&
+    /\p{L}{2}/u.test(l) &&
+    !factish(l) &&
     !D.types.some(t => t.plan !== 'detail' && sameF(t.name, q)) &&
     !CM.some(c => c.n.toLowerCase() === l)
   ) {
@@ -201,7 +200,9 @@ let sug = [],
 function listSug(on = true) {
   const b = $('#sug'),
     q = $('#bar').value;
-  const num_ = isNum(q);
+  const num_ = isNum(q) && !SAYING;
+  bar.placeholder = SAYING ? 'What it is, or its height' : 'Type a command';
+  findE.classList.toggle('say_', SAYING);
   sug = on && !num_ ? suggest(q) : [];
   si = 0;
   b.hidden = !sug.length && !(on && q.trim() && !num_);
@@ -222,6 +223,7 @@ function listSug(on = true) {
 }
 function runSug(s) {
   const b = $('#bar');
+  SAYING = false;
   if (!s.t || !/^Go to/.test(s.t)) last = s;
   b.value = '';
   b.blur();
@@ -333,13 +335,19 @@ bar.onfocus = () => {
 bar.onblur = () =>
   setTimeout(() => {
     if (document.activeElement !== bar && !buf) {
+      SAYING = false;
       listSug(false);
       $('#find').classList.remove('open');
     }
   }, 120);
 bar.oninput = () => {
   const v = bar.value.toLowerCase();
-  if (keyMode === 'now' && /^\d+[a-wyz]+$/.test(v) && (codes_().includes(v) || spare_().includes(v))) {
+  if (!SAYING && v[0] === '/' && tellOf().length) {
+    SAYING = true;
+    bar.value = bar.value.slice(1);
+    return listSug();
+  }
+  if (!SAYING && keyMode === 'now' && /^\d+[a-wyz]+$/.test(v) && (codes_().includes(v) || spare_().includes(v))) {
     bar.blur();
     return fire(v);
   }
@@ -357,9 +365,10 @@ bar.onkeydown = e => {
   if (e.key === 'Escape') {
     bar.value = '';
     bar.blur();
+    if (SAYING) return void (SAYING = false);
     return esc_();
   }
-  if (e.key === ' ') {
+  if (e.key === ' ' && !SAYING) {
     const v = bar.value.trim().toLowerCase(),
       c = CM.find(c => c.a === v && !NEEDS.includes(v)),
       t = !c && byCode(v),
@@ -375,7 +384,7 @@ bar.onkeydown = e => {
   if (e.key !== 'Enter') return;
   e.preventDefault();
   const v = bar.value.trim();
-  if (v && isNum(v)) {
+  if (v && isNum(v) && !SAYING) {
     bar.value = '';
     bar.blur();
     listSug(false);

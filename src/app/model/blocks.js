@@ -158,23 +158,33 @@ const splitOff = () => {
   if (!isBlock(l[0]) && (!hasM(t) || PLANTS.includes(t.look) || t.plan === 'grade')) return null;
   return D.items.some(o => o.type === t.id && !l.includes(o)) ? { l, t } : null;
 };
+// some of a kind become a kind of their own, called after what sets them apart, or numbered. Give back the new one
+function splitT(l, t, m) {
+  const root = t.name.replace(/ \d+$/, ''),
+    taken = v => D.types.some(x => sameF(x.name, v)),
+    own = m && !root.toLowerCase().includes(m.toLowerCase()) ? m + ' ' + root.toLowerCase() : '',
+    n = { ...clone(t), id: tidFor(root), tag: '', shortcut: '', tone: '', regular: 'yes', project: 'yes' };
+  if (PLANTS.includes(t.look)) n.id = codeFor(root);
+  let i = 2;
+  while (taken(root + ' ' + i)) i++;
+  n.name = own && !taken(own) ? own : root + ' ' + i;
+  D.types.splice(D.types.indexOf(t) + 1, 0, n);
+  if (D.blocks[t.id]) D.blocks[n.id] = clone(D.blocks[t.id]);
+  l.forEach(o => (o.type = n.id));
+  memo = new Map();
+  if (toned(t)) ownTone(n, toneN(t));
+  return n;
+}
 // these become a thing of their own, so changing them leaves the others alone
 function makeUnique() {
+  const e = picked();
+  // an existing tree is its own already. All it needs is a name
+  if (e.length && e.every(isET) && !phone()) return toRow('name');
   const s = splitOff();
   if (!s) return say(picked().length ? 'Already the only one.' : 'Select something first.');
-  const { l, t } = s,
-    root = t.name.replace(/ \d+$/, ''),
-    n = { ...clone(t), id: tidFor(root), tag: '', shortcut: '', tone: '', regular: 'yes', project: 'yes' };
-  let i = 2;
-  while (D.types.some(x => sameF(x.name, root + ' ' + i))) i++;
-  n.name = root + ' ' + i;
-  commit(() => {
-    D.types.splice(D.types.indexOf(t) + 1, 0, n);
-    if (D.blocks[t.id]) D.blocks[n.id] = clone(D.blocks[t.id]);
-    l.forEach(o => (o.type = n.id));
-    memo = new Map();
-    if (toned(t)) ownTone(n, toneN(t));
-  });
+  const { l, t } = s;
+  let n;
+  commit(() => (n = splitT(l, t)));
   say(n.name + ' is its own now. Type a name for it.');
   if (!phone() && !ds) openCell(otE, '', l[0].id, 'name');
 }

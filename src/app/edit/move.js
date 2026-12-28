@@ -122,11 +122,13 @@ function extendAt(o, p) {
   return end ? r : revPath(r);
 }
 const revPath = p =>
-  p.map((_, i) => {
-    const j = p.length - 1 - i,
-      k = j > 0 ? p[j - 1][2] : 0;
-    return k ? [p[j][0], p[j][1], -k] : xy(p[j]);
-  });
+  p.some(q => q.length > 3)
+    ? rejoin(segs(p, false).reverse().map(flipSeg), false)
+    : p.map((_, i) => {
+        const j = p.length - 1 - i,
+          k = j > 0 ? p[j - 1][2] : 0;
+        return k ? [p[j][0], p[j][1], -k] : xy(p[j]);
+      });
 const nearestPath = (p, f = () => true) =>
   [...here().filter(o => o.pts && !held_(o) && f(o))]
     .map(o => ({ o, n: near(o.pts, p, closed(o)) }))

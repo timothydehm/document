@@ -6,11 +6,13 @@ const areaR = p => {
   return s / 2;
 };
 const revRing = p =>
-  p.map((_, j) => {
-    const n = p.length,
-      k = p[(2 * n - 2 - j) % n][2];
-    return k ? [...xy(p[n - 1 - j]), -k] : xy(p[n - 1 - j]);
-  });
+  p.some(q => q.length > 3)
+    ? rejoin(segs(p, true).reverse().map(flipSeg), true)
+    : p.map((_, j) => {
+        const n = p.length,
+          k = p[(2 * n - 2 - j) % n][2];
+        return k ? [...xy(p[n - 1 - j]), -k] : xy(p[n - 1 - j]);
+      });
 const nudgeW = p => {
   const q = p.filter((a, i) => dist(a, p[(i + 1) % p.length]) > 0.03);
   return areaR(q) < 0 ? revRing(q) : q;
@@ -24,7 +26,7 @@ function tidyRing(p, cl = true) {
     const a = l[i],
       b = l[j];
     let m = null;
-    if (!a.k && !b.k) {
+    if (!a.k && !b.k && !a.cv && !b.cv) {
       if (
         Math.abs(V.x(V.sub(b.b, a.a), V.sub(a.b, a.a))) / (dist(a.a, b.b) || 1) < 0.03 &&
         V.dot(V.sub(a.b, a.a), V.sub(b.b, b.a)) > 0
@@ -35,7 +37,7 @@ function tidyRing(p, cl = true) {
         r = arc(b),
         th = q.th + r.th;
       if (dist(q.c, r.c) < 0.05 && Math.abs(q.r - r.r) < 0.05 && Math.abs(th) < Math.PI * 1.2)
-        m = { a: a.a, b: b.b, k: Math.tan(th / 4) };
+        m = { a: a.a, b: b.b, k: Math.tan(th / 4), ...(a.cv === b.cv ? { cv: a.cv } : {}) };
     }
     if (m) {
       l[i] = m;
@@ -75,7 +77,7 @@ function ringBits(A, B) {
   });
   return out;
 }
-const flipSeg = s => ({ a: s.b, b: s.a, k: -s.k });
+const flipSeg = s => ({ a: s.b, b: s.a, k: -s.k, ...(s.cv ? { cv: s.cv } : {}) });
 // kind: join, take (b out of a) or common. Gives rings, each {pts, hole}, or null
 function shapeOp(kind, a, b) {
   const A = nudgeW(a),
@@ -164,7 +166,7 @@ function joinLines(p, q, tol, near_) {
     })
   );
   const { a, c, d } = b,
-    weld = (m, x = a, y = c) => [...x.slice(0, -1), [...m, ...(y[0][2] ? [y[0][2]] : [])], ...y.slice(1)];
+    weld = (m, x = a, y = c) => [...x.slice(0, -1), [...m, ...y[0].slice(2)], ...y.slice(1)];
   if (d < tol) return { pts: weld(end(a)), how: 'touch' };
   const s = segs(a).pop(),
     e = segs(c)[0];

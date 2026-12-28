@@ -136,8 +136,11 @@ function paintAll() {
 const one = () => (sel.size === 1 ? picked()[0] || null : null);
 function handles(o) {
   if (!o || isF(o) || !o.pts || o.id < 0) return [];
-  const h = o.pts.map((p, i) => ({ k: 'v', i, p: xy(p) }));
+  const h = nodesOf(o.pts).map(i => ({ k: 'v', i, p: xy(o.pts[i]) }));
+  h.push(...cvHandles(o));
   segs(o.pts, closed(o)).forEach(s => {
+    // a curve with handles is shaped by them
+    if (s.cv) return;
     if (slen(s) * Z > 34 || bend) h.push({ k: 'e', i: s.i, p: at(s, 0.5) });
   });
   return h;
@@ -306,6 +309,10 @@ function overMain() {
   if (T.k === 'select')
     handles(one()).forEach(q => {
       const p = S(q.p);
+      if (q.k === 'c') {
+        h += `<path d="M${S(q.at)}L${p}" stroke="${RED}" stroke-width="1"/><circle cx="${p[0]}" cy="${p[1]}" r="5" fill="#fff" stroke="${RED}" stroke-width="1.5"/>`;
+        return;
+      }
       h +=
         q.k === 'v' && pt_ && PT.i === q.i
           ? `<rect x="${p[0] - 6}" y="${p[1] - 6}" width="12" height="12" fill="${RED}"/>`
@@ -341,6 +348,14 @@ function overMain() {
       h += `<circle cx="${q[0]}" cy="${q[1]}" r="9" fill="${RED}" stroke="#fff" stroke-width="1.5"/><text x="${q[0]}" y="${q[1] + 4}" font-size="11" text-anchor="middle" fill="#fff">${p.id}</text>`;
     });
   }
+  if (PULL) {
+    const [a, b] = [1, -1].map(k => S(V.add(PULL.at, PULL.h, k)));
+    h +=
+      `<path d="M${a}L${b}" stroke="${RED}" stroke-width="1"/>` +
+      [a, b]
+        .map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="4.5" fill="#fff" stroke="${RED}" stroke-width="1.5"/>`)
+        .join('');
+  }
   if ((T.k !== 'select' && !touch) || dr.length) {
     h += ghostSvg();
     const G = S,
@@ -354,8 +369,9 @@ function overMain() {
       else if (T.k === 'draw' && opt.shape === 'circle' && shp())
         pts = circlePts(dr[0], Math.max(0.1, dist(dr[0], cur)));
       else if (T.k === 'draw' && !T.par && !rowNow() && opt.shape === 'curve') {
-        pts = dist(dr[dr.length - 1], cur) > 1e-6 ? [...dr, cur] : [...dr];
-        if (pts.length > 2) pts = smoothPath(pts, false);
+        const c_ = PULL ? Object.assign([...PULL.at], { h: PULL.h }) : cur;
+        pts = dist(dr[dr.length - 1], c_) > 1e-6 ? [...dr, c_] : [...dr];
+        if (pts.length > 2 || pts.some(q => q.h)) pts = curveVia(pts, false);
       } else if (T.k === 'draw' && !T.par && !rowNow() && opt.shape === 'tilt' && dr.length === 2) {
         pts = tiltBox(dr[0], dr[1], cur);
         pts.push(pts[0]);

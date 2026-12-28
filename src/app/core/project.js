@@ -135,7 +135,8 @@ const ty = id =>
   };
 const isF = o => !!o.t,
   byId = id => D.sites.find(o => o.id === id) || D.items.find(o => o.id === id) || D.frames.find(o => o.id === id),
-  picked = () => (REFV ? [] : [...sel].map(byId).filter(o => o && !held_(o))),
+  // on a picture's own page only the site outline can be picked
+  picked = () => [...sel].map(byId).filter(o => o && !held_(o) && (!REFV || o.k === 'site')),
   closed = o => (o.k !== 'line' && !o.row) || !!o.closed;
 const real = (p = ph) => items().filter(o => !o.only && o.in <= p && (o.out == null || o.out > p)),
   here = () =>
