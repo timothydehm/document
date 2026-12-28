@@ -1067,6 +1067,139 @@ async function edits(browser, url) {
     Object.values(plants).every(x => x === true),
     JSON.stringify(plants)
   );
+  const looks = await p.evaluate(() => {
+    const r = {},
+      n0 = undo.length,
+      home = page(),
+      s = plans().find(p => p.when === 'after' && mates(p).length);
+    goto(s);
+    const l = () => layOf(page()),
+      was = l().scale,
+      paper = () => [...Sw([page().x, page().y]), Z * D.scale].map(n => n.toFixed(2)).join(),
+      p0 = paper();
+    startAdjust();
+    adjStep(1);
+    adjDone();
+    r['the scale changes and the paper holds still'] = l().scale < was && !l().auto && paper() === p0;
+    adjusting(() => adjBy(50, 50));
+    adjDone();
+    const b = layBox(l()),
+      c = V.rot(l().c, rad(l().turn));
+    r['the plan can not be pushed off the sheet'] =
+      c[0] >= b[0] - 1 && c[0] <= b[2] + 1 && c[1] >= b[1] - 1 && c[1] <= b[3] + 1;
+    fitSheet();
+    r['fit to sheet puts it back'] = l().auto && l().scale === was && paper() === p0;
+    setTool('select');
+    const o = D.items.find(o => o.in && o.k === 'area' && !isPlant(o) && !o.only),
+      q = bbox(flat(o.pts, true)),
+      n = sheets().length;
+    toPg = 'new';
+    enlargeOwn([q[0] - 30, q[1] - 30, q[2] + 30, q[3] + 30]);
+    const f = one();
+    r['an enlarged plan gets a sheet'] = sheets().length === n + 1 && f.on === ap && layOf(s).scale > f.scale;
+    r['it names what it shows'] = dLabels(f).some(x => x.id === o.id);
+    const box = () =>
+        geo(byId(f.id))
+          .box.map(n => Math.round(n * 10))
+          .join(),
+      b0 = box(),
+      z = f.scale;
+    startAdjust();
+    adjStep(-1);
+    adjDone();
+    r['its scale changes inside the same frame'] = byId(f.id).scale > z && box() === b0;
+    setTool('select');
+    sel = new Set([f.id]);
+    const on = byId(f.id).on;
+    commit(() => (byId(f.id).src = [q[0] - 900, q[1] - 900, q[2] + 900, q[3] + 900]));
+    moveDrawing(byId(f.id), s.id);
+    r['a sheet with no room says no'] = byId(f.id).on === on;
+    while (undo.length > n0) hist(undo, redo);
+    goto(home);
+    sel.clear();
+    panel();
+    return r;
+  });
+  ok(
+    'a view can be adjusted, fitted and enlarged',
+    Object.values(looks).every(Boolean),
+    Object.keys(looks)
+      .filter(k => !looks[k])
+      .join(', ')
+  );
+  ok(
+    'a message shows with nothing selected',
+    await p.evaluate(() => {
+      sel.clear();
+      over();
+      panel();
+      say('Shadows on.');
+      const h = $('#hint'),
+        r = h.getBoundingClientRect();
+      h.style.pointerEvents = 'auto';
+      const top = document.elementFromPoint(r.right - 6, r.top + r.height / 2) === h;
+      h.style.pointerEvents = '';
+      say('');
+      return top;
+    })
+  );
+  const boxes = await p.evaluate(() => {
+    const n0 = undo.length,
+      r = {};
+    let a, b;
+    commit(() => {
+      const put = m => (D.items.push((m = { id: D.next++, k: 'line', type: 'wall', in: 1, ...m })), m);
+      a = put({
+        pts: [
+          [2000, 2000],
+          [2100, 2000]
+        ]
+      });
+      b = put({
+        pts: [
+          [2050, 1900],
+          [2050, 2400]
+        ]
+      });
+    });
+    const see = turn => {
+      layOf(page()).turn = turn;
+      memo = new Map();
+      arrange();
+      const [p, q] = [
+          [1990, 1890],
+          [2110, 2110]
+        ].map(S),
+        [x0, y0, x1, y1] = bbox([p, q]),
+        hit = box => boxHits(box).map(o => o.id);
+      return [
+        hit([
+          [x0, y0],
+          [x1, y1]
+        ]),
+        hit([
+          [x1, y1],
+          [x0, y0]
+        ])
+      ];
+    };
+    const t = layOf(page()).turn;
+    [0, 90].forEach(k => {
+      const [right, left] = see(k);
+      r['right takes what is inside, turned ' + k] = right.includes(a.id) && !right.includes(b.id);
+      r['left takes what it touches, turned ' + k] = left.includes(a.id) && left.includes(b.id);
+    });
+    layOf(page()).turn = t;
+    while (undo.length > n0) hist(undo, redo);
+    return r;
+  });
+  ok(
+    'a box dragged right takes what is inside, and left what it touches',
+    Object.values(boxes).every(Boolean),
+    Object.keys(boxes)
+      .filter(k => !boxes[k])
+      .join(', ')
+  );
   const bricks = await p.evaluate(() => {
     const at = A => {
       const o = {

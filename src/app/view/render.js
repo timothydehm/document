@@ -290,6 +290,9 @@ function overMain() {
             )
             .join('');
       }
+      const pg_ = portGrip(o);
+      if (pg_)
+        h += `<rect x="${pg_[0] - 6}" y="${pg_[1] - 6}" width="12" height="12" fill="#fff" stroke="${RED}" stroke-width="2"/>`;
       if (isP(o)) {
         const q = Sw(pBox(o).slice(2));
         if (o.t === 'pic' && o.cap) q[1] -= 0.2 * D.scale * Z;
@@ -372,7 +375,8 @@ function overMain() {
         .map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="4.5" fill="#fff" stroke="${RED}" stroke-width="1.5"/>`)
         .join('');
   }
-  if ((T.k !== 'select' && !touch) || dr.length) {
+  if (T.k === 'adjust') h += ghostAdjust();
+  else if ((T.k !== 'select' && !touch) || dr.length) {
     h += ghostSvg();
     const G = S,
       q = G(cur),
@@ -380,7 +384,7 @@ function overMain() {
     if (dn_) h += svg(itemPrims({ ...dn_, tr: AS.t }, siteA(), RED), S, Z, false, RED, 0.5);
     else if (dr.length && !['rotate', 'label', 'guide', 'align', 'straight', 'overlaps'].includes(T.k)) {
       let pts = [...dr];
-      const box = T.k === 'view' || T.k === 'frame' || (T.k === 'draw' && opt.shape === 'box' && shp());
+      const box = T.k === 'view' || (T.k === 'draw' && opt.shape === 'box' && shp());
       if (box) pts = pbox(dr[0], cur);
       else if (T.k === 'draw' && opt.shape === 'circle' && shp())
         pts = circlePts(dr[0], Math.max(0.1, dist(dr[0], cur)));
@@ -417,11 +421,7 @@ function overMain() {
         ? `<rect x="${q[0] - 5}" y="${q[1] - 5}" width="10" height="10" fill="none" stroke="${RED}" stroke-width="1.6"/><text x="${q[0] + 9}" y="${q[1] + 18}" font-size="11" fill="${RED}">${snapAt}</text>`
         : `<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="none" stroke="${RED}"/>`;
   }
-  if (T.box) {
-    const a = T.box[0],
-      b = T.box[1];
-    h += `<rect x="${Math.min(a[0], b[0])}" y="${Math.min(a[1], b[1])}" width="${Math.abs(a[0] - b[0])}" height="${Math.abs(a[1] - b[1])}" fill="${RED}" fill-opacity=".06" stroke="${RED}" stroke-dasharray="4 3"/>`;
-  }
+  if (T.box) h += boxSvg(T.box);
   $('#over').innerHTML = h;
   if (REFV) matchLook();
 }

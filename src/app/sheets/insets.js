@@ -79,7 +79,7 @@ const INSH = new Map(),
     ),
   insRoom = s => {
     if (s.kind !== 'plan') return [0, 0];
-    if (drag && ['call', 'paper'].includes(drag.k) && INSH.has(s.id)) return INSH.get(s.id);
+    if (drag && ['call', 'paper', 'port'].includes(drag.k) && INSH.has(s.id)) return INSH.get(s.id);
     const r = insRow(s),
       q = [r.w, r.h];
     INSH.set(s.id, q);
@@ -111,11 +111,66 @@ function nameIn(q, R) {
         w = Math.max(0, Math.min(b[2], q[2]) - Math.max(b[0], q[0])),
         h = Math.max(0, Math.min(b[3], q[3]) - Math.max(b[1], q[1])),
         a = Math.max(1, (b[2] - b[0]) * (b[3] - b[1]));
-      return { o, a: w * h, s: ((w * h) / a > 0.7 ? 2 : 0) + (w * h) / ((q[2] - q[0]) * (q[3] - q[1])) };
+      return { o, whole: (w * h) / a, part: (w * h) / ((q[2] - q[0]) * (q[3] - q[1])) };
     })
-    .filter(x => x.a > 0)
-    .sort((a, b) => b.s - a.s);
-  return l.length ? cap1(tg(l[0].o.type).toLowerCase()) : 'Enlargement';
+    .filter(x => x.whole > 0.7 && x.part > 0.15)
+    .sort((a, b) => b.part - a.part);
+  return l.length ? cap1(tg(l[0].o.type).toLowerCase()) : 'Enlarged plan';
+}
+// what an enlargement labels: each thing in it that its plan is about, once, by the name the plan gives it
+function viewNames(f) {
+  const p = pg(f.set),
+    ph_ = phOf(f.set),
+    R = q => V.rot(q, rad(f.turn)),
+    I = q => V.rot(q, -rad(f.turn)),
+    wp = [toC(srcPts(f))],
+    m = f.scale * 0.05;
+  return inPar(null, () => {
+    const kinds = {};
+    real(ph_).forEach(o => {
+      if (o.type === undefined || o.note === '-' || isG(o) || hidden(o, f.hide) || !shownOn(o, p)) return;
+      const t = ty(o.type);
+      if (t.plan === 'base' || (p.when === 'after' ? !o.in : o.in)) return;
+      if (p.when === 'after' && !p.focus.includes(t.plan) && !HLK(f.set, o)) return;
+      // plants carry their tags with them
+      if (isPlant(o) && o.k !== 'area' && tagsOn(p) && p.labels) return;
+      let a, n;
+      if (o.k === 'point') [a, n] = inSrc(f, [o.x, o.y]) ? [[o.x, o.y], 1] : [];
+      else if (o.k === 'area') {
+        const x = resolve(ph_).find(r => r.o === o && !r.ring),
+          ps = op('ctIntersection', x ? x.ps : isFoot(o) ? [toC(flat(o.pts, true))] : [], wp);
+        if (ps.length) [a, n] = [spotIn(ps, 0.72), sf(ps)];
+      } else if (o.k === 'fill') {
+        const l = spots(o).filter(q => inSrc(f, q));
+        [a, n] = [l[l.length >> 1], l.length];
+      } else {
+        const l = segs(o.pts, o.closed)
+          .flatMap(s => [0.1, 0.3, 0.5, 0.7, 0.9].map(k => at(s, k)))
+          .filter(q => inSrc(f, q, m))
+          .sort((u, v) => R(v)[0] - R(u)[0]);
+        [a, n] = [l[0], l.length];
+      }
+      if (!a) return;
+      const k = o.note || o.type + (isET(o) ? o.id : ''),
+        was = kinds[k];
+      if (!was) kinds[k] = { o, a, n, all: 1 };
+      else {
+        was.all++;
+        // the largest one of a kind, or the one nearest the labels
+        if (o.k === 'point' ? R(a)[0] > R(was.a)[0] : n > was.n) Object.assign(was, { o, a, n });
+      }
+    });
+    return Object.values(kinds).map(({ o, a, all }) => ({
+      key: 'd' + f.id + ':' + o.id,
+      id: o.id,
+      a: R(a),
+      u: R(a),
+      l: wrapT(
+        o.note || (isET(o) ? cap1(trN(o)) : (isPlant(o) && o.k === 'point' && all > 1 ? all + ' ' : '') + tg(o.type)),
+        28
+      )
+    }));
+  });
 }
 // work out the layout partway through a change without losing the view
 function arrange_() {
@@ -124,6 +179,69 @@ function arrange_() {
   [AS, WO, WC, WA] = o;
 }
 const upTo = () => [...SCALES].filter(x => ![96, 192].includes(x[1])).sort((a, b) => b[1] - a[1]);
+// open paper on a detail sheet, or else a sheet of its own
+function homeFor(f, z) {
+  delete f.labels;
+  const there = sheets().some(d => {
+    if (d.kind !== 'detail' || d.cover || d.secs) return false;
+    f.on = d.id;
+    f.scale = z;
+    memo = new Map();
+    return on_(d, () => place(f));
+  });
+  if (there) return;
+  f.on = ownSheet().id;
+  delete f.px;
+  delete f.py;
+  fillSheet(f);
+}
+// to another sheet, if there is room for it there. On the plan it stands beside the drawing, which never shrinks for it
+function moveDrawing(x, v) {
+  const s = byId(+v),
+    was = JSON.stringify(x);
+  let ok = true;
+  commit(() => {
+    x.on = s ? s.id : ownSheet().id;
+    ['hand', 'px', 'py', 'labels'].forEach(k => delete x[k]);
+    memo = new Map();
+    if (!s) fillSheet(x);
+    else if (s.kind === 'detail') ok = on_(s, () => place(x));
+    else ok = besidePlan(x, s);
+    if (!ok) {
+      Object.keys(x).forEach(k => delete x[k]);
+      Object.assign(x, JSON.parse(was));
+      memo = new Map();
+      arrange_();
+    }
+  });
+  if (ok) return seeDrawing(byId(x.id));
+  panel();
+  say('No room on ' + s.title + '. Make it smaller first, or choose New sheet.');
+}
+function besidePlan(x, s) {
+  const l = layOf(s),
+    at0 = s.insAt;
+  x.on = 0;
+  memo = new Map();
+  arrange_();
+  const z0 = l.scale,
+    whole = layFits(l),
+    W = on_(s, () => GR().R - GR().x0) - sideW(s);
+  Object.assign(x, { on: s.id, labels: false, sp: 1 });
+  const ok = [at0, at0 ? undefined : 'side'].some(at => {
+    if (at) s.insAt = at;
+    else delete s.insAt;
+    memo = new Map();
+    const b = seeBox(x);
+    if (b[2] > W + 0.02 || b[3] > (at ? 6 : 3.6) || insRow(s).over) return false;
+    arrange_();
+    memo = new Map();
+    return l.auto ? l.scale <= z0 : !whole || layFits(l);
+  });
+  if (ok || !at0) return ok || (delete s.insAt, false);
+  s.insAt = at0;
+  return false;
+}
 // the scale is the gentlest one that gives every dimension inside room to read. The drawing never gets smaller to make way: failing that, the inset goes on a detail sheet.
 function addInset(q, s = page(), name) {
   const l = layOf(s),
@@ -179,25 +297,20 @@ function addInset(q, s = page(), name) {
     if (!ok && c.length) {
       if (at0) s.insAt = at0;
       else delete s.insAt;
-      const g = good[0] || c[0];
-      let d = sheets().find(x => x.kind === 'detail' && !x.cover && !x.secs);
-      if (!d) d = putF({ t: 'sheet', ...pageFrom(), x: 0, y: 0 });
-      f.on = d.id;
-      f.scale = g;
-      memo = new Map();
-      place(f);
+      homeFor(f, good[0] || c[0]);
     } else if (whole && !l.auto) layShow(l);
   });
   T = { k: 'select' };
   dr = [];
+  if (f.on !== ap) flip(byId(f.on));
   sel = new Set([f.id]);
   opts();
   render();
   panel();
   say(
     ok
-      ? 'Inset added at ' + scaleName(f.scale) + '.'
-      : 'No room on this sheet. ' + f.title + ' is on ' + byId(f.on).title + '.'
+      ? 'Added at ' + scaleName(f.scale) + '. It can go on another sheet: see On sheet.'
+      : 'No room beside the plan, so it is on ' + byId(f.on).title + ', at ' + scaleName(f.scale) + '.'
   );
   return f;
 }

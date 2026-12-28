@@ -79,9 +79,13 @@ const addPageRow = () =>
     'label',
     { className: 'addp' },
     pickList(
-      [['', 'Add a sheet'], ...['Cover Sheet', ...PRESET.map(p => p[0]), 'Sections', 'Details'].map(n => [n, n])],
+      [
+        ['', 'Add a sheet'],
+        ...['Cover Sheet', ...PRESET.map(p => p[0]), 'Sections', 'Details'].map(n => [n, n]),
+        ['+', 'Enlarged Plan']
+      ],
       '',
-      v => v && newPage(v),
+      v => (v === '+' ? enlargeNew() : v && newPage(v)),
       'Add a sheet'
     )
   );

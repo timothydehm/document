@@ -815,6 +815,7 @@ button.bx.on:hover {
   line-height: 25px;
 }
 #main.up #hint {
+  z-index: 9;
   inset: 0 auto auto;
   text-align: right;
   color: var(--mute);
@@ -21179,7 +21180,7 @@ const INSH = new Map(),
     ),
   insRoom = s => {
     if (s.kind !== 'plan') return [0, 0];
-    if (drag && ['call', 'paper'].includes(drag.k) && INSH.has(s.id)) return INSH.get(s.id);
+    if (drag && ['call', 'paper', 'port'].includes(drag.k) && INSH.has(s.id)) return INSH.get(s.id);
     const r = insRow(s),
       q = [r.w, r.h];
     INSH.set(s.id, q);
@@ -21211,11 +21212,66 @@ function nameIn(q, R) {
         w = Math.max(0, Math.min(b[2], q[2]) - Math.max(b[0], q[0])),
         h = Math.max(0, Math.min(b[3], q[3]) - Math.max(b[1], q[1])),
         a = Math.max(1, (b[2] - b[0]) * (b[3] - b[1]));
-      return { o, a: w * h, s: ((w * h) / a > 0.7 ? 2 : 0) + (w * h) / ((q[2] - q[0]) * (q[3] - q[1])) };
+      return { o, whole: (w * h) / a, part: (w * h) / ((q[2] - q[0]) * (q[3] - q[1])) };
     })
-    .filter(x => x.a > 0)
-    .sort((a, b) => b.s - a.s);
-  return l.length ? cap1(tg(l[0].o.type).toLowerCase()) : 'Enlargement';
+    .filter(x => x.whole > 0.7 && x.part > 0.15)
+    .sort((a, b) => b.part - a.part);
+  return l.length ? cap1(tg(l[0].o.type).toLowerCase()) : 'Enlarged plan';
+}
+// what an enlargement labels: each thing in it that its plan is about, once, by the name the plan gives it
+function viewNames(f) {
+  const p = pg(f.set),
+    ph_ = phOf(f.set),
+    R = q => V.rot(q, rad(f.turn)),
+    I = q => V.rot(q, -rad(f.turn)),
+    wp = [toC(srcPts(f))],
+    m = f.scale * 0.05;
+  return inPar(null, () => {
+    const kinds = {};
+    real(ph_).forEach(o => {
+      if (o.type === undefined || o.note === '-' || isG(o) || hidden(o, f.hide) || !shownOn(o, p)) return;
+      const t = ty(o.type);
+      if (t.plan === 'base' || (p.when === 'after' ? !o.in : o.in)) return;
+      if (p.when === 'after' && !p.focus.includes(t.plan) && !HLK(f.set, o)) return;
+      // plants carry their tags with them
+      if (isPlant(o) && o.k !== 'area' && tagsOn(p) && p.labels) return;
+      let a, n;
+      if (o.k === 'point') [a, n] = inSrc(f, [o.x, o.y]) ? [[o.x, o.y], 1] : [];
+      else if (o.k === 'area') {
+        const x = resolve(ph_).find(r => r.o === o && !r.ring),
+          ps = op('ctIntersection', x ? x.ps : isFoot(o) ? [toC(flat(o.pts, true))] : [], wp);
+        if (ps.length) [a, n] = [spotIn(ps, 0.72), sf(ps)];
+      } else if (o.k === 'fill') {
+        const l = spots(o).filter(q => inSrc(f, q));
+        [a, n] = [l[l.length >> 1], l.length];
+      } else {
+        const l = segs(o.pts, o.closed)
+          .flatMap(s => [0.1, 0.3, 0.5, 0.7, 0.9].map(k => at(s, k)))
+          .filter(q => inSrc(f, q, m))
+          .sort((u, v) => R(v)[0] - R(u)[0]);
+        [a, n] = [l[0], l.length];
+      }
+      if (!a) return;
+      const k = o.note || o.type + (isET(o) ? o.id : ''),
+        was = kinds[k];
+      if (!was) kinds[k] = { o, a, n, all: 1 };
+      else {
+        was.all++;
+        // the largest one of a kind, or the one nearest the labels
+        if (o.k === 'point' ? R(a)[0] > R(was.a)[0] : n > was.n) Object.assign(was, { o, a, n });
+      }
+    });
+    return Object.values(kinds).map(({ o, a, all }) => ({
+      key: 'd' + f.id + ':' + o.id,
+      id: o.id,
+      a: R(a),
+      u: R(a),
+      l: wrapT(
+        o.note || (isET(o) ? cap1(trN(o)) : (isPlant(o) && o.k === 'point' && all > 1 ? all + ' ' : '') + tg(o.type)),
+        28
+      )
+    }));
+  });
 }
 // work out the layout partway through a change without losing the view
 function arrange_() {
@@ -21224,6 +21280,69 @@ function arrange_() {
   [AS, WO, WC, WA] = o;
 }
 const upTo = () => [...SCALES].filter(x => ![96, 192].includes(x[1])).sort((a, b) => b[1] - a[1]);
+// open paper on a detail sheet, or else a sheet of its own
+function homeFor(f, z) {
+  delete f.labels;
+  const there = sheets().some(d => {
+    if (d.kind !== 'detail' || d.cover || d.secs) return false;
+    f.on = d.id;
+    f.scale = z;
+    memo = new Map();
+    return on_(d, () => place(f));
+  });
+  if (there) return;
+  f.on = ownSheet().id;
+  delete f.px;
+  delete f.py;
+  fillSheet(f);
+}
+// to another sheet, if there is room for it there. On the plan it stands beside the drawing, which never shrinks for it
+function moveDrawing(x, v) {
+  const s = byId(+v),
+    was = JSON.stringify(x);
+  let ok = true;
+  commit(() => {
+    x.on = s ? s.id : ownSheet().id;
+    ['hand', 'px', 'py', 'labels'].forEach(k => delete x[k]);
+    memo = new Map();
+    if (!s) fillSheet(x);
+    else if (s.kind === 'detail') ok = on_(s, () => place(x));
+    else ok = besidePlan(x, s);
+    if (!ok) {
+      Object.keys(x).forEach(k => delete x[k]);
+      Object.assign(x, JSON.parse(was));
+      memo = new Map();
+      arrange_();
+    }
+  });
+  if (ok) return seeDrawing(byId(x.id));
+  panel();
+  say('No room on ' + s.title + '. Make it smaller first, or choose New sheet.');
+}
+function besidePlan(x, s) {
+  const l = layOf(s),
+    at0 = s.insAt;
+  x.on = 0;
+  memo = new Map();
+  arrange_();
+  const z0 = l.scale,
+    whole = layFits(l),
+    W = on_(s, () => GR().R - GR().x0) - sideW(s);
+  Object.assign(x, { on: s.id, labels: false, sp: 1 });
+  const ok = [at0, at0 ? undefined : 'side'].some(at => {
+    if (at) s.insAt = at;
+    else delete s.insAt;
+    memo = new Map();
+    const b = seeBox(x);
+    if (b[2] > W + 0.02 || b[3] > (at ? 6 : 3.6) || insRow(s).over) return false;
+    arrange_();
+    memo = new Map();
+    return l.auto ? l.scale <= z0 : !whole || layFits(l);
+  });
+  if (ok || !at0) return ok || (delete s.insAt, false);
+  s.insAt = at0;
+  return false;
+}
 // the scale is the gentlest one that gives every dimension inside room to read. The drawing never gets smaller to make way: failing that, the inset goes on a detail sheet.
 function addInset(q, s = page(), name) {
   const l = layOf(s),
@@ -21279,25 +21398,20 @@ function addInset(q, s = page(), name) {
     if (!ok && c.length) {
       if (at0) s.insAt = at0;
       else delete s.insAt;
-      const g = good[0] || c[0];
-      let d = sheets().find(x => x.kind === 'detail' && !x.cover && !x.secs);
-      if (!d) d = putF({ t: 'sheet', ...pageFrom(), x: 0, y: 0 });
-      f.on = d.id;
-      f.scale = g;
-      memo = new Map();
-      place(f);
+      homeFor(f, good[0] || c[0]);
     } else if (whole && !l.auto) layShow(l);
   });
   T = { k: 'select' };
   dr = [];
+  if (f.on !== ap) flip(byId(f.on));
   sel = new Set([f.id]);
   opts();
   render();
   panel();
   say(
     ok
-      ? 'Inset added at ' + scaleName(f.scale) + '.'
-      : 'No room on this sheet. ' + f.title + ' is on ' + byId(f.on).title + '.'
+      ? 'Added at ' + scaleName(f.scale) + '. It can go on another sheet: see On sheet.'
+      : 'No room beside the plan, so it is on ' + byId(f.on).title + ', at ' + scaleName(f.scale) + '.'
   );
   return f;
 }
@@ -21893,6 +22007,8 @@ const dLabels = f =>
             })
         );
       if (HD) hlFixD(L);
+      // an enlargement names what it shows, whatever that is after its view is adjusted
+      if (f.t === 'view' && !f.map) L.push(...viewNames(f));
       const bin = l => Math.round(l.u[1] / (0.3 * A));
       L.sort((a, b) => bin(a) - bin(b) || b.u[0] - a.u[0]);
       const h = l => (l.l.length * 0.14 + 0.07) * A;
@@ -23401,22 +23517,7 @@ function tapBlock(s, p) {
   if (!h) return false;
   const [k, b] = h;
   if (k === 'scale' && s.kind === 'plan') {
-    const l = layOf(s);
-    return pop(
-      b,
-      pickList(
-        [['auto', 'Fit to sheet'], ...scaleList()],
-        l.auto ? 'auto' : l.scale,
-        v => {
-          setLay(l => {
-            l.auto = v === 'auto';
-            if (!l.auto) l.scale = +v;
-          });
-          if (v === 'auto') jump(ap);
-        },
-        'Scale'
-      )
-    );
+    return pop(b, scalePick());
   }
   if (k === 'num')
     return pop(
@@ -23999,6 +24100,9 @@ function overMain() {
             )
             .join('');
       }
+      const pg_ = portGrip(o);
+      if (pg_)
+        h += `<rect x="${pg_[0] - 6}" y="${pg_[1] - 6}" width="12" height="12" fill="#fff" stroke="${RED}" stroke-width="2"/>`;
       if (isP(o)) {
         const q = Sw(pBox(o).slice(2));
         if (o.t === 'pic' && o.cap) q[1] -= 0.2 * D.scale * Z;
@@ -24081,7 +24185,8 @@ function overMain() {
         .map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="4.5" fill="#fff" stroke="${RED}" stroke-width="1.5"/>`)
         .join('');
   }
-  if ((T.k !== 'select' && !touch) || dr.length) {
+  if (T.k === 'adjust') h += ghostAdjust();
+  else if ((T.k !== 'select' && !touch) || dr.length) {
     h += ghostSvg();
     const G = S,
       q = G(cur),
@@ -24089,7 +24194,7 @@ function overMain() {
     if (dn_) h += svg(itemPrims({ ...dn_, tr: AS.t }, siteA(), RED), S, Z, false, RED, 0.5);
     else if (dr.length && !['rotate', 'label', 'guide', 'align', 'straight', 'overlaps'].includes(T.k)) {
       let pts = [...dr];
-      const box = T.k === 'view' || T.k === 'frame' || (T.k === 'draw' && opt.shape === 'box' && shp());
+      const box = T.k === 'view' || (T.k === 'draw' && opt.shape === 'box' && shp());
       if (box) pts = pbox(dr[0], cur);
       else if (T.k === 'draw' && opt.shape === 'circle' && shp())
         pts = circlePts(dr[0], Math.max(0.1, dist(dr[0], cur)));
@@ -24126,11 +24231,7 @@ function overMain() {
         ? `<rect x="${q[0] - 5}" y="${q[1] - 5}" width="10" height="10" fill="none" stroke="${RED}" stroke-width="1.6"/><text x="${q[0] + 9}" y="${q[1] + 18}" font-size="11" fill="${RED}">${snapAt}</text>`
         : `<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="none" stroke="${RED}"/>`;
   }
-  if (T.box) {
-    const a = T.box[0],
-      b = T.box[1];
-    h += `<rect x="${Math.min(a[0], b[0])}" y="${Math.min(a[1], b[1])}" width="${Math.abs(a[0] - b[0])}" height="${Math.abs(a[1] - b[1])}" fill="${RED}" fill-opacity=".06" stroke="${RED}" stroke-dasharray="4 3"/>`;
-  }
+  if (T.box) h += boxSvg(T.box);
   $('#over').innerHTML = h;
   if (REFV) matchLook();
 }
@@ -24393,6 +24494,11 @@ function newPage(v) {
   });
   goPage(f);
   panel();
+}
+// a sheet for part of a plan: say which part, and it is made to fit
+function enlargeNew() {
+  toPg = 'new';
+  needPlan('view');
 }
 function pageTo(id, to) {
   if (id === to) return;
@@ -26660,9 +26766,13 @@ const addPageRow = () =>
     'label',
     { className: 'addp' },
     pickList(
-      [['', 'Add a sheet'], ...['Cover Sheet', ...PRESET.map(p => p[0]), 'Sections', 'Details'].map(n => [n, n])],
+      [
+        ['', 'Add a sheet'],
+        ...['Cover Sheet', ...PRESET.map(p => p[0]), 'Sections', 'Details'].map(n => [n, n]),
+        ['+', 'Enlarged Plan']
+      ],
       '',
-      v => v && newPage(v),
+      v => (v === '+' ? enlargeNew() : v && newPage(v)),
       'Add a sheet'
     )
   );
@@ -26781,6 +26891,7 @@ function openSet() {
 function sheetFacts() {
   const x = page(),
     rows = x.kind === 'plan' ? planSettings(x) : [];
+  if (x.kind === 'plan') rows.unshift(lineS('Scale', scalePick()));
   rows.unshift(lineS('Paper', paperPick(x)));
   rows.push(...sheetActs(x));
   return { add: addMenu(x), rows };
@@ -26839,11 +26950,7 @@ function planSettings(x) {
     v => {
       commit(() => {
         if (v) x.lay = +v;
-        else {
-          const c = { ...clone(l), id: D.next++ };
-          D.lays.push(c);
-          x.lay = c.id;
-        }
+        else ownLay(x);
       });
       jump(ap);
       say(v ? 'Layouts linked.' : 'Layout unlinked.');
@@ -26944,7 +27051,7 @@ function sheetActs(x) {
     );
   if (plan_)
     out.push(
-      act('Set view', () => setTool('frame')),
+      act('Adjust view', startAdjust),
       act('Copy sheet', () => copySheet(x))
     );
   if (!plan_ || plans().length > 1) out.push(act('Delete sheet', () => dropSheet(x)));
@@ -27048,6 +27155,7 @@ function idleBar() {
             w('Note', () => setTool('text')),
             w('Dimension', () => setTool('dim')),
             w('Section', () => setTool('section')),
+            w('Enlarge', () => needPlan('view')),
             w('Guide', () => setTool('guide')),
             ...(ADDS ? [ADDS] : [])
           ]),
@@ -27275,8 +27383,7 @@ function optsTool() {
       E('b', {
         textContent:
           {
-            frame: 'Set view',
-            slide: 'Move drawing',
+            adjust: 'Adjust view',
             movepar: 'Move the site',
             rotate: { sheet: 'Rotate the drawing', site: 'Rotate the site' }[T.w || whatFor()],
             view: 'Enlarge',
@@ -27321,6 +27428,7 @@ function optsTool() {
             })
           )
         : []),
+      ...(T.k === 'adjust' ? adjBar(B) : []),
       ...(T.k === 'overlaps' && overlapsNow().length ? [B('Trim all', cutRest)] : []),
       ...again(),
       done
@@ -27575,7 +27683,7 @@ function frameBar(k, x) {
   if (isD(x) && !isIns(x)) k.box('Labels', x.labels !== false, v => set('labels', v));
   if (x.t === 'draw' && (x.key || x.typ !== undefined))
     k.box('Marked typical', x.typ !== 0, v => set('typ', v ? 1 : 0));
-  if (isD(x) && !x.map && !isIns(x) && (thumbs() || !x.key)) aboutField(k, x);
+  if (isD(x) && !x.map && !isIns(x) && (thumbs() || (!x.key && (x.t !== 'view' || x.about)))) aboutField(k, x);
   if (x.key) {
     const t = x.key[0] === '*' ? null : ty(x.key);
     if (t && layersOf(t.layers).length) layerFields(k, t);
@@ -27626,26 +27734,18 @@ function viewFields(k, x) {
   const inset = isIns(x);
   if (!x.map)
     k.pick(
-      'Sits on',
-      sheets()
-        .filter(p => p.id === x.set || (p.kind === 'detail' && !p.cover && !p.secs))
-        .map(p => [p.id, p.title]),
+      'On sheet',
+      [
+        ...sheets()
+          .filter(p => p.id === x.set || (p.kind === 'detail' && !p.cover && !p.secs))
+          .map(p => [p.id, p.title]),
+        ['new', 'New sheet']
+      ],
       x.on,
-      v => {
-        commit(() => {
-          x.on = +v;
-          delete x.hand;
-          delete x.px;
-          memo = new Map();
-          if (byId(x.on).kind === 'detail') place(x);
-          else x.sp = 1;
-        });
-        flip(byId(x.on));
-        sel = new Set([x.id]);
-        over();
-        panel();
-      }
+      v => moveDrawing(x, v)
     );
+  if (!x.map && x.on === ap) k.act('Adjust view', startAdjust);
+  if (x.on !== ap) k.act('Go to sheet', () => seeDrawing(x));
   if (inset && x.hand)
     k.act('Back in line', () =>
       commit(() => {
@@ -27654,9 +27754,8 @@ function viewFields(k, x) {
     );
   k.box('Patterns', x.fills !== false, v => commit(() => (x.fills = v)));
   if (inset) return;
-  k.box('Location map, boxes the others', x.map, v => commit(() => (x.map = v ? 1 : 0)));
   k.pick(
-    'Looks like',
+    'Shows',
     plans().map(p => [p.id, p.title]),
     x.set,
     v => commit(() => (x.set = +v))
@@ -28407,7 +28506,8 @@ const SHORTCUTS = [
       ['TT', 'Note'],
       ['DI', 'Dimension'],
       ['DS', 'Measure'],
-      ['SE', 'Section']
+      ['SE', 'Section'],
+      ['V', 'Enlarge part of a plan']
     ]
   ],
   [
@@ -28449,6 +28549,9 @@ const SHORTCUTS = [
       ['Tab', 'Last sheet, and back again'],
       [['3', 'Space'], 'Go to sheet 3'],
       ['Shift', 'Hold to keep it straight'],
+      ['AV', 'Adjust view: move the plan on its sheet, or set its scale'],
+      ['Drag right', 'Select what is fully inside'],
+      ['Drag left', 'Select everything it touches'],
       [['Shift', 'W'], 'Wireframe'],
       [['Shift', 'A'], 'Aerial on or off']
     ]
@@ -29886,9 +29989,10 @@ const CM = [
   ['Measure', 'ds', '', () => setTool('measure')],
   ['Section', 'se', '', () => needPlan('section')],
   ['Grading', '', '', () => drawT(ty('mound'))],
-  ['Enlarge', 'v', 'plan inset', () => needPlan('view')],
+  ['Enlarge', 'v', 'part of the plan, larger', () => needPlan('view')],
   ['New detail', 'nd', '', () => addDrawing('')],
-  ['Set view', '', '', () => needPlan('frame')],
+  ['Adjust view', 'av', 'move the drawing on its sheet, or set its scale', () => startAdjust()],
+  ['Fit to sheet', '', 'the whole plan', () => fitSheet()],
   ['Site boundary', '', '', () => drawParcel()],
   [
     'Straighten',
@@ -31489,7 +31593,9 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey) {
     if (k === 'z') {
       e.preventDefault();
-      e.shiftKey ? hist(redo, undo) : hist(undo, redo);
+      const go = () => (e.shiftKey ? hist(redo, undo) : hist(undo, redo));
+      adjDone();
+      T.k === 'adjust' ? stay(go) : go();
     }
     if (k === 'y') {
       e.preventDefault();
@@ -31546,8 +31652,9 @@ addEventListener('keydown', e => {
     }
     return;
   }
+  if (T.k === 'adjust' && !buf && adjKey(k, e.shiftKey)) return e.preventDefault();
   const ar_ = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
-  if (ar_ && dr.length && !['select', 'slide'].includes(T.k)) {
+  if (ar_ && dr.length && T.k !== 'select') {
     e.preventDefault();
     const same = T.dir && T.dir.join() === ar_.join();
     T.dir = same ? null : ar_;
@@ -31870,7 +31977,7 @@ const HINT = {
   text: 'Pick text location.',
   dim: 'Pick start, end, then line position.',
   radius: 'Pick a curve, then text location.',
-  view: 'Drag a box on the plan.',
+  view: 'Drag a box around the part to enlarge.',
   section: 'Pick start and end of cut.',
   relocate: 'Click where it goes.',
   offset: 'Pick side.',
@@ -31885,8 +31992,7 @@ const HINT = {
   measure: 'Pick two points.',
   pin: 'Pick field points.',
   align: 'Click a spot on the picture.',
-  frame: 'Drag a box to set the view.',
-  slide: 'Drag to move the drawing.',
+  adjust: 'Drag to move it. Scroll to change the scale. Enter when done.',
   movepar: 'Pick base point, then destination.',
   rotate: ''
 };
@@ -31919,7 +32025,7 @@ function takeTool(k, x = {}) {
       opt.type = t;
     }
   }
-  if (ds && !onDetail() && ['section', 'view', 'frame', 'slide'].includes(k)) goto(page());
+  if (ds && !onDetail() && ['section', 'view', 'adjust'].includes(k)) goto(page());
   if (k === 'section' && onDetail()) return needPlan(k);
   if (onDetail() && !ds && !['select', ...ON_SEL].includes(k)) {
     const q = one(),
@@ -31974,7 +32080,7 @@ function takeTool(k, x = {}) {
           ] || ''
   );
 }
-const ON_SEL = ['knit', 'split', 'addpt', 'offset', 'fillet', 'move', 'copy', 'mirror', 'array', 'rotate'];
+const ON_SEL = ['adjust', 'knit', 'split', 'addpt', 'offset', 'fillet', 'move', 'copy', 'mirror', 'array', 'rotate'];
 // drawing something this page leaves out: lay that kind over it in gray while the tool is on
 function borrow(t) {
   const p = pg(cs),
@@ -32271,13 +32377,7 @@ function findSnap(p, skip) {
   GL = [];
   if (T.k === 'fall' || T.k === 'label' || T.k === 'knit' || T.k === 'addpt') return p;
   const a = dr[dr.length - 1];
-  if (
-    (ortho || shift) &&
-    a &&
-    !arcOn &&
-    !['view', 'frame'].includes(T.k) &&
-    !(T.k === 'draw' && opt.shape === 'box' && shp())
-  ) {
+  if ((ortho || shift) && a && !arcOn && T.k !== 'view' && !(T.k === 'draw' && opt.shape === 'box' && shp())) {
     const v = AS.R(V.sub(p, a));
     p = V.add(a, AS.I(Math.abs(v[0]) > Math.abs(v[1]) ? [v[0], 0] : [0, v[1]]));
   }
@@ -32454,7 +32554,7 @@ function findSnap(p, skip) {
     return close[0].p;
   }
   const g = ds ? fine() : Z > 2.5 ? 1 : Z > 0.9 ? 3 : 6;
-  if (!arcOn && !['view', 'frame', 'section', 'fall', 'slide'].includes(T.k)) {
+  if (!arcOn && !['view', 'section', 'fall', 'adjust'].includes(T.k)) {
     const P = AS.R(p),
       bx = lineTo(P, 0, skip),
       by = lineTo(P, 1, skip);
@@ -32662,8 +32762,9 @@ cv.onpointerdown = e => {
     drag = { k: 'pan', s, rc: e.button === 2 };
     return;
   }
-  if (T.k === 'slide') {
-    drag = { k: 'slide', s, before: JSON.stringify(D), c: layOf(page()).c, w: Mw(s) };
+  if (T.k === 'adjust') {
+    adjDone();
+    drag = { k: 'adjust', s, before: JSON.stringify(D), w: Mw(s) };
     return;
   }
   if (T.k !== 'select') {
@@ -32710,6 +32811,10 @@ cv.onpointerdown = e => {
       drag = { ...base, k: 'h', h: e5, o: clone(o1) };
       return;
     }
+  }
+  if (o1 && portGrip(o1) && dist(portGrip(o1), s) < 12) {
+    drag = { ...base, k: 'port', w: Mw(s), o: o1, src: [...o1.src] };
+    return;
   }
   if (o1 && isP(o1) && o1.on === ap) {
     const q = Sw(pBox(o1).slice(2));
@@ -32894,7 +32999,7 @@ cv.onpointermove = e => {
         !dr.length &&
         !['curve', 'tilt', 'free', 'cell'].includes(T.k === 'draw' && !T.par ? opt.shape : '') &&
         dist(s, drag.s) > 8 &&
-        (['view', 'frame', 'section'].includes(T.k) ||
+        (['view', 'section'].includes(T.k) ||
           (T.k === 'draw' && !rowNow() && !arcOn && ['area', 'line'].includes(kindNow())))
       ) {
         drag.rub = opt.shape;
@@ -32958,6 +33063,8 @@ cv.onpointermove = e => {
   drag.moved = true;
   const p = M(s);
   if (drag.k === 'box') {
+    if (!T.box || boxLeft(T.box) !== boxLeft([drag.s, s]))
+      say(boxLeft([drag.s, s]) ? 'Everything the box touches.' : 'Only what is fully inside.');
     T.box = [drag.s, s];
     return over();
   }
@@ -33023,10 +33130,9 @@ cv.onpointermove = e => {
     arrange();
     return render();
   }
-  if (drag.k === 'slide') {
-    const l = layOf(page());
-    l.auto = false;
-    l.c = V.sub(drag.c, AS.I([w[0] - drag.w[0], w[1] - drag.w[1]]));
+  if (drag.k === 'adjust') {
+    adjBy(...V.sub(w, drag.w).map(n => n / D.scale));
+    drag.w = w;
     memo = new Map();
     arrange();
     return render();
@@ -33048,6 +33154,11 @@ cv.onpointermove = e => {
       n = !(free_ || noSnap) ? r2(nearW(n_)) : n_;
     if (f.h) f.h = r2((drag.h0 * n) / drag.w0);
     f.w = n;
+    memo = new Map();
+    return render();
+  }
+  if (drag.k === 'port') {
+    dragPort(drag, w);
     memo = new Map();
     return render();
   }
@@ -33294,19 +33405,14 @@ cv.onpointerup = cv.onpointercancel = e => {
     if (d.k === 'move') unmove(picked());
     changed();
   } else if (d.k === 'box' && d.moved) {
-    const b = bbox([AS.R(d.p), AS.R(M(loc(e)))]);
     T.box = null;
-    const l = here()
-      .filter(o => !unseen(o) && !locked(o))
-      .filter(o => {
-        const q = bbox(corners(bounds(o)).map(AS.R));
-        return q[0] >= b[0] && q[1] >= b[1] && q[2] <= b[2] && q[3] <= b[3];
-      });
+    const l = boxHits([d.s, loc(e)]);
+    say('');
     if (onDemo()) {
       over();
-      return markGone(l.filter(o => lensed(() => onPage(o))));
+      return markGone(l);
     }
-    sel = new Set([...(d.add ? sel : []), ...l.filter(o => ds || lensed(() => onPage(o))).map(o => o.id)]);
+    sel = new Set([...(d.add ? sel : []), ...l.map(o => o.id)]);
     if (sel.size) over();
     panel();
   } else if (!d.moved && d.block) tapBlock(d.block, d.p);
@@ -33398,6 +33504,7 @@ cv.onpointerup = cv.onpointercancel = e => {
 cv.onwheel = e => {
   e.preventDefault();
   const pad = !e.ctrlKey && e.deltaMode === 0 && (e.deltaX !== 0 || Math.abs(e.deltaY) < 50);
+  if (T.k === 'adjust') return adjWheel(e, pad);
   if (pad) {
     off = [off[0] - e.deltaX, off[1] - e.deltaY];
     return glide();
@@ -33745,32 +33852,11 @@ function click_(p) {
         put({ k: s, type: opt.type, pts: circlePts(a, dist(a, c)), ...(s === 'line' ? { closed: true } : {}) })
       );
     }
-    if (s === 'frame') {
-      dr = [];
-      const z = psize(a, c);
-      if (Math.min(...z) < 12) return over();
-      const m = pbox(a, c),
-        s_ = page(),
-        w = win(s_),
-        W = w[2] - w[0] - 0.3,
-        H = w[3] - w[1] - 0.3,
-        q =
-          SCALES.find(x => x[1] >= 12 && ![96, 192].includes(x[1]) && z[0] / x[1] <= W && z[1] / x[1] <= H) ||
-          SCALES[SCALES.length - 1];
-      setLay(l => {
-        l.auto = false;
-        delete l.par;
-        l.scale = q[1];
-        l.c = [(m[0][0] + m[2][0]) / 2, (m[0][1] + m[2][1]) / 2];
-      });
-      setTool('select');
-      jump(ap);
-      return say('View set at ' + scaleName(q[1]) + '.');
-    }
     if (s === 'view') {
       dr = [];
       const q = bbox([AS.R(a), AS.R(c)]);
       if (q[2] - q[0] < 12 || q[3] - q[1] < 12) return over();
+      if (toPg === 'new') return enlargeOwn(q);
       if (!toPg && !onDetail()) return addInset(q);
       const w = paperOf()[0] - 1.2,
         h = paperOf()[1] - TBH - 1.6,
@@ -33860,6 +33946,36 @@ function click_(p) {
   over();
 }
 // change where this page looks; every page sharing the layout follows
+// part of the plan on a sheet of its own
+function enlargeOwn(q) {
+  let f;
+  commit(() => {
+    const s = ownSheet();
+    f = putF({
+      t: 'view',
+      on: s.id,
+      src: q.map(r2),
+      scale: 48,
+      title: 'Enlarged plan',
+      set: cs,
+      hide: '',
+      turn: layOf(page()).turn
+    });
+    fillSheet(f);
+  });
+  toPg = BACK = 0;
+  T = { k: 'select' };
+  seeDrawing(f);
+  say('Added at ' + scaleName(f.scale) + '.');
+}
+// go to the sheet a drawing is on, with it selected
+function seeDrawing(f) {
+  flip(byId(f.on));
+  sel = new Set([f.id]);
+  opts();
+  over();
+  panel();
+}
 function setLay(fn) {
   const n = mates(page()).length;
   commit(() => fn(layOf(page())));
@@ -35289,7 +35405,7 @@ function startMove() {
   if (REFV) return matchPic();
   if (gsOn()) return say('Drag the guide to move it, or a dot on it to turn it.');
   const w = whatFor();
-  if (w === 'sheet') return onDetail() ? say('Select a drawing.') : setTool('slide');
+  if (w === 'sheet') return onDetail() ? say('Select a drawing.') : startAdjust();
   if (w === 'site') return setTool('movepar', { id: one().id });
   setTool('move');
 }
@@ -36709,7 +36825,7 @@ function splitLine(o, a, b) {
 }
 
 /* join, subtract, common: what will happen is drawn before the click */
-const RAWT = ['trim', 'knit', 'addpt', 'space', 'straight', 'overlaps', 'match'];
+const RAWT = ['trim', 'knit', 'addpt', 'space', 'straight', 'overlaps', 'match', 'adjust'];
 const rawTool = k => RAWT.includes(k) || k === 'guide';
 
 const KNIT = {
@@ -39673,6 +39789,286 @@ function ghostMatch() {
   );
 }
 
+// Adjust view: the sheet holds still while the drawing on it is moved and its scale changed.
+// It works on the plan a sheet shows, or on one enlargement, which keeps its size on the paper
+const adjOf = () => (T.f ? byId(T.f) : null),
+  adjScales = () => SCALES.map(x => x[1]).filter(z => ![96, 192].includes(z));
+function startAdjust() {
+  const o = one(),
+    f = o && o.t === 'view' && !o.map && o.on === ap ? o : null;
+  if (!f && onDetail()) return say('Select an enlarged plan first.');
+  sel.clear();
+  setTool('adjust', f ? { f: f.id } : {});
+}
+// the paper stays where it is on screen while what is drawn on it changes size
+function stay(fn) {
+  const s = page(),
+    at = Sw([s.x, s.y]),
+    q = Z * D.scale;
+  fn();
+  memo = new Map();
+  arrange();
+  const n = page();
+  Z = q / D.scale;
+  off = [at[0] - n.x * Z, at[1] - n.y * Z];
+  render();
+}
+// a run of scrolling or key presses is one step to undo. The rest of the project follows once it pauses
+let adjT = 0;
+function adjusting(fn) {
+  if (adjT) clearTimeout(adjT);
+  else undoStep(JSON.stringify(D));
+  adjT = setTimeout(adjDone, 350);
+  stay(fn);
+}
+function adjDone() {
+  if (!adjT) return;
+  clearTimeout(adjT);
+  adjT = 0;
+  stay(changed);
+  opts();
+}
+// everything on the plan, turned the way it is shown
+const adjBox = f => {
+    const l = layOf(f ? byId(f.set) || page() : page());
+    return f ? inPar(l.par, () => siteB(p => V.rot(p, rad(f.turn)))) : layBox(l);
+  },
+  into_ = (c, b) => [0, 1].map(i => Math.min(b[i + 2], Math.max(b[i], c[i])));
+// it can be pushed to the side, never off the sheet
+function adjKeep() {
+  const f = adjOf();
+  if (f) {
+    const m = [(f.src[0] + f.src[2]) / 2, (f.src[1] + f.src[3]) / 2],
+      d = V.sub(into_(m, adjBox(f)), m);
+    f.src = f.src.map((n, i) => r2(n + d[i % 2]));
+    return;
+  }
+  const l = layOf(page()),
+    t = rad(l.turn);
+  l.c = V.rot(into_(V.rot(l.c, t), adjBox()), -t).map(r2);
+}
+// by how far on the paper, in inches
+function adjBy(x, y) {
+  const f = adjOf();
+  if (f) f.src = f.src.map((n, i) => n - [x, y][i % 2] * f.scale);
+  else {
+    const l = layOf(page());
+    l.auto = false;
+    l.c = V.sub(l.c, V.rot([x * l.scale, y * l.scale], -rad(l.turn)));
+  }
+  adjKeep();
+}
+// a new scale, around a spot on the screen or the middle of the view
+function adjScale(z, at) {
+  const f = adjOf(),
+    l = layOf(page()),
+    was = f ? f.scale : l.scale;
+  if (!z || z === was) return;
+  const g = geo(f || page()),
+    b = g.box,
+    w = at && inBox(Mw(at), b) ? Mw(at) : [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2],
+    q = g.iu(w),
+    k = z / was;
+  adjusting(() => {
+    if (f) {
+      f.src = f.src.map((n, i) => q[i % 2] + (n - q[i % 2]) * k);
+      f.scale = z;
+      return adjKeep();
+    }
+    const t = rad(l.turn),
+      c = V.rot(l.c, t);
+    l.auto = false;
+    l.scale = z;
+    l.c = V.rot(
+      c.map((n, i) => q[i] + (n - q[i]) * k),
+      -t
+    );
+    memo = new Map();
+    // once all of it fits, all of it shows
+    if (layFits(l)) layShow(l);
+    else adjKeep();
+  });
+  opts();
+}
+function adjStep(d, at) {
+  const l = adjScales(),
+    was = (adjOf() || layOf(page())).scale,
+    z = d > 0 ? l.filter(x => x < was).pop() : l.find(x => x > was);
+  z ? adjScale(z, at) : say(d > 0 ? 'That is as large as it goes.' : 'That is as small as it goes.');
+}
+// scale from a list, wherever it is asked for: the title block, the settings or the bar
+function setScale(v) {
+  if (v !== 'auto') {
+    const f = T.k === 'adjust' ? T.f : 0,
+      k = T;
+    if (!f) T = { ...T, f: 0 };
+    adjScale(+v);
+    T = k;
+  } else adjusting(() => (layOf(page()).auto = true));
+  adjDone();
+}
+const scalePick = () => {
+  const l = layOf(page());
+  return pickList(
+    [['auto', l.auto ? 'Fit to sheet, ' + scaleName(l.scale) : 'Fit to sheet'], ...scaleList()],
+    l.auto ? 'auto' : l.scale,
+    setScale,
+    'Scale'
+  );
+};
+function fitSheet() {
+  if (onDetail()) return say('Go to a plan first.');
+  setScale('auto');
+  if (T.k !== 'adjust') jump(ap);
+  say('Fits the sheet at ' + scaleName(layOf(page()).scale) + '.');
+}
+// scrolling changes the scale a step at a time. Two fingers on a trackpad slide the drawing and a pinch scales it
+function adjWheel(e, pad) {
+  // a quick swipe can look like a wheel, so what follows a slide is one too
+  const now = performance.now();
+  if (pad || now - (T.slid || -1e4) < 250) {
+    T.slid = now;
+    return adjusting(() => adjBy(-e.deltaX / (Z * D.scale), -e.deltaY / (Z * D.scale)));
+  }
+  const d = e.deltaY * (e.ctrlKey && Math.abs(e.deltaY) < 50 ? 6 : e.deltaMode ? 40 : 1);
+  if (Math.sign(d) !== Math.sign(T.roll || d)) T.roll = 0;
+  T.roll = (T.roll || 0) + d;
+  if (Math.abs(T.roll) < 45) return;
+  adjStep(-Math.sign(T.roll), loc(e));
+  T.roll = 0;
+}
+function adjKey(k, shift) {
+  const a = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
+  if (a) adjusting(() => adjBy(...a.map(n => n * (shift ? 1 : 0.25))));
+  else if (k === '+' || k === '=') adjStep(1);
+  else if (k === '-' || k === '_') adjStep(-1);
+  else return false;
+  return true;
+}
+// the bar: the scale, the way back, and whether the other sheets come along
+function adjBar(B) {
+  const f = adjOf(),
+    label = (n, e) => E('label', { className: 'fb' }, E('span', { textContent: n }), e);
+  if (f)
+    return [
+      label(
+        'Scale',
+        pickList(scaleList(), f.scale, v => (adjScale(+v), adjDone()), 'Scale')
+      )
+    ];
+  const x = page(),
+    n = mates(x).length,
+    linked = T.home || x.lay;
+  return [
+    label('Scale', scalePick()),
+    B('Fit to sheet', fitSheet, layOf(x).auto),
+    ...(n || T.home
+      ? [
+          label(
+            n ? 'All ' + (n + 1) + ' linked sheets' : 'Linked sheets too',
+            boxE(!!n, 'Linked sheets move together', v => {
+              adjDone();
+              commit(() => (v ? (x.lay = linked) : ownLay(x)));
+              T.home = v ? 0 : linked;
+              stay(() => {});
+              opts();
+              say(v ? 'Linked sheets move together.' : 'Only this sheet changes.');
+            })
+          )
+        ]
+      : [])
+  ];
+}
+// a layout of its own, so other sheets stay as they are
+function ownLay(x) {
+  const c = { ...clone(layOf(x)), id: D.next++ };
+  D.lays.push(c);
+  x.lay = c.id;
+}
+// the edge of what will show, and the site where it runs past it
+function ghostAdjust() {
+  const f = adjOf(),
+    g = geo(f || page()),
+    [a, b] = [Sw(g.box.slice(0, 2)), Sw(g.box.slice(2))];
+  return (
+    inPar(layOf(page()).par, () => sites())
+      .map(
+        s =>
+          `<path d="M${flat(s.pts, true)
+            .map(p => Sw(g.out(p)))
+            .join('L')}Z" fill="none" stroke="${RED}" stroke-width="1" stroke-dasharray="5 4" opacity=".7"/>`
+      )
+      .join('') +
+    `<rect x="${a[0]}" y="${a[1]}" width="${b[0] - a[0]}" height="${b[1] - a[1]}" fill="none" stroke="${RED}" stroke-width="1.5"/>`
+  );
+}
+/* an enlargement's lower right corner shows more or less of the plan, at the same scale */
+const portGrip = o => o && o.t === 'view' && !o.map && o.on === ap && !ds && Sw(geo(o).box.slice(2));
+function dragPort(d, w) {
+  const f = byId(d.o.id),
+    k = f.scale / D.scale;
+  [0, 1].forEach(i => (f.src[i + 2] = r2(Math.max(d.src[i] + 0.75 * f.scale, d.src[i + 2] + (w[i] - d.w[i]) * k))));
+}
+/* a sheet of its own for part of the plan, as large as it fits */
+function ownSheet() {
+  const n = sheets().filter(s => /^Enlarged Plan/.test(s.title)).length,
+    s = putF({ t: 'sheet', ...pageFrom(), title: 'Enlarged Plan' + (n ? ' ' + (n + 1) : ''), x: 0, y: 0 });
+  memo = new Map();
+  return s;
+}
+function fillSheet(f) {
+  const g = on_(byId(f.on), GR);
+  adjScales().some(z => {
+    f.scale = z;
+    memo = new Map();
+    const b = seeBox(f);
+    return b[2] <= g.R - g.x0 + 0.02 && b[3] <= g.B - g.y0 + 0.17;
+  });
+  memo = new Map();
+  on_(byId(f.on), () => place(f));
+}
+
+// Dragging a box to select. To the right it takes what is fully inside, to the left everything it touches
+const boxLeft = ([a, b]) => b[0] < a[0];
+// the lines of a thing as it is drawn, turned the way the sheet is
+function boxLines(o) {
+  const R = l => l.map(AS.R);
+  if (o.pts) {
+    const p = R(flat(o.pts, closed(o)));
+    return [closed(o) ? [...p, p[0]] : p];
+  }
+  if (o.k === 'dim' && !o.rad) {
+    const g = dimGeo(o);
+    return [R([g.a, g.p, g.q, g.b])];
+  }
+  if (o.k === 'point' && !artOf(o) && !['person', 'seated', 'treeside'].includes(ty(o.type).look)) {
+    const r = wide(o) * 6;
+    return [R(Array.from({ length: 25 }, (_, i) => V.add([o.x, o.y], V.rot([r, 0], (i * Math.PI) / 12))))];
+  }
+  const p = R(corners(bounds(o)));
+  return [[...p, p[0]]];
+}
+function boxHits(box) {
+  const q = bbox(box.map(s => AS.R(M(s)))),
+    left = boxLeft(box);
+  return here().filter(o => {
+    if (o.k === 'site' || unseen(o) || locked(o) || !(ds || lensed(() => onPage(o)))) return false;
+    const l = boxLines(o);
+    return left
+      ? l.some(p => p.some((a, i) => inBox(a, q) || (i && cutsBox(p[i - 1], a, q))))
+      : l.every(p => p.every(a => inBox(a, q)));
+  });
+}
+// the box, and what letting go would select
+function boxSvg(box) {
+  const [a, b] = box,
+    l = boxHits(box);
+  return (
+    (l.length < 300 ? l.map(litUp).join('') : '') +
+    `<rect x="${Math.min(a[0], b[0])}" y="${Math.min(a[1], b[1])}" width="${Math.abs(a[0] - b[0])}" height="${Math.abs(a[1] - b[1])}" fill="${RED}" fill-opacity="${boxLeft(box) ? 0.1 : 0.04}" stroke="${RED}" ${boxLeft(box) ? 'stroke-dasharray="5 4"' : 'stroke-width="1.5"'}/>`
+  );
+}
+
 // A project as plain files: drawings as SVG, the table as CSV, the rest as JSON
 const FILES = [
     ['plan/1-ground.svg', 'ground'],
@@ -40394,7 +40790,12 @@ function tidyD() {
     }
     ownTone(t);
   });
-  D.nat = 3;
+  // the Labels box on an enlargement did nothing. Now that it does, one made before stays as it was
+  if (!(D.nat > 3))
+    D.frames.forEach(f => {
+      if (f.t === 'view' && f.labels === undefined && !D.items.some(o => o.only === f.id)) f.labels = false;
+    });
+  D.nat = 4;
   // what comes out had two kinds of row. Notes kept on one move to the other
   Object.keys(D.kn || {})
     .filter(k => k.startsWith('x:'))

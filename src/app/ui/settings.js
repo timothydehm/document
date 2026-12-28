@@ -76,6 +76,7 @@ function openSet() {
 function sheetFacts() {
   const x = page(),
     rows = x.kind === 'plan' ? planSettings(x) : [];
+  if (x.kind === 'plan') rows.unshift(lineS('Scale', scalePick()));
   rows.unshift(lineS('Paper', paperPick(x)));
   rows.push(...sheetActs(x));
   return { add: addMenu(x), rows };
@@ -134,11 +135,7 @@ function planSettings(x) {
     v => {
       commit(() => {
         if (v) x.lay = +v;
-        else {
-          const c = { ...clone(l), id: D.next++ };
-          D.lays.push(c);
-          x.lay = c.id;
-        }
+        else ownLay(x);
       });
       jump(ap);
       say(v ? 'Layouts linked.' : 'Layout unlinked.');
@@ -239,7 +236,7 @@ function sheetActs(x) {
     );
   if (plan_)
     out.push(
-      act('Set view', () => setTool('frame')),
+      act('Adjust view', startAdjust),
       act('Copy sheet', () => copySheet(x))
     );
   if (!plan_ || plans().length > 1) out.push(act('Delete sheet', () => dropSheet(x)));

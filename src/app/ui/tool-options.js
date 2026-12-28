@@ -210,8 +210,7 @@ function optsTool() {
       E('b', {
         textContent:
           {
-            frame: 'Set view',
-            slide: 'Move drawing',
+            adjust: 'Adjust view',
             movepar: 'Move the site',
             rotate: { sheet: 'Rotate the drawing', site: 'Rotate the site' }[T.w || whatFor()],
             view: 'Enlarge',
@@ -256,6 +255,7 @@ function optsTool() {
             })
           )
         : []),
+      ...(T.k === 'adjust' ? adjBar(B) : []),
       ...(T.k === 'overlaps' && overlapsNow().length ? [B('Trim all', cutRest)] : []),
       ...again(),
       done
