@@ -516,7 +516,8 @@ function boardsOf(R_, P, l, turn, ang, least) {
   });
 }
 // pavers and boards run with the longest edge, and start full against it
-function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
+// on: where the pieces show, when they are too small to draw them all
+function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers', on = null, grass = null) {
   const e = segs(P, true).sort((a, b) => slen(b) - slen(a))[0],
     o = e ? e.a : P[0],
     t = rad(ang + (turn ? 90 : 0) + (laid === 'herring' ? 45 : 0)),
@@ -528,11 +529,34 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
     b = l[1] || (laid === 'boards' ? 0 : a),
     bb = bbox(Q.flat()),
     put = (p, q) => clipSeg(p, q, Q).forEach(s => out.push(s.map(bk)));
+  // whole pieces, each side of them once
+  if (on && ['pavers', 'stack', 'herring', 'basket', 'grid'].includes(laid)) {
+    const seen = new Set();
+    return eachPiece(laid, a, b, bb, (x0, y0, x1, y1) => {
+      const c = [(x0 + x1) / 2, (y0 + y1) / 2];
+      if (c[0] < bb[0] || c[0] > bb[2] || c[1] < bb[1] || c[1] > bb[3] || !on(bk(c)) || !inR(c, Q)) return;
+      const C = [
+        [x0, y0],
+        [x1, y0],
+        [x1, y1],
+        [x0, y1]
+      ];
+      C.forEach((p, i) => {
+        const q = C[(i + 1) % 4],
+          k = [p[0] + q[0], p[1] + q[1]].map(v => Math.round(v * 4)).join();
+        if (seen.has(k)) return;
+        seen.add(k);
+        put(p, q);
+      });
+    })
+      ? out
+      : null;
+  }
   if (laid === 'ashlar') {
     // stones of mixed sizes, fitted row by row from one corner
     const [i0, j0, i1, j1] = bb.map((v, i) => (i < 2 ? Math.floor(v / a) : Math.ceil(v / a))),
       n = i1 - i0;
-    if (n * (j1 - j0) > 14000) return null;
+    if (n * (j1 - j0) > PIECE_MAX) return null;
     const full = new Set(),
       at_ = (i, j) => (j - j0) * n + i - i0,
       SIZES = [
@@ -551,6 +575,11 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
         const h = Math.floor(NAT_.chance(i, j, 77) * 5),
           [w, d] = [...SIZES.slice(h, 5), ...SIZES.slice(0, h), SIZES[5]].find(([w]) => w <= room);
         for (let y = 0; y < d; y++) for (let x = 0; x < w; x++) full.add(at_(i + x, j + y));
+        if (on) {
+          if (!on(bk([(i + w / 2) * a, (j + d / 2) * a]))) continue;
+          put([(i + w) * a, j * a], [(i + w) * a, (j + d) * a]);
+          put([i * a, (j + d) * a], [(i + w) * a, (j + d) * a]);
+        }
         // its top and its left. The stones after it draw the rest
         put([i * a, j * a], [(i + w) * a, j * a]);
         put([i * a, j * a], [i * a, (j + d) * a]);
@@ -560,7 +589,7 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
   if (laid === 'cobble') {
     // short rows of worn blocks, no two quite alike
     const j0 = Math.floor(bb[1] / a);
-    if (((bb[2] - bb[0]) * (bb[3] - bb[1])) / a / a > 14000) return null;
+    if (((bb[2] - bb[0]) * (bb[3] - bb[1])) / a / a > PIECE_MAX) return null;
     for (let j = j0; j * a < bb[3]; j++) {
       let x = Math.floor(bb[0] / a) * a - a * NAT_.chance(j, 3, 51);
       for (let i = 0; x < bb[2]; i++) {
@@ -580,6 +609,7 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
             [x0 + e(8), y0 + r]
           ];
         x += w;
+        if (on && !on(bk([(x0 + x1) / 2, (y0 + y1) / 2]))) continue;
         P.every(p => inR(p, Q)) ? out.push([...P, P[0]].map(bk)) : P.forEach((p, k) => put(p, P[(k + 1) % 8]));
       }
     }
@@ -596,6 +626,7 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
           c = [x + h / 2, y + a / 2 + s * 0.2],
           n = V.rot([0, -1], -t + UPR);
         if (x > bb[0] + 0.2) put([x, y], [x, y + a]);
+        if (grass && !grass(bk(c))) continue;
         // a low tuft, its blades bending outward
         const seed = Math.round(x / h) * 7 + Math.round(y / a);
         [-0.8, -0.35, 0.05, 0.4, 0.85].forEach((q, k) => {
@@ -614,7 +645,7 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
     const n = Math.max(2, Math.round(Math.max(a, b) / Math.min(a, b))),
       w = Math.min(a, b),
       [i0, j0, i1, j1] = bb.map((v, i) => (i < 2 ? Math.floor(v / w) : Math.ceil(v / w)));
-    if ((i1 - i0) * (j1 - j0) > 40000) return null;
+    if ((i1 - i0) * (j1 - j0) > PIECE_MAX) return null;
     const m = (v, k) => ((v % k) + k) % k,
       // is there a joint to the right of this square, and below it
       right = (i, j) =>
@@ -659,7 +690,7 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
         if (x > bb[0] + 0.2) put([x, bb[1] - 1], [x, bb[3] + 1]);
       return out;
     }
-    if (((bb[2] - bb[0]) * (bb[3] - bb[1])) / a / b > 14000) return null;
+    if (((bb[2] - bb[0]) * (bb[3] - bb[1])) / a / b > PIECE_MAX) return null;
     for (let k = Math.floor(bb[1] / a); k < Math.ceil(bb[3] / a); k++)
       for (let x = Math.floor(bb[0] / b) * b + (k & 1 ? b / 2 : 0); x < bb[2]; x += b)
         if (x > bb[0] + 0.2) put([x, k * a], [x, k * a + a]);
@@ -684,17 +715,7 @@ function jointPrims(out, R_, t, A, P, o) {
           grid: [12, 12]
         }[t.fill]
       : jSize(t, o),
-    // too small to read at this scale, a pattern is drawn with bigger pieces. The schedule still gives the real size
-    big =
-      mini || t.fill === 'joints'
-        ? 1
-        : Math.max(
-            1,
-            Math.round(
-              (({ flag: 0.12, ashlar: 0.085, cobble: 0.062, grid: 0.1 }[t.fill] || 0.05) * A) / Math.min(...real)
-            )
-          ),
-    l = real.map(n => n * big),
+    l = real,
     f = flat(P || R_[0], true).map(xy);
   const tn = turnO(o),
     quarter = tn === 90,
@@ -709,6 +730,8 @@ function jointPrims(out, R_, t, A, P, o) {
       an.toFixed(2) +
       t.fill +
       l +
+      '/' +
+      A +
       (quarter ? 't' : odd ? 'o' : '') +
       '|' +
       R_.map(
@@ -720,18 +743,26 @@ function jointPrims(out, R_, t, A, P, o) {
             .map(p => Math.round(p[0] * 3 + p[1] * 7))
             .join()
       ).join(';'),
-    make = () =>
-      t.fill === 'joints'
-        ? cutsOf(R_, f, l[0], tn, an, hd)
-        : t.fill === 'flag'
-          ? NAT_.flags(R_, l[0])
-          : t.fill === 'boards'
-            ? odd
-              ? unitsOf(R_, f, l, false, an, 'boards')
-              : boardsOf(R_, f, l, quarter, an, Math.max(0.9 * real[0], 0.02 * A))
-            : unitsOf(R_, f, l, quarter, an, t.fill),
+    make = () => {
+      // too small to read at this scale, the pieces stay their real size and only patches of them show
+      const show = least =>
+          mini
+            ? null
+            : patchesOf(R_, A, t.fill === 'boards' ? real.slice(0, 1) : [real[0], real[1] || real[0]], least),
+        on = show(READS[t.fill] ?? 0.03);
+      if (t.fill === 'joints') return cutsOf(R_, f, l[0], tn, an, hd);
+      if (t.fill === 'flag') return NAT_.flags(R_, l[0], on);
+      if (t.fill === 'boards') {
+        const S = odd
+          ? unitsOf(R_, f, l, false, an, 'boards')
+          : boardsOf(R_, f, l, quarter, an, Math.max(0.9 * real[0], 0.02 * A));
+        return S && on ? breakUp(S, on, A) : S;
+      }
+      return unitsOf(R_, f, l, quarter, an, t.fill, on, t.fill === 'grid' ? show(0.07) : null);
+    },
     S = mini ? make() : cached(k, make);
-  if (S && S.length) out.push({ k: 'hatch', S, g: l[0], A, col: HPEN.col, pen: 'fine', w: HPEN.w, cut: 1 });
+  if (S && S.length)
+    out.push({ k: 'hatch', S, g: Math.max(l[0], 0.03 * A), A, col: HPEN.col, pen: 'fine', w: HPEN.w, cut: 1 });
 }
 // a patch laid on a path runs the way the path does there. A round shape has no edge of its own to follow, so it takes the parcel's
 const jDir = o =>

@@ -182,15 +182,7 @@ function describe(l, q) {
     fact = (f, every) => a => setFact(a, f.c, f.v, every),
     words = f => f.c.h + ': ' + (f.c.k === 'price' ? '$' : '') + f.v,
     done = f => cap1(words(f)) + '.';
-  if (!q) {
-    // everything there is to say about it, and what it says now
-    return (q0 ? colsFor(q0) : []).map(c => ({
-      s: 1,
-      t: c.k === 'name' ? 'What it is' : c.h,
-      h: String((c.k === 'name' && isSk(q0.t) ? '' : c.get(q0)) || '\u2014'),
-      go: () => (c.k === 'name' ? sayIt(isSk(q0.t) ? '' : q0.t.name) : sayIt(c.h.toLowerCase() + ' '))
-    }));
-  }
+  if (!q) return [];
   // a note is all one, commas and all
   const parts = (/^notes?\b/i.test(q) ? [q] : q.split(/\s*,\s+|,(?=[^\d\s])/)).map(x => x.trim()).filter(Boolean),
     f0 = q0 ? readFact(parts[0], q0) : [],
@@ -200,7 +192,17 @@ function describe(l, q) {
     ok = r => r.every(Boolean);
   f0.forEach((f, i) => {
     if (!f.v) {
-      out.push({ s: 140, t: f.c.h, h: String(f.c.get(q0) || '\u2014'), go: () => sayIt(f.c.h.toLowerCase() + ' ') });
+      out.push({
+        s: 140,
+        t: f.c.h,
+        h: String(f.c.get(q0) || '\u2014'),
+        stay: 1,
+        go: () =>
+          openFact(
+            f.c.k,
+            toSay(l).findIndex(c => c.k === f.c.k)
+          )
+      });
       return;
     }
     const r = i ? [] : tail(q0.t);
@@ -219,11 +221,10 @@ function describe(l, q) {
             L_.map(done).join(' ')
           )
         });
-    // the same as typing in its row: it goes for all of them. How wide a plant is, each has its own
-    const s = (f.sure ? 135 : f.own ? 130 : 112) - i,
-      own = f.c.k === 'width' && !thin_(q0.t) ? 0.5 : 0;
-    e(false, n ? (l.length > 1 ? 'only these ' + l.length : 'only this one') : many, s - (n ? 0.4 : 0) + own);
-    if (n) e(true, 'all ' + (n + l.length) + ', ' + q0.t.name.toLowerCase(), s);
+    // it is about what is selected. The rest of its kind is the second choice
+    const s = (f.sure ? 135 : f.own ? 130 : 112) - i;
+    e(false, n ? (l.length > 1 ? 'only these ' + l.length : 'only this one') : many, s);
+    if (n) e(true, 'all ' + (n + l.length) + ', ' + q0.t.name.toLowerCase(), s - 0.4);
   });
   // a name. The size after it is how wide it is
   if (!sure && !factish(parts[0]) && /\p{L}{2}/u.test(parts[0])) {
@@ -305,5 +306,6 @@ function describe(l, q) {
 function sayIt(v = '') {
   if (!tellOf().length) return say('Select something first.');
   SAYING = true;
+  SAY = { view: 'list', at: 0 };
   toBar(v);
 }

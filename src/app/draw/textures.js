@@ -416,16 +416,16 @@ const NAT_ = (() => {
       return h + '.' + n + '.' + R.length;
     };
   // stones that fit each other with no pattern, cut off where the ground ends. s: about how big
-  function flags(R, s) {
+  function flags(R, s, on) {
     const m = { s, k: 7 },
       b = bb(R),
       seen = new Set(),
       S = [];
-    if (((b[2] - b[0]) * (b[3] - b[1])) / s / s > 9000) return S;
+    if (((b[2] - b[0]) * (b[3] - b[1])) / s / s > 40000) return S;
     for (let j = Math.floor(b[1] / s) - 1; j * s < b[3] + s; j++)
       for (let i = Math.floor(b[0] / s) - 1; i * s < b[2] + s; i++) {
         const p = pebble(m, i, j, 0);
-        if (!p) continue;
+        if (!p || (on && !on(seat(m, i, j)))) continue;
         p.forEach((a, k) => {
           const c = p[(k + 1) % p.length],
             id = [Math.round(a[0] + c[0]), Math.round(a[1] + c[1])].join();

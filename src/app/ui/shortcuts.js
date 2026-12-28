@@ -45,6 +45,7 @@ const SHORTCUTS = [
     [
       ['Brick path', 'Names the new shape you have selected'],
       ['/', 'Say anything about what is selected'],
+      ['//', 'Select what is similar'],
       ['/ $12', 'Its price'],
       ["/ 6' high", 'Its height'],
       [['Shift', 'T'], 'Its row in the table, and back'],

@@ -883,6 +883,35 @@ button.bx.on:hover {
 #bar:focus {
   outline: 0;
 }
+/* a fact being filled in: its name stands before what is typed */
+#find.fact_ {
+  display: flex;
+  border: 1px solid var(--ink);
+  background: var(--card);
+}
+#find.fact_::before {
+  content: var(--fact);
+  position: static;
+  flex: none;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 26px;
+}
+#find.fact_ #bar {
+  flex: 1;
+  width: 0;
+  height: 26px;
+  padding: 0 8px 0 0;
+  border: 0;
+  text-align: right;
+}
+#find.fact_ #sug {
+  inset: 26px -1px auto;
+}
+#find.fact_.up #sug {
+  inset: auto -1px 26px;
+}
 #bar::placeholder {
   color: transparent;
 }
@@ -15771,16 +15800,16 @@ const NAT_ = (() => {
       return h + '.' + n + '.' + R.length;
     };
   // stones that fit each other with no pattern, cut off where the ground ends. s: about how big
-  function flags(R, s) {
+  function flags(R, s, on) {
     const m = { s, k: 7 },
       b = bb(R),
       seen = new Set(),
       S = [];
-    if (((b[2] - b[0]) * (b[3] - b[1])) / s / s > 9000) return S;
+    if (((b[2] - b[0]) * (b[3] - b[1])) / s / s > 40000) return S;
     for (let j = Math.floor(b[1] / s) - 1; j * s < b[3] + s; j++)
       for (let i = Math.floor(b[0] / s) - 1; i * s < b[2] + s; i++) {
         const p = pebble(m, i, j, 0);
-        if (!p) continue;
+        if (!p || (on && !on(seat(m, i, j)))) continue;
         p.forEach((a, k) => {
           const c = p[(k + 1) % p.length],
             id = [Math.round(a[0] + c[0]), Math.round(a[1] + c[1])].join();
@@ -16482,6 +16511,93 @@ function boulderMarks(P, c, A) {
   return S.filter(l => l.length > 1);
 }
 
+// Pieces too small to read on the sheet: they keep their real size, and only patches of them are drawn to hint at the rest
+const READS = { cobble: 0.04, flag: 0.045, boards: 0.03 }, // the smallest a piece can be on paper and still be drawn everywhere, in inches
+  MANY = 14000, // more pieces than this in one shape are hinted at too
+  PIECE_MAX = 160000;
+/* where the pattern shows, for pieces of this size, p inches wide on paper. null: everywhere.
+   Patches gather along the edges and drift into the middle, and there are fewer of them the smaller the pieces are */
+function patchesOf(R, A, size_, least = 0.03) {
+  const p = Math.min(...size_) / A,
+    b = bbox(R.flat()),
+    w = b[2] - b[0],
+    h = b[3] - b[1],
+    // boards are few and long, however big the deck is
+    count = size_[1] ? (w * h) / size_[0] / size_[1] : 0;
+  if (p >= least && count <= MANY) return null;
+  const share = Math.min(0.12 + 0.43 * Math.min(1, p / least), count ? MANY / count : 1),
+    size = 0.2 * A,
+    band = 0.16 * A,
+    score = q =>
+      NAT_.drift(q, size, 61) * 0.55 +
+      NAT_.drift(q, size * 3, 64) * 0.2 +
+      NAT_.drift(q, size * 0.4, 62) * 0.25 +
+      0.12 * (1 - Math.min(1, NAT_.dE(q, R, band) / band)),
+    // how high to set the bar so that this share of the shape shows
+    n = Math.max(1, Math.sqrt((w * h) / 1600)),
+    l = [];
+  for (let y = b[1] + n / 2; y < b[3]; y += n)
+    for (let x = b[0] + n / 2; x < b[2]; x += n) if (inR([x, y], R)) l.push(score([x, y]));
+  if (!l.length) return null;
+  l.sort((x, y) => y - x);
+  const bar_ = l[Math.min(l.length - 1, Math.floor(l.length * share))],
+    // a patch comes apart piece by piece at its edge. The smallest pieces are spaced out inside it too, or they would run together into gray
+    loose = 0.16,
+    inside_ = Math.min(1, p / 0.017) ** 1.5;
+  return (q, k = 0) => {
+    const x = Math.round(q[0] * 2),
+      y = Math.round(q[1] * 2);
+    return NAT_.chance(x, y, 65 + k) < inside_ && score(q) + (NAT_.chance(x, y, 63 + k) - 0.5) * loose > bar_;
+  };
+}
+// the pieces of a laid pattern near a box, each a rectangle: fn(x0, y0, x1, y1)
+function eachPiece(laid, a, b, bb, fn) {
+  const [x0, y0, x1, y1] = bb,
+    w = Math.min(a, b),
+    n = Math.max(2, Math.round(Math.max(a, b) / w)),
+    m = (v, k) => ((v % k) + k) % k;
+  if (((x1 - x0) * (y1 - y0)) / a / b > PIECE_MAX) return false;
+  if (laid === 'herring' || laid === 'basket') {
+    for (let j = Math.floor(y0 / w) - n; j * w < y1; j++)
+      for (let i = Math.floor(x0 / w) - n; i * w < x1; i++) {
+        const flat_ =
+            laid === 'herring' ? m(i - j, 2 * n) === 0 : m(i, n) === 0 && m(i / n + Math.floor(j / n), 2) === 0,
+          up =
+            laid === 'herring'
+              ? m(i - j, 2 * n) === 2 * n - 1
+              : m(j, n) === 0 && m(Math.floor(i / n) + j / n, 2) === 1;
+        if (flat_) fn(i * w, j * w, (i + n) * w, (j + 1) * w);
+        if (up) fn(i * w, j * w, (i + 1) * w, (j + n) * w);
+      }
+    return true;
+  }
+  for (let k = Math.floor(y0 / a); k * a < y1; k++)
+    for (let x = Math.floor(x0 / b) * b - (laid === 'pavers' && k & 1 ? b / 2 : 0); x < x1; x += b)
+      fn(x, k * a, x + b, k * a + a);
+  return true;
+}
+// lines broken off where the pattern does not show, no two at the same place
+function breakUp(S, on, A) {
+  const step = 0.03 * A,
+    out = [];
+  S.forEach((l, k) => {
+    let run = null;
+    for (let i = 0; i + 1 < l.length; i++) {
+      const n = Math.max(1, Math.ceil(dist(l[i], l[i + 1]) / step)),
+        d = V.sub(l[i + 1], l[i]);
+      for (let j = 0; j < n; j++) {
+        const p = V.add(l[i], d, j / n),
+          q = V.add(l[i], d, (j + 1) / n);
+        if (!on(V.add(l[i], d, (j + 0.5) / n), k % 7)) run = null;
+        else if (run && j) run[run.length - 1] = q;
+        else if (run) run.push(q);
+        else out.push((run = [p, q]));
+      }
+    }
+  });
+  return out.filter(l => dist(l[0], l[l.length - 1]) > step * 1.5);
+}
+
 // Joints: a pattern is the material's own pieces, at their real size
 const JN = {
     joints: "5'",
@@ -17000,7 +17116,8 @@ function boardsOf(R_, P, l, turn, ang, least) {
   });
 }
 // pavers and boards run with the longest edge, and start full against it
-function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
+// on: where the pieces show, when they are too small to draw them all
+function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers', on = null, grass = null) {
   const e = segs(P, true).sort((a, b) => slen(b) - slen(a))[0],
     o = e ? e.a : P[0],
     t = rad(ang + (turn ? 90 : 0) + (laid === 'herring' ? 45 : 0)),
@@ -17012,11 +17129,34 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
     b = l[1] || (laid === 'boards' ? 0 : a),
     bb = bbox(Q.flat()),
     put = (p, q) => clipSeg(p, q, Q).forEach(s => out.push(s.map(bk)));
+  // whole pieces, each side of them once
+  if (on && ['pavers', 'stack', 'herring', 'basket', 'grid'].includes(laid)) {
+    const seen = new Set();
+    return eachPiece(laid, a, b, bb, (x0, y0, x1, y1) => {
+      const c = [(x0 + x1) / 2, (y0 + y1) / 2];
+      if (c[0] < bb[0] || c[0] > bb[2] || c[1] < bb[1] || c[1] > bb[3] || !on(bk(c)) || !inR(c, Q)) return;
+      const C = [
+        [x0, y0],
+        [x1, y0],
+        [x1, y1],
+        [x0, y1]
+      ];
+      C.forEach((p, i) => {
+        const q = C[(i + 1) % 4],
+          k = [p[0] + q[0], p[1] + q[1]].map(v => Math.round(v * 4)).join();
+        if (seen.has(k)) return;
+        seen.add(k);
+        put(p, q);
+      });
+    })
+      ? out
+      : null;
+  }
   if (laid === 'ashlar') {
     // stones of mixed sizes, fitted row by row from one corner
     const [i0, j0, i1, j1] = bb.map((v, i) => (i < 2 ? Math.floor(v / a) : Math.ceil(v / a))),
       n = i1 - i0;
-    if (n * (j1 - j0) > 14000) return null;
+    if (n * (j1 - j0) > PIECE_MAX) return null;
     const full = new Set(),
       at_ = (i, j) => (j - j0) * n + i - i0,
       SIZES = [
@@ -17035,6 +17175,11 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
         const h = Math.floor(NAT_.chance(i, j, 77) * 5),
           [w, d] = [...SIZES.slice(h, 5), ...SIZES.slice(0, h), SIZES[5]].find(([w]) => w <= room);
         for (let y = 0; y < d; y++) for (let x = 0; x < w; x++) full.add(at_(i + x, j + y));
+        if (on) {
+          if (!on(bk([(i + w / 2) * a, (j + d / 2) * a]))) continue;
+          put([(i + w) * a, j * a], [(i + w) * a, (j + d) * a]);
+          put([i * a, (j + d) * a], [(i + w) * a, (j + d) * a]);
+        }
         // its top and its left. The stones after it draw the rest
         put([i * a, j * a], [(i + w) * a, j * a]);
         put([i * a, j * a], [i * a, (j + d) * a]);
@@ -17044,7 +17189,7 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
   if (laid === 'cobble') {
     // short rows of worn blocks, no two quite alike
     const j0 = Math.floor(bb[1] / a);
-    if (((bb[2] - bb[0]) * (bb[3] - bb[1])) / a / a > 14000) return null;
+    if (((bb[2] - bb[0]) * (bb[3] - bb[1])) / a / a > PIECE_MAX) return null;
     for (let j = j0; j * a < bb[3]; j++) {
       let x = Math.floor(bb[0] / a) * a - a * NAT_.chance(j, 3, 51);
       for (let i = 0; x < bb[2]; i++) {
@@ -17064,6 +17209,7 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
             [x0 + e(8), y0 + r]
           ];
         x += w;
+        if (on && !on(bk([(x0 + x1) / 2, (y0 + y1) / 2]))) continue;
         P.every(p => inR(p, Q)) ? out.push([...P, P[0]].map(bk)) : P.forEach((p, k) => put(p, P[(k + 1) % 8]));
       }
     }
@@ -17080,6 +17226,7 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
           c = [x + h / 2, y + a / 2 + s * 0.2],
           n = V.rot([0, -1], -t + UPR);
         if (x > bb[0] + 0.2) put([x, y], [x, y + a]);
+        if (grass && !grass(bk(c))) continue;
         // a low tuft, its blades bending outward
         const seed = Math.round(x / h) * 7 + Math.round(y / a);
         [-0.8, -0.35, 0.05, 0.4, 0.85].forEach((q, k) => {
@@ -17098,7 +17245,7 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
     const n = Math.max(2, Math.round(Math.max(a, b) / Math.min(a, b))),
       w = Math.min(a, b),
       [i0, j0, i1, j1] = bb.map((v, i) => (i < 2 ? Math.floor(v / w) : Math.ceil(v / w)));
-    if ((i1 - i0) * (j1 - j0) > 40000) return null;
+    if ((i1 - i0) * (j1 - j0) > PIECE_MAX) return null;
     const m = (v, k) => ((v % k) + k) % k,
       // is there a joint to the right of this square, and below it
       right = (i, j) =>
@@ -17143,7 +17290,7 @@ function unitsOf(R_, P, l, turn, ang = alongOf(P), laid = 'pavers') {
         if (x > bb[0] + 0.2) put([x, bb[1] - 1], [x, bb[3] + 1]);
       return out;
     }
-    if (((bb[2] - bb[0]) * (bb[3] - bb[1])) / a / b > 14000) return null;
+    if (((bb[2] - bb[0]) * (bb[3] - bb[1])) / a / b > PIECE_MAX) return null;
     for (let k = Math.floor(bb[1] / a); k < Math.ceil(bb[3] / a); k++)
       for (let x = Math.floor(bb[0] / b) * b + (k & 1 ? b / 2 : 0); x < bb[2]; x += b)
         if (x > bb[0] + 0.2) put([x, k * a], [x, k * a + a]);
@@ -17168,17 +17315,7 @@ function jointPrims(out, R_, t, A, P, o) {
           grid: [12, 12]
         }[t.fill]
       : jSize(t, o),
-    // too small to read at this scale, a pattern is drawn with bigger pieces. The schedule still gives the real size
-    big =
-      mini || t.fill === 'joints'
-        ? 1
-        : Math.max(
-            1,
-            Math.round(
-              (({ flag: 0.12, ashlar: 0.085, cobble: 0.062, grid: 0.1 }[t.fill] || 0.05) * A) / Math.min(...real)
-            )
-          ),
-    l = real.map(n => n * big),
+    l = real,
     f = flat(P || R_[0], true).map(xy);
   const tn = turnO(o),
     quarter = tn === 90,
@@ -17193,6 +17330,8 @@ function jointPrims(out, R_, t, A, P, o) {
       an.toFixed(2) +
       t.fill +
       l +
+      '/' +
+      A +
       (quarter ? 't' : odd ? 'o' : '') +
       '|' +
       R_.map(
@@ -17204,18 +17343,26 @@ function jointPrims(out, R_, t, A, P, o) {
             .map(p => Math.round(p[0] * 3 + p[1] * 7))
             .join()
       ).join(';'),
-    make = () =>
-      t.fill === 'joints'
-        ? cutsOf(R_, f, l[0], tn, an, hd)
-        : t.fill === 'flag'
-          ? NAT_.flags(R_, l[0])
-          : t.fill === 'boards'
-            ? odd
-              ? unitsOf(R_, f, l, false, an, 'boards')
-              : boardsOf(R_, f, l, quarter, an, Math.max(0.9 * real[0], 0.02 * A))
-            : unitsOf(R_, f, l, quarter, an, t.fill),
+    make = () => {
+      // too small to read at this scale, the pieces stay their real size and only patches of them show
+      const show = least =>
+          mini
+            ? null
+            : patchesOf(R_, A, t.fill === 'boards' ? real.slice(0, 1) : [real[0], real[1] || real[0]], least),
+        on = show(READS[t.fill] ?? 0.03);
+      if (t.fill === 'joints') return cutsOf(R_, f, l[0], tn, an, hd);
+      if (t.fill === 'flag') return NAT_.flags(R_, l[0], on);
+      if (t.fill === 'boards') {
+        const S = odd
+          ? unitsOf(R_, f, l, false, an, 'boards')
+          : boardsOf(R_, f, l, quarter, an, Math.max(0.9 * real[0], 0.02 * A));
+        return S && on ? breakUp(S, on, A) : S;
+      }
+      return unitsOf(R_, f, l, quarter, an, t.fill, on, t.fill === 'grid' ? show(0.07) : null);
+    },
     S = mini ? make() : cached(k, make);
-  if (S && S.length) out.push({ k: 'hatch', S, g: l[0], A, col: HPEN.col, pen: 'fine', w: HPEN.w, cut: 1 });
+  if (S && S.length)
+    out.push({ k: 'hatch', S, g: Math.max(l[0], 0.03 * A), A, col: HPEN.col, pen: 'fine', w: HPEN.w, cut: 1 });
 }
 // a patch laid on a path runs the way the path does there. A round shape has no edge of its own to follow, so it takes the parcel's
 const jDir = o =>
@@ -23681,6 +23828,23 @@ function overMain() {
         0.3
       ) +
       '</g>';
+  // what "//" would select, faintly
+  likeLit().forEach(id => {
+    const o = !sel.has(id) && byId(id);
+    if (!o) return;
+    if (o.pts && closed(o)) h += `<path d="${dOf(o.pts, true, S, Z, r1)}" fill="${RED}" fill-opacity=".1"/>`;
+    h +=
+      '<g opacity=".6">' +
+      svg(
+        itemPrims({ ...o, quiet: 1, tr: AS.t }, siteA(), RED).filter(p => p.k !== 'poly' && p.k !== 'hatch'),
+        S,
+        Z,
+        false,
+        RED,
+        0.5
+      ) +
+      '</g>';
+  });
   if (ho && isF(ho) && isD(ho)) h += rect(fBox(ho), `fill="none" stroke="${RED}" stroke-width="1.2" opacity=".55"`);
   if (ds) {
     const v = lvOn();
@@ -28208,6 +28372,7 @@ const SHORTCUTS = [
     [
       ['Brick path', 'Names the new shape you have selected'],
       ['/', 'Say anything about what is selected'],
+      ['//', 'Select what is similar'],
       ['/ $12', 'Its price'],
       ["/ 6' high", 'Its height'],
       [['Shift', 'T'], 'Its row in the table, and back'],
@@ -30000,7 +30165,7 @@ const OTHERS = [
 /* with something selected, words can be about it. What has no name yet is named by them. For the rest, drawing comes first unless it can only be a fact, and "/" makes every word about it */
 function suggest(q) {
   const l = tellOf();
-  if (SAYING && l.length) return describe(l, q);
+  if (SAYING && l.length) return factSug(l, q);
   const L = lookUp(q);
   if (!l.length || q.trim().length < 3) return L;
   const to = /^(change |turn |make )?(it |this )?(in)?to\b/i.test(q.trim()),
@@ -30176,10 +30341,22 @@ function listSug(on = true) {
   bar.placeholder = SAYING ? 'What it is, or its height' : 'Type a command';
   findE.classList.toggle('say_', SAYING);
   sug = on && !num_ ? suggest(q) : [];
-  si = 0;
-  b.hidden = !sug.length && !(on && q.trim() && !num_);
+  const head = on ? factHead() : '';
+  si = SAYING && SAY.view !== 'edit' && !q ? Math.max(0, Math.min(SAY.at, sug.length - 1)) : 0;
+  // the choice it has now is the one picked out
+  if (SAYING && SAY.view === 'edit' && q === SAY.raw)
+    si = Math.max(
+      0,
+      sug.findIndex(s => s.h === 'now')
+    );
+  SAY.moved = false;
+  SAY.blank = !q;
+  const c_ = SAYING && SAY.view === 'edit' && toSay(tellOf()).find(c => c.k === SAY.key);
+  findE.style.setProperty('--fact', c_ ? JSON.stringify(factName(c_)) : '');
+  findE.classList.toggle('fact_', !!c_);
+  b.hidden = !sug.length && !head && !(on && q.trim() && !num_);
   b.replaceChildren(
-    ...(sug.length ? [] : [E('p', { className: 'mute', textContent: 'No match.' })]),
+    ...(head || !sug.length ? [E('p', { className: 'mute', textContent: head || 'No match.' })] : []),
     ...sug.map((s, i) => {
       const e = E(
         'button',
@@ -30189,13 +30366,30 @@ function listSug(on = true) {
       );
       e.onpointerdown = v => v.preventDefault();
       e.onclick = () => runSug(s);
+      if (s.like) e.onpointerenter = () => pointSug(i);
       return e;
     })
   );
+  pointSug(si);
+}
+// the row the arrows are on
+function pointSug(i) {
+  si = i;
+  const l = [...$('#sug').querySelectorAll('button')];
+  l.forEach((c, j) => (c.className = j === i ? 'on' : ''));
+  if (l[i]) l[i].scrollIntoView({ block: 'nearest' });
+  if (!SAYING) return;
+  if (SAY.view !== 'edit') SAY.at = i;
+  if (SAY.view === 'like') over();
 }
 function runSug(s) {
   const b = $('#bar');
-  SAYING = false;
+  // a fact is filled in and the list comes back, ready for the next one
+  if (SAYING) {
+    s.go();
+    if (!s.stay) backToFacts();
+    return;
+  }
   if (!s.t || !/^Go to/.test(s.t)) last = s;
   b.value = '';
   b.blur();
@@ -30307,7 +30501,7 @@ bar.onfocus = () => {
 bar.onblur = () =>
   setTimeout(() => {
     if (document.activeElement !== bar && !buf) {
-      SAYING = false;
+      if (SAYING) closeFacts();
       listSug(false);
       $('#find').classList.remove('open');
     }
@@ -30316,9 +30510,11 @@ bar.oninput = () => {
   const v = bar.value.toLowerCase();
   if (!SAYING && v[0] === '/' && tellOf().length) {
     SAYING = true;
+    SAY = { view: 'list', at: 0 };
     bar.value = bar.value.slice(1);
     return listSug();
   }
+  if (SAYING && factInput()) return;
   if (!SAYING && keyMode === 'now' && /^\d+[a-wyz]+$/.test(v) && codes_().includes(v)) {
     bar.blur();
     return fire(v);
@@ -30329,15 +30525,16 @@ bar.onkeydown = e => {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
     if (sug.length) {
-      si = (si + (e.key === 'ArrowDown' ? 1 : -1) + sug.length) % sug.length;
-      [...$('#sug').children].forEach((c, i) => (c.className = i === si ? 'on' : ''));
+      pointSug((si + (e.key === 'ArrowDown' ? 1 : -1) + sug.length) % sug.length);
+      SAY.moved = true;
     }
     return;
   }
+  if (SAYING && tellOf().length && factKey(e)) return;
   if (e.key === 'Escape') {
+    if (SAYING) return closeFacts();
     bar.value = '';
     bar.blur();
-    if (SAYING) return void (SAYING = false);
     return esc_();
   }
   if (e.key === ' ' && !SAYING) {
@@ -30554,15 +30751,7 @@ function describe(l, q) {
     fact = (f, every) => a => setFact(a, f.c, f.v, every),
     words = f => f.c.h + ': ' + (f.c.k === 'price' ? '$' : '') + f.v,
     done = f => cap1(words(f)) + '.';
-  if (!q) {
-    // everything there is to say about it, and what it says now
-    return (q0 ? colsFor(q0) : []).map(c => ({
-      s: 1,
-      t: c.k === 'name' ? 'What it is' : c.h,
-      h: String((c.k === 'name' && isSk(q0.t) ? '' : c.get(q0)) || '\u2014'),
-      go: () => (c.k === 'name' ? sayIt(isSk(q0.t) ? '' : q0.t.name) : sayIt(c.h.toLowerCase() + ' '))
-    }));
-  }
+  if (!q) return [];
   // a note is all one, commas and all
   const parts = (/^notes?\b/i.test(q) ? [q] : q.split(/\s*,\s+|,(?=[^\d\s])/)).map(x => x.trim()).filter(Boolean),
     f0 = q0 ? readFact(parts[0], q0) : [],
@@ -30572,7 +30761,17 @@ function describe(l, q) {
     ok = r => r.every(Boolean);
   f0.forEach((f, i) => {
     if (!f.v) {
-      out.push({ s: 140, t: f.c.h, h: String(f.c.get(q0) || '\u2014'), go: () => sayIt(f.c.h.toLowerCase() + ' ') });
+      out.push({
+        s: 140,
+        t: f.c.h,
+        h: String(f.c.get(q0) || '\u2014'),
+        stay: 1,
+        go: () =>
+          openFact(
+            f.c.k,
+            toSay(l).findIndex(c => c.k === f.c.k)
+          )
+      });
       return;
     }
     const r = i ? [] : tail(q0.t);
@@ -30591,11 +30790,10 @@ function describe(l, q) {
             L_.map(done).join(' ')
           )
         });
-    // the same as typing in its row: it goes for all of them. How wide a plant is, each has its own
-    const s = (f.sure ? 135 : f.own ? 130 : 112) - i,
-      own = f.c.k === 'width' && !thin_(q0.t) ? 0.5 : 0;
-    e(false, n ? (l.length > 1 ? 'only these ' + l.length : 'only this one') : many, s - (n ? 0.4 : 0) + own);
-    if (n) e(true, 'all ' + (n + l.length) + ', ' + q0.t.name.toLowerCase(), s);
+    // it is about what is selected. The rest of its kind is the second choice
+    const s = (f.sure ? 135 : f.own ? 130 : 112) - i;
+    e(false, n ? (l.length > 1 ? 'only these ' + l.length : 'only this one') : many, s);
+    if (n) e(true, 'all ' + (n + l.length) + ', ' + q0.t.name.toLowerCase(), s - 0.4);
   });
   // a name. The size after it is how wide it is
   if (!sure && !factish(parts[0]) && /\p{L}{2}/u.test(parts[0])) {
@@ -30677,7 +30875,294 @@ function describe(l, q) {
 function sayIt(v = '') {
   if (!tellOf().length) return say('Select something first.');
   SAYING = true;
+  SAY = { view: 'list', at: 0 };
   toBar(v);
+}
+
+// The list under "/": every fact about what is selected, opened and filled in with the arrows and Enter. "//" selects what is like it
+/* what the box is showing. view: 'list' of facts, 'edit' for one of them, or 'like'. at: the row it was left on.
+   key, raw: the fact being filled in, and what it said. picks: the likenesses that were ticked. from: what was selected before "//" */
+let SAY = { view: 'list', at: 0 };
+const byKind = l => {
+    const m = new Map();
+    l.forEach(o => m.set(o.type, [...(m.get(o.type) || []), o]));
+    return [...m.values()];
+  },
+  // the facts everything selected has
+  toSay = l => {
+    const g = byKind(l).map(k => colsFor(rowOf(k)));
+    return g.length ? g[0].filter(c => g.every(x => x.some(y => y.k === c.k))) : [];
+  },
+  // how wide or tall each one is comes before what its kind says
+  valueOf = (c, l) => {
+    const t = ty(l[0].type);
+    if (c.k === 'name' && isSk(t)) return '';
+    if (c.k === 'note' && l.length === 1 && l[0].say) return l[0].say;
+    if (c.k === 'width' && !thin_(t)) {
+      const w = l.map(wide);
+      return w.every(x => Math.abs(x - w[0]) < 0.001) ? ftS(w[0]) : 'Mixed';
+    }
+    return String(c.get(rowOf(l)) || '');
+  },
+  factNow = (k, l) => {
+    const v = byKind(l).map(g =>
+      valueOf(
+        colsFor(rowOf(g)).find(c => c.k === k),
+        g
+      )
+    );
+    return v.every(x => x === v[0]) ? v[0] : 'Mixed';
+  },
+  factName = c => (c.k === 'name' ? 'What it is' : c.h),
+  factRows = l =>
+    toSay(l).map((c, i) => ({ t: factName(c), h: factNow(c.k, l) || '\u2014', go: () => openFact(c.k, i), stay: 1 }));
+// one fact, with what it says now ready to type over. v: a first letter already typed
+function openFact(k, at = SAY.at, v) {
+  const l = tellOf(),
+    c = toSay(l).find(c => c.k === k),
+    now = c && factNow(k, l),
+    raw =
+      now === 'Mixed' ? '' : c.raw && byKind(l).length === 1 && k !== 'width' ? String(c.raw(rowOf(l)) || '') : now;
+  if (!c) return;
+  SAY = { ...SAY, view: 'edit', key: k, at, raw };
+  bar.value = v ?? raw;
+  if (v === undefined) bar.select();
+  listSug();
+}
+function backToFacts() {
+  if (!tellOf().length) return closeFacts();
+  SAY = { ...SAY, view: 'list' };
+  bar.value = '';
+  if (document.activeElement !== bar) bar.focus();
+  listSug();
+}
+function closeFacts() {
+  SAYING = false;
+  SAY = { view: 'list', at: 0 };
+  bar.value = '';
+  bar.blur();
+  listSug(false);
+  over();
+}
+// the same change for everything selected, each kind of thing by its own rules, and nothing else of its kind
+function putFact(k, v) {
+  const ids = tellOf().map(o => o.id),
+    n = edits;
+  commit(() =>
+    byKind(ids.map(byId)).forEach(l => {
+      const c = colsFor(rowOf(l)).find(c => c.k === k);
+      if (!v && k === 'finish') return l.forEach(o => delete o.fin);
+      if (c) setFact(l, c, v, false);
+    })
+  );
+  sel = new Set(ids.filter(byId));
+  if (edits === n) return;
+  const c = toSay(tellOf()).find(c => c.k === k);
+  opts();
+  over();
+  panel();
+  if (c) say(factName(c) + ': ' + (factNow(k, tellOf()) || 'none') + '.');
+}
+// what can be put in the fact that is open: its choices, or what was typed
+function fillRows(l, q) {
+  const k = SAY.key,
+    c = toSay(l).find(c => c.k === k),
+    v = q.trim(),
+    same = v === SAY.raw,
+    low = v.toLowerCase(),
+    who = l.length > 1 ? 'all ' + l.length : '';
+  if (!c) return [];
+  if (k === 'name') return same ? [] : describe(l, v).filter(s => /^Make it /.test(s.t));
+  const list = (c.list ? c.list(rowOf(l)) : []).map(o => ({
+    t: o,
+    h: sameF(o, factNow(k, l)) ? 'now' : '',
+    go: () => putFact(k, o)
+  }));
+  if (same) return list;
+  if (!v) return [{ t: 'Leave it blank', h: who, go: () => putFact(k, '') }];
+  const starts = list.filter(o => o.t.toLowerCase().startsWith(low)),
+    holds = list.filter(o => !starts.includes(o) && hits(o.t.toLowerCase().split(/[\s,]+/), low)),
+    only = ['pattern', 'tone', 'count'].includes(k),
+    typed_ = { t: (k === 'price' && !/^\$/.test(v) ? '$' : '') + v, h: who, go: () => putFact(k, v) };
+  return [...starts, ...(only || starts.some(o => sameF(o.t, v)) ? [] : [typed_]), ...holds];
+}
+/* ---------- like it ---------- */
+/* the ways things can be alike. of: what a thing is in that way, or nothing. t: how to say it */
+const LIKE = [
+    { of: o => o.type, t: v => ty(v).name },
+    { of: o => (blank_(o) ? 1 : ''), t: () => 'No name yet' },
+    { of: o => (PLANTS.includes(ty(o.type).look) ? ty(o.type).look : ''), t: v => 'All ' + v + 's' },
+    { of: o => (PLANTS.includes(ty(o.type).look) ? 1 : ''), t: () => 'All plants' },
+    { of: o => (isPlant(o) ? ftS(wide(o)) : ''), t: v => v + ' wide' },
+    { of: o => (isPlant(o) ? ty(o.type).size : ''), t: v => 'Size: ' + v },
+    { of: o => (isPlant(o) ? '' : madeOf(ty(o.type))), t: v => 'Made of ' + v.toLowerCase() },
+    { of: o => factOf(o, 'finish'), t: v => 'Finish: ' + v.toLowerCase() },
+    { of: o => (isPlant(o) ? '' : factOf(o, 'pattern')), t: v => 'Pattern: ' + v.toLowerCase() },
+    { of: o => (isPlant(o) ? '' : ty(o.type).group), t: v => 'All ' + v.toLowerCase() },
+    { of: o => (hasPrice(o) ? '' : 1), t: () => 'No price yet' },
+    { of: o => (o.in ? 1 : 2), t: v => (v === 1 ? 'New' : 'Existing') },
+    {
+      of: o => (D.sites.length > 1 ? parOf(o) : ''),
+      t: v => 'On ' + ((D.sites.find(s => s.id === v) || {}).name || 'this lot')
+    }
+  ],
+  factOf = (o, k) => {
+    const c = colsFor(rowOf([o])).find(c => c.k === k),
+      v = c ? valueOf(c, [o]) : '';
+    return v === 'None' ? '' : v;
+  },
+  hasPrice = o => ty(o.type).unit_cost > 0,
+  // what can be selected on this sheet
+  poolOf = () =>
+    here().filter(o => o.type !== undefined && o.id >= 0 && !o.only && !isF(o) && !isG(o) && !unseen(o) && !held_(o));
+function likeOf(l) {
+  const pool = poolOf(),
+    ids = new Set(l.map(o => o.id)),
+    seen = new Set();
+  return LIKE.flatMap((k, i) => {
+    const v = k.of(l[0]);
+    if (!v || !l.every(o => k.of(o) === v)) return [];
+    const m = pool.filter(o => ids.has(o.id) || k.of(o) === v).map(o => o.id),
+      s = m.join();
+    // one that adds nothing, or is the same things as another
+    if (m.length <= l.length || seen.has(s)) return [];
+    seen.add(s);
+    return [{ i, t: k.t(v), ids: m }];
+  });
+}
+// the things a row would select, along with what was ticked
+const likeIds = r => {
+    const on = SAY.like.filter(x => SAY.picks.has(x.i) || x === r);
+    return on.length ? on[0].ids.filter(id => on.every(x => x.ids.includes(id))) : [];
+  },
+  likeRows = q =>
+    SAY.like
+      .filter(r => !q || r.t.toLowerCase().includes(q.trim().toLowerCase()))
+      .map(r => ({
+        t: (SAY.picks.has(r.i) ? '\u2713 ' : '') + r.t,
+        h: String(likeIds(r).length),
+        like: r,
+        stay: 1,
+        go: () => pickLike(r)
+      })),
+  // what lights up in the drawing
+  likeLit = () => (SAYING && SAY.view === 'like' && sug[si] && sug[si].like ? likeIds(sug[si].like) : []);
+function openLike(from = tellOf().map(o => o.id)) {
+  const l = from.map(byId).filter(Boolean);
+  if (!l.length) return;
+  SAY = { view: 'like', at: 0, picks: new Set(), from, like: likeOf(l) };
+  bar.value = '';
+  listSug();
+  over();
+}
+function pickLike(r) {
+  const l = likeIds(r).map(byId).filter(Boolean),
+    { from } = SAY;
+  if (!l.length) return;
+  SAY = { view: 'list', at: 0, from };
+  choose(l, l.length + ' selected.');
+  backToFacts();
+}
+/* ---------- in the box ---------- */
+const factSug = (l, q) =>
+  SAY.view === 'like' ? likeRows(q) : SAY.view === 'edit' ? fillRows(l, q) : q.trim() ? describe(l, q) : factRows(l);
+// the line over the list
+function factHead() {
+  const l = tellOf();
+  if (!SAYING || !l.length) return '';
+  if (SAY.view === 'like')
+    return SAY.like.length ? 'Select. Space to combine.' : 'Nothing else like it on this sheet.';
+  if (SAY.view === 'edit')
+    return sug.length
+      ? ''
+      : bar.value.trim() === SAY.raw || !bar.value.trim()
+        ? 'Type it, then Enter.'
+        : 'Keep typing.';
+  if (bar.value.trim()) return '';
+  if (l.length > 1) return l.length + ' selected. / again for more like them.';
+  const n = poolOf().filter(o => o.type === l[0].type).length;
+  return (n > 1 ? 'This one of ' + n + '. ' : '') + '/ again for more like it.';
+}
+// typing in the box. true: it was taken care of
+function factInput() {
+  const v = bar.value;
+  if (SAY.view === 'list' && v[0] === '/') {
+    openLike();
+    return true;
+  }
+  // a letter with a fact picked out goes into that fact
+  if (SAY.view === 'list' && v.length === 1 && si > 0 && SAY.blank) {
+    const c = toSay(tellOf())[si];
+    if (c) {
+      openFact(c.k, si, v);
+      return true;
+    }
+  }
+  if (SAY.view === 'like' && v[0] === '/') bar.value = v.slice(1);
+  return false;
+}
+function factKey(e) {
+  const k = e.key,
+    v = bar.value,
+    go = () => {
+      e.preventDefault();
+      return true;
+    },
+    start = !bar.selectionStart && !bar.selectionEnd;
+  // undo what was just filled in, and stay in the list
+  if (SAY.view === 'list' && !v && (e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') {
+    e.shiftKey ? hist(redo, undo) : hist(undo, redo);
+    backToFacts();
+    return go();
+  }
+  if (SAY.view === 'like') {
+    if (k === ' ' && !v && sug[si]) {
+      const { i } = sug[si].like;
+      SAY.at = si;
+      SAY.picks.has(i) ? SAY.picks.delete(i) : SAY.picks.add(i);
+      listSug();
+      over();
+      return go();
+    }
+    if (k === 'Escape' || (k === 'ArrowLeft' && start)) {
+      choose(SAY.from.map(byId).filter(Boolean), '');
+      SAY = { view: 'list', at: 0 };
+      backToFacts();
+      over();
+      return go();
+    }
+    if ((k === 'Enter' || (k === 'ArrowRight' && !v)) && sug[si]) {
+      runSug(sug[si]);
+      return go();
+    }
+    return k === 'Enter' ? go() : false;
+  }
+  if (SAY.view === 'edit') {
+    if (
+      k === 'Escape' ||
+      (k === 'ArrowLeft' && (start || (v === SAY.raw && bar.selectionEnd > bar.selectionStart)))
+    ) {
+      backToFacts();
+      return go();
+    }
+    if (k === 'Enter') {
+      if (sug[si] && (v.trim() !== SAY.raw || SAY.moved)) runSug(sug[si]);
+      else if (v.trim() === SAY.raw) backToFacts();
+      else say('Nothing matches \u201c' + v.trim() + '\u201d.');
+      return go();
+    }
+    return false;
+  }
+  if (v) return false;
+  if ((k === 'Enter' || k === 'ArrowRight') && sug[si]) {
+    runSug(sug[si]);
+    return go();
+  }
+  if (k === 'ArrowLeft' && SAY.from) {
+    openLike(SAY.from);
+    return go();
+  }
+  return false;
 }
 
 // The keyboard. As in Rayon, a command starts the moment its letters are complete. Words still work, through the search bar

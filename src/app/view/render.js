@@ -224,6 +224,23 @@ function overMain() {
         0.3
       ) +
       '</g>';
+  // what "//" would select, faintly
+  likeLit().forEach(id => {
+    const o = !sel.has(id) && byId(id);
+    if (!o) return;
+    if (o.pts && closed(o)) h += `<path d="${dOf(o.pts, true, S, Z, r1)}" fill="${RED}" fill-opacity=".1"/>`;
+    h +=
+      '<g opacity=".6">' +
+      svg(
+        itemPrims({ ...o, quiet: 1, tr: AS.t }, siteA(), RED).filter(p => p.k !== 'poly' && p.k !== 'hatch'),
+        S,
+        Z,
+        false,
+        RED,
+        0.5
+      ) +
+      '</g>';
+  });
   if (ho && isF(ho) && isD(ho)) h += rect(fBox(ho), `fill="none" stroke="${RED}" stroke-width="1.2" opacity=".55"`);
   if (ds) {
     const v = lvOn();
