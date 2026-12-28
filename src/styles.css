@@ -1095,6 +1095,61 @@ button.bx.on:hover {
   color: #8f8f8f;
   white-space: nowrap;
 }
+/* what is not in the drawing yet */
+.sp {
+  position: absolute;
+  left: 0;
+  pointer-events: auto;
+}
+.sph {
+  color: #8f8f8f;
+  white-space: nowrap;
+}
+.sph:is(:hover, :focus-visible) {
+  color: var(--red);
+}
+.spg {
+  margin-top: 0.7em;
+  column-gap: 1.6em;
+}
+.spg > div {
+  margin-bottom: 0.9em;
+  break-inside: avoid;
+}
+.spg b {
+  display: block;
+  font-weight: 400;
+  color: #8f8f8f;
+}
+.spi {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  width: 100%;
+  margin-top: 0.25em;
+  text-align: left;
+  white-space: nowrap;
+  color: #8f8f8f;
+}
+.spi :is(svg, .chip) {
+  flex: none;
+  display: block;
+  width: 3em;
+  height: 1.5em;
+}
+.spi:is(:hover, :focus-visible) {
+  color: var(--ink);
+}
+#tabl .sp {
+  position: static;
+  margin-top: 18px;
+}
+#tabl .spg {
+  columns: 210px auto;
+}
+#tabl .spi {
+  line-height: 24px;
+}
 @media (pointer: coarse) {
   .ek {
     opacity: 0.6;

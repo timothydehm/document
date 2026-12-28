@@ -527,6 +527,66 @@ async function edits(browser, url) {
     Object.values(lo).every(x => x === true),
     JSON.stringify(lo)
   );
+  const st = await p.evaluate(() => {
+    const r = {},
+      n0 = D.types.length,
+      T0 = D.types.map(t => t.id).join(),
+      kind = n => {
+        const t = makeT(n);
+        return [t.kind, t.look, t.fill].join(' ');
+      },
+      want = {
+        Cobblestone: 'area paving cobble',
+        'Grass pavers': 'area paving grid',
+        'Limestone paving': 'area paving ashlar',
+        'River rock': 'area paving river',
+        'Artificial turf': 'area paving grass',
+        Woodland: 'area mulch fern',
+        'Brick wall': 'line wall courses',
+        'Timber wall': 'line wall timbers',
+        'Gabion wall': 'line wall gabion',
+        'Stone wall': 'line wall rock',
+        'Brick house': 'area building gray',
+        'Stone bench': 'point bench none',
+        'Crushed limestone': 'area paving gravel',
+        Fern: 'point perennial none'
+      },
+      bad = Object.entries(want).filter(([n, w]) => kind(n) !== w),
+      L = spareOf(false).flatMap(([, l]) => l);
+    r['a name is drawn as what it says'] = bad.length === 0 || bad.map(([n]) => n + ': ' + kind(n)).join();
+    r['none of them has a price or a thickness'] =
+      L.filter(q => !q.have).every(q => !q.t.unit_cost && !q.t.layers) ||
+      L.filter(q => q.t.layers && !q.have)
+        .map(q => q.name)
+        .join();
+    r['every area has a texture'] =
+      L.filter(q => !q.have && q.t.kind === 'area' && q.t.fill === 'none')
+        .map(q => q.name)
+        .join() === '';
+    r['nothing drawn is on the list'] = !L.some(q => D.items.some(o => o.type === q.t.id));
+    r['looking adds nothing'] = D.types.map(t => t.id).join() === T0;
+    r['part of a word finds it'] = suggest('cobb')[0].t === 'Draw cobblestone';
+    r['a whole word stays yours'] = suggest('gabion')[0].t === 'New: Gabion';
+    goPage(sheets().find(s => s.when === 'after' && s.focus.includes('ground')));
+    render();
+    $('#ot .sph').click();
+    const b = [...document.querySelectorAll('#ot .spi')].find(x => x.textContent === 'Cobblestone');
+    r['the table lists it, with its texture'] = !!b && !!b.querySelector('path');
+    b.click();
+    r['a click starts drawing it'] = T.k === 'draw' && ty(opt.type).name === 'Cobblestone' && !SPO;
+    setTool('select');
+    unname();
+    r['and leaves nothing if it is not drawn'] = D.types.length === n0;
+    opt.type = 'paving';
+    jump(ap);
+    render();
+    return r;
+  });
+  ok(
+    'the table lists what is not drawn yet, and each has a texture',
+    Object.values(st).every(x => x === true),
+    JSON.stringify(st)
+  );
   await p.evaluate(() => stow());
   await note(p, 'meadow', 'last');
   await p.reload();

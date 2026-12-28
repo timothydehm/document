@@ -274,7 +274,7 @@ function drawTable() {
         td('')
       )
     );
-  tabE.replaceChildren(H, T_);
+  tabE.replaceChildren(H, T_, spareBox(false, 0, new Set(L.map(q => q.id))));
   tabE.scrollLeft = st[0];
   tabE.scrollTop = st[1];
 }

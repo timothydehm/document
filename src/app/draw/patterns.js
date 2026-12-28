@@ -56,7 +56,7 @@ const TONES = ['#ffffff', '#f4f4f4', '#ebebeb', '#dedede', '#d0d0d0', '#bfbfbf',
     return f ? f[1] : t.fill === 'gray' || t.look === 'mulch' ? 2 : t.group === 'Hardscape' ? 1 : 0;
   },
   // a hatch is line work on white. The gray is for what has no lines of its own
-  hatched = t => !!(JN[t.fill] || NATF[t.fill] || (PAT[t.fill] && QUIET[t.fill] !== null)),
+  hatched = t => !!(JN[t.fill] || WALLF[t.fill] || NATF[t.fill] || (PAT[t.fill] && QUIET[t.fill] !== null)),
   toneN = t => (hatched(t) ? 0 : TONES[t.tone] ? +t.tone : usualTone(t)),
   toneOf = t => (toned(t) ? TONES[toneN(t)] : flatFill(t));
 // a hard material starts out unlike the others in the drawing. n: the gray to stay near
@@ -276,6 +276,16 @@ const alongOf = p => {
   paint = (out, R_, t, A, pts, o, over) => {
     const f = toneOf(t);
     if (f && f !== TONES[0]) out.push({ k: 'poly', R: R_, fill: f });
+    if (WALLF[t.fill]) {
+      const e =
+        o && o.k === 'line'
+          ? segs(o.pts, o.closed)
+          : segs(pts || R_[0], true)
+              .sort((a, b) => slen(b) - slen(a))
+              .slice(0, 1);
+      wallPrims(out, R_, t.fill, A, e, o && o.mini);
+      return finEdges(out, R_, t, A, o);
+    }
     if (JN[t.fill]) {
       jointPrims(out, R_, t, A, pts, o);
       return finEdges(out, R_, t, A, o);

@@ -117,6 +117,11 @@ const FILLS = {
     ashlar: 'Cut stone, mixed sizes',
     rock: 'Natural stone',
     boards: 'Boards',
+    cobble: 'Cobblestone',
+    grid: 'Grass pavers',
+    courses: 'Brick on edge',
+    timbers: 'Timbers',
+    gabion: 'Gabion baskets',
     concrete: 'Concrete',
     gravel: 'Gravel',
     fines: 'Fine gravel',
@@ -142,7 +147,23 @@ const FILLS = {
   },
   // how the list of patterns is split up
   FILLG = {
-    Built: ['joints', 'pavers', 'stack', 'herring', 'basket', 'flag', 'ashlar', 'rock', 'boards', 'concrete'],
+    Built: [
+      'joints',
+      'pavers',
+      'stack',
+      'herring',
+      'basket',
+      'flag',
+      'ashlar',
+      'rock',
+      'cobble',
+      'grid',
+      'boards',
+      'concrete',
+      'courses',
+      'timbers',
+      'gabion'
+    ],
     'Natural texture': [
       'gravel',
       'fines',

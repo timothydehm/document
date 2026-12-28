@@ -75,11 +75,13 @@ function makeT(name, want) {
   name = cap1(name.trim());
   const q = trunkIn(name),
     s0 = sortOf(q ? q.n : name),
-    pl = ['tree', 'evergreen', 'shrub', 'perennial'].includes(s0[0]);
+    pl = !knownAs(name, want) && ['tree', 'evergreen', 'shrub', 'perennial'].includes(s0[0]);
   if (q && pl) name = cap1(q.n);
   const has = pl && DEF_.find(t => SPECIES.has(t.id) && sameF(t.name, name));
-  const like =
-      want === 'tree'
+  const kn = knownAs(name, want);
+  const like = kn
+      ? kn.like || 'paving'
+      : want === 'tree'
         ? pl
           ? s0[1]
           : 'AR'
@@ -130,7 +132,7 @@ function makeT(name, want) {
   if (t.kind === 'area' && t.fill === 'none') t.fill = solidOf(name) || (WATER.test(name) ? 'ripple' : 'none');
   if (t.kind === 'area' && t.fill === 'none' && hardT(t)) t.fill = TEXTURE[guessM(t)] || 'none';
   if (t.look === 'wall' && solidOf(name)) t.fill = solidOf(name);
-  return t;
+  return kn ? asKnown(t, kn) : t;
 }
 const LOOKF = [
     [/paver|brick/i, 'pavers'],

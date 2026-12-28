@@ -159,6 +159,20 @@ function matching(q) {
       go: () => newThing(q)
     });
   }
+  // the rest of what it knows. Part way through a word it finishes it; a whole word may be a name of your own, so that comes first
+  if (!onDetail() && !ds && l.length > 2)
+    STOCK.filter(s => s.n && !sameF(s.n, q) && !D.types.some(t => sameF(t.name, s.n)))
+      .filter(s => hits(s.n.toLowerCase().split(' '), l) || s.n.toLowerCase().startsWith(l))
+      .slice(0, 5)
+      .forEach(s =>
+        out.push({
+          s: s.n.toLowerCase().startsWith(l) && /[a-z]/i.test(s.n[l.length]) ? 89 : 56,
+          t: 'Draw ' + s.n.toLowerCase(),
+          h: '',
+          c: '',
+          go: () => newThing(s.n)
+        })
+      );
   if (found.length)
     out.push(
       {
