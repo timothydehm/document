@@ -31,6 +31,11 @@ stE.addEventListener('drop', e => {
   if (!f) return;
   e.preventDefault();
   if (/\.(kml|geojson|json)$/i.test(f.name)) return mapIn(f);
+  if (/\.js$/i.test(f.name))
+    return f
+      .text()
+      .then(addAddon)
+      .then(a => a && addonCard(a.err ? 'It wasn’t added. ' + a.err : ''));
   if (!/^image|pdf$/i.test(f.type)) return say('File type not supported.');
   bring(f);
 });

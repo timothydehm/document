@@ -113,5 +113,9 @@
   "files/bring",
   "files/parcels",
   "files/print",
+  "addons/sandbox",
+  "addons/addons",
+  "addons/placing",
+  "addons/card",
   "main"
 ]

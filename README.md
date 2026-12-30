@@ -76,7 +76,17 @@ Choosing a folder needs Chrome or Edge on a computer. In other browsers, use **E
 - **Sheets:** on the left, each with a small picture. `[` or its tab opens and closes the list. `↑` and `↓` go through the sheets when nothing is selected, and dragging one changes the order. The eye beside a plan or a picture shows it lightly under the one you are on. It never prints that way.
 - **Seeing the whole page:** `Shift+Z` fits the page in the window from wherever you are. Press it again to go to what is selected.
 - **Magnifier:** while you place a point or drag a corner, a circle beside the pointer shows the lines five times larger, in wireframe, wherever they meet. The red mark is where the point goes and the small cross is where your hand is. Type `magnifier` to turn it off or on.
+- **Add-ons:** type `add-ons`, or use it under **Settings**. An add-on is one small file that brings materials and typed commands. **Parking** comes with the tool: type `parking 12`, click where the row starts, then which way it runs. Tick one off to put it away; what it drew stays, and a project opens the same without it. To make one, press **Copy the guide**, paste it to an AI with what you want, and paste its answer back.
 - **Shortcuts:** press `?`.
+
+## Making it better with add-ons
+
+The tool decides how a drawing looks: line weights, hatches, labels, the table, undo and printing. An add-on only says what things are and where they go, so everything it draws matches the rest.
+
+[The guide](add-ons/GUIDE.md) is one page, written so an AI can follow it. [Parking](add-ons/parking.js) is a whole add-on in under forty lines. There is nothing to install or compile.
+
+- **Bring one in** by pasting it, choosing its file, or dropping the file on the window. With a folder chosen for your projects, files in a folder inside it called `add-ons` are listed too, and are off until you turn them on.
+- **Add-ons are walled off.** They run in a sealed frame with no internet, no files and no way to read the drawing, apart from what is selected when a command asks for it. The tool checks what they answer, and one Undo takes it back. One that runs on too long is stopped.
 
 ## Changing the code
 
@@ -93,6 +103,8 @@ The code is in `src/`. `npm run build` puts it together into `index.html`, which
 | `src/app/edit` | Tools, pointer, snapping, edges, guides, typing on the sheet |
 | `src/app/photo` | Aerials and surveys, and fitting them to measurements |
 | `src/app/commands` | Typed commands and keys |
+| `src/app/addons` | Running add-ons walled off, checking what they answer, and their list |
+| `add-ons` | The add-ons that come with the tool, and the guide for making one |
 | `src/app/files` | Saving, folders, zip, spreadsheet, PDF, DXF |
 | `src/styles.css`, `src/index.html` | Styles and the page |
 | `src/vendor`, `src/fonts` | Libraries and fonts, unchanged |

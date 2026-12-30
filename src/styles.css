@@ -1308,7 +1308,8 @@ button.oc:hover {
 }
 
 /* ---------- shortcuts ---------- */
-#keys {
+#keys,
+#adds {
   position: fixed;
   inset: 0;
   z-index: 40;
@@ -1361,6 +1362,46 @@ button.oc:hover {
   display: flex;
   gap: 4px;
   min-width: 88px;
+}
+
+/* the list of add-ons */
+#adds .kc {
+  max-width: 560px;
+}
+#adds h4 {
+  margin: 20px 0 8px;
+}
+#adds p {
+  margin: 4px 0 8px;
+  line-height: 1.5;
+}
+#adds textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid var(--ink);
+  background: #fff;
+  font: inherit;
+  resize: vertical;
+}
+.ar_ {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--hair);
+}
+.ar_ label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ab_ {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.bad_ {
+  color: var(--red);
 }
 
 /* ---------- the Projects page ---------- */

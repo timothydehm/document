@@ -1,7 +1,9 @@
 // The magnifier: a circle beside the pointer that shows the lines larger, in wireframe, where they meet
 const LENR = 68, // its radius, and how much larger it shows things
   LENK = 5,
-  LENAIM = 'draw dim radius measure section split guide move copy mirror straight relocate view fall'.split(' '),
+  LENAIM = 'draw dim radius measure section split guide move copy mirror straight relocate view fall addon'.split(
+    ' '
+  ),
   lenE = E('div', { id: 'lens', hidden: true });
 stE.append(lenE);
 let LENON = true,

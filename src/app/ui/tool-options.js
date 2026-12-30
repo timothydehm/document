@@ -210,6 +210,7 @@ function optsTool() {
       E('b', {
         textContent:
           {
+            addon: T.c?.name,
             adjust: 'Adjust view',
             movepar: 'Move the site',
             rotate: { sheet: 'Rotate the drawing', site: 'Rotate the site' }[T.w || whatFor()],

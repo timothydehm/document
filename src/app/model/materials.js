@@ -71,8 +71,10 @@ function tidFor(n) {
   while (D.types.some(t => t.id === id) || BASIC_.has(id)) id = b + '-' + i++;
   return id;
 }
-function makeT(name, want) {
+function makeT(name, want, plain) {
   name = cap1(name.trim());
+  const ad = !want && !plain && addedM(name);
+  if (ad) return addedT(ad);
   const q = trunkIn(name),
     s0 = sortOf(q ? q.n : name),
     pl = !knownAs(name, want) && ['tree', 'evergreen', 'shrub', 'perennial'].includes(s0[0]);
@@ -275,6 +277,7 @@ function newThing(n, want) {
   const t = makeT(n, want),
     q = trunkIn(n);
   D.types.push(t);
+  addedArt(t, t.name);
   ownTone(t);
   memo = new Map();
   NEWT = t.id;
@@ -296,6 +299,7 @@ function unname() {
   NEWT = '';
   if (i < 0 || D.items.some(o => o.type === id || o.starts === id)) return;
   D.types.splice(i, 1);
+  if (D.blocks) delete D.blocks[id];
   memo = new Map();
   Object.keys(LU).forEach(k => LU[k] === id && delete LU[k]);
   if (opt.type === id) opt.type = 'paving';

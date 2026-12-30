@@ -253,7 +253,7 @@ addEventListener('keydown', e => {
     !e.ctrlKey &&
     !e.altKey &&
     !e.metaKey &&
-    !$('#keys') &&
+    !$('#keys, #adds') &&
     !e.target.matches?.('input,select,textarea,button:focus-visible')
   ) {
     e.preventDefault();
