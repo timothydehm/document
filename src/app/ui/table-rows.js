@@ -1,45 +1,30 @@
-// The whole table, in place of the sheet
+// What is in the table: its rows for the whole project, and copying, pasting and exporting them
 const tabE = E('div', { id: 'tabl', hidden: true });
 stE.append(tabE);
-const hideTable = () => {
-    if (tabE.hidden) return;
-    TROW = new Set();
-    if (ROWAT && ROWAT.ids) ROWAT = null;
-    tabE.hidden = true;
-    barSig = '';
-    deskBar();
-  },
-  showTable = () => {
-    sel.clear();
-    lk = null;
-    tabE.hidden = false;
-    barSig = '';
-    over();
-    drawTable();
-    deskBar();
-  };
 addEventListener('paste', e => {
   if (!AS || !$('#home').hidden || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName || '')) return;
   const t = e.clipboardData?.getData('text/plain') || '';
   if (!/\t/.test(t) || !/\n/.test(t.trim())) return;
   e.preventDefault();
   const m = pasteTab(t);
-  showTable();
+  setView('all');
+  drawer('R', 1);
   say(m);
 });
+// while the whole project's table covers the drawing: Esc or a command closes it, Ctrl+C copies it
 addEventListener(
   'keydown',
   e => {
-    if (tabE.hidden || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName || '')) return;
-    if (e.key === 'Escape' || (e.shiftKey && e.key.toLowerCase() === 't')) {
+    if (!AS || !covers() || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName || '')) return;
+    if (e.key === 'Escape') {
       e.preventDefault();
       e.stopImmediatePropagation();
-      ROWAT && ROWAT.ids ? offRow() : hideTable();
-    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && !String(getSelection())) {
+      drawer('R', 0);
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && !String(getSelection()) && !sel.size) {
       e.preventDefault();
       e.stopImmediatePropagation();
       copyTab();
-    } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) hideTable();
+    } else if (/^[a-z0-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) drawer('R', 0);
   },
   true
 );
@@ -304,84 +289,4 @@ function pasteTab(txt) {
     })
   );
   return a || u ? [a && a + ' added', u && u + ' updated'].filter(Boolean).join(', ') + '.' : 'No new rows.';
-}
-function drawTable() {
-  if (tabE.hidden) return;
-  const L = tabRows(),
-    C = fullC(L),
-    st = [tabE.scrollLeft, tabE.scrollTop],
-    sum = L.reduce((s, q) => s + q.cost, 0),
-    w = (t, f) => {
-      const b = E('button', { type: 'button', textContent: t });
-      b.onclick = f;
-      return b;
-    },
-    H = E(
-      'div',
-      { className: 'th_' },
-      E('b', { textContent: 'Table' }),
-      w('Copy', copyTab),
-      w('Export CSV', () => give(slug(D.name) + '-table.csv', csv(outRows()))),
-      w('Paste rows', () => say('Press Ctrl+V to paste.')),
-      E('i'),
-      w('Close', hideTable)
-    );
-  const T_ = E('table'),
-    td = (e, c) => E('td', { className: c || '' }, e || ''),
-    hd = c => E('th', { className: c.n ? 'n' : '' }, E('span', {}, ...headC(c, L)));
-  T_.append(
-    E(
-      'tr',
-      {},
-      hd(C[0]),
-      E('th', { className: 'n', textContent: 'Qty' }),
-      ...C.slice(1).map(hd),
-      E('th', { textContent: 'Order' })
-    )
-  );
-  // the total is for what is new, so it comes before what was there
-  let told = false;
-  const total = () => {
-    if (!sum || told) return;
-    told = true;
-    T_.append(
-      E(
-        'tr',
-        { className: 'sum' },
-        td('Total'),
-        td(''),
-        ...C.slice(1).map(c => td(c.k === 'total' ? usd(sum) : '', 'n')),
-        td('')
-      )
-    );
-  };
-  let sec = '';
-  L.forEach(q => {
-    if (q.pre) total();
-    if (q.sec !== sec) {
-      sec = q.sec;
-      const h = E('td', { textContent: sec });
-      h.colSpan = C.length + 2;
-      T_.append(E('tr', { className: 'h' }, h));
-    }
-    T_.append(
-      E(
-        'tr',
-        {},
-        td(cellE(q, C[0], tabE)),
-        td(q.q === null ? '' : rq(q.q, q.unit) + (q.unit === 'EA' ? '' : ' ' + q.unit), 'n'),
-        ...C.slice(1).map(c => td(cellE(q, c, tabE), c.n ? 'n' : '')),
-        td(q.order)
-      )
-    );
-  });
-  if (!L.length) {
-    const h = E('td', { className: 'm', textContent: 'Empty.' });
-    h.colSpan = C.length + 2;
-    T_.append(E('tr', {}, h));
-  }
-  total();
-  tabE.replaceChildren(H, T_, spareBox(false, 0, new Set(L.filter(q => !q.pre).map(q => q.id))));
-  tabE.scrollLeft = st[0];
-  tabE.scrollTop = st[1];
 }

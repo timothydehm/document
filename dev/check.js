@@ -49,7 +49,16 @@ async function sheetsOf(browser, file) {
   await p.addStyleTag({ content: '#stage > :not(#cv) { visibility: hidden !important }' });
   for (const i of await p.evaluate(() => sheets().map((_, i) => i))) {
     await p.evaluate(i => flip(sheets()[i]), i);
-    await p.waitForTimeout(900);
+    await p.waitForTimeout(700);
+    // always at the same place in the window, whatever is around it
+    await p.evaluate(() => {
+      const b = sBox(page());
+      Z = Math.min(1000 / (b[2] - b[0]), 850 / (b[3] - b[1]));
+      off = [200 - b[0] * Z, 40 - b[1] * Z];
+      render();
+      over();
+    });
+    await p.waitForTimeout(200);
     shots.push([await p.evaluate(() => page().title), await p.screenshot()]);
   }
   s.close();
@@ -435,14 +444,16 @@ async function edits(browser, url) {
       n = D.types.length;
     goPage(sheets().find(s => s.when === 'after' && sideOf(s)));
     jump(ap);
-    toDesk();
-    r['the table can fill the window'] = offPage();
-    esc_();
-    r['Esc comes back to the page'] = !offPage();
-    toDesk();
+    drawer('R', 1);
+    setView('all');
+    r['the whole table covers the drawing'] = covers();
+    stE.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    r['Esc comes back to the page'] = tabE.hidden && !offPage();
+    drawer('R', 1);
     setTool('draw');
-    r['a tool brings the page back'] = !offPage();
+    r['a tool brings the page back'] = tabE.hidden && !offPage();
     setTool('select');
+    setView('sheet');
     newThing('Hello there');
     r['a new name can be drawn'] = D.types.length === n + 1;
     setTool('select');
@@ -569,8 +580,9 @@ async function edits(browser, url) {
     r['a whole word stays yours'] = suggest('gabion')[0].t === 'New: Gabion';
     goPage(sheets().find(s => s.when === 'after' && s.focus.includes('ground')));
     render();
-    $('#ot .sph').click();
-    const b = [...document.querySelectorAll('#ot .spi')].find(x => x.textContent === 'Cobblestone');
+    drawer('R', 1);
+    $('#tabl .sph').click();
+    const b = [...document.querySelectorAll('#tabl .spi')].find(x => x.textContent === 'Cobblestone');
     r['the table lists it, with its texture'] = !!b && !!b.querySelector('path');
     b.click();
     r['a click starts drawing it'] = T.k === 'draw' && ty(opt.type).name === 'Cobblestone' && !SPO;
@@ -587,6 +599,88 @@ async function edits(browser, url) {
     Object.values(st).every(x => x === true),
     JSON.stringify(st)
   );
+  const dw = await p.evaluate(async () => {
+    const r = {},
+      press = (key, x = {}) =>
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...x })),
+      wait = ms => new Promise(f => setTimeout(f, ms));
+    sel = new Set();
+    lk = null;
+    setTool('select');
+    goPage(sheets().find(s => s.when === 'after' && sideOf(s)));
+    drawer('R', 0);
+    drawer('L', 0);
+    jump(ap);
+    const at = [Z, ...off];
+    press('[');
+    r['[ opens the sheets'] = !lpE.hidden;
+    press(']');
+    r['] opens the table'] = !tabE.hidden;
+    r['the page keeps its size, and slides'] = Z === at[0] && off[0] !== at[1];
+    r['a sheet has its own rows'] =
+      TROWS.length > 3 &&
+      TROWS.map(q => q.id)
+        .sort()
+        .join() ===
+        rowsOut()
+          .filter(q => q.t)
+          .map(q => q.id)
+          .sort()
+          .join();
+    press('[');
+    press(']');
+    r['closed, it is back where it was'] = Z === at[0] && Math.abs(off[0] - at[1]) < 1 && lpE.hidden && tabE.hidden;
+    press('[');
+    const n = ap;
+    press('ArrowDown');
+    r['down is the next sheet'] = ap === sheets()[sheets().findIndex(s => s.id === n) + 1].id;
+    press('ArrowUp');
+    r['up is the last one'] = ap === n;
+    thumbsSoon(0);
+    for (let i = 0; i < 60 && !sheets().every(s => (THUMB.get(s.id) || {}).h); i++) await wait(100);
+    r['every sheet has its picture'] = sheets().every(s => (THUMB.get(s.id) || {}).h);
+    Z *= 3;
+    render();
+    press('Z', { shiftKey: true });
+    r['Shift+Z is the whole page'] = isFit();
+    press(']');
+    const q = TROWS.find(q => byId(q.ids[0]) && !held_(byId(q.ids[0]))),
+      e = tabS.querySelectorAll('tr[data-k]')[TROWS.indexOf(q)];
+    e.click();
+    r['a click on a row selects it'] = q.ids.some(i => sel.has(i)) && e.classList.contains('at_');
+    sel = new Set();
+    setView('all');
+    r['the whole project has more'] = TROWS.length > rowsOut().filter(q => q.t).length;
+    r['the total is at its foot'] = tabF.textContent.includes(usd(projectCost()));
+    setView('sheet');
+    drawer('R', 0);
+    drawer('L', 1);
+    jump(ap);
+    return r;
+  });
+  ok('the sheets and the table are drawers', Object.values(dw).every(Boolean), JSON.stringify(dw));
+  const lz = await p.evaluate(() => {
+    const w = D.items.find(o => o.type === 'gravel' && o.pts.length === 4),
+      go = q => {
+        const s = S(q);
+        LENP = s;
+        cur = snap(q);
+        over();
+        return !lenE.hidden;
+      },
+      c = xy(w.pts[0]),
+      r = { 'not while selecting': !go(c) };
+    setTool('draw');
+    r['at a corner'] = go(c);
+    r['in wireframe, larger'] = lenE.querySelectorAll('path').length > 2;
+    r['not in the open'] = !go([c[0] + 4000, c[1] + 4000]);
+    lensGo();
+    r['off when asked'] = !go(c);
+    lensGo();
+    setTool('select');
+    return r;
+  });
+  ok('the magnifier shows where lines meet', Object.values(lz).every(Boolean), JSON.stringify(lz));
   const pic = await p.evaluate(async () => {
     const r = {},
       n0 = undo.length,

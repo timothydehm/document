@@ -288,7 +288,8 @@ async function stow_() {
 async function openUp(pid, d, img, o = {}) {
   REFV = '';
   TWO = null;
-  OT.sig = barSig = '';
+  TSIG = barSig = '';
+  PUSH = HR = ROWAT = null;
   RK = '';
   LT = new Set();
   await loadProject(pid, d, img, o);

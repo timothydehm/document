@@ -221,6 +221,7 @@ function over() {
   }
   overGuides();
   overFollow();
+  overLens();
 }
 function overMain() {
   let h = (GRID || (drag && drag.moved && ['paper', 'size', 'label'].includes(drag.k))) && !ds ? gridSvg() : '';
@@ -242,6 +243,7 @@ function overMain() {
     const o = !sel.has(id) && byId(id);
     if (o) h += litUp(o);
   });
+  h += rowLit();
   if (ho && isF(ho) && isD(ho)) h += rect(fBox(ho), `fill="none" stroke="${RED}" stroke-width="1.2" opacity=".55"`);
   if (ds) {
     const v = lvOn();

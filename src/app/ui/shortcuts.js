@@ -39,7 +39,7 @@ const SHORTCUTS = [
       ['MA', 'Match: click what it should be the same as'],
       ['SH', 'Shadows on or off'],
       ['N', 'While dragging: bring neighbors along'],
-      [[']', '['], 'Bring above, send below'],
+      [['}', '{'], 'Bring above, send below'],
       [['Ctrl', 'Z'], 'Undo']
     ]
   ],
@@ -60,6 +60,9 @@ const SHORTCUTS = [
     [
       ['Space', 'Finish, or repeat the last'],
       ['Esc', 'Cancel'],
+      [['[', ']'], 'Open or close the sheets, the table'],
+      [['\u2191', '\u2193'], 'Sheet before, sheet after'],
+      [['Shift', 'Z'], 'The whole page. Again: what is selected'],
       ['Tab', 'Last sheet, and back again'],
       [['3', 'Space'], 'Go to sheet 3'],
       ['Shift', 'Hold to keep it straight'],
@@ -67,7 +70,8 @@ const SHORTCUTS = [
       ['Drag right', 'Select what is fully inside'],
       ['Drag left', 'Select everything it touches'],
       [['Shift', 'W'], 'Wireframe'],
-      [['Shift', 'A'], 'Aerial on or off']
+      [['Shift', 'A'], 'Aerial on or off'],
+      ['Magnifier', 'Turns the circle beside the pointer on or off']
     ]
   ]
 ];

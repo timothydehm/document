@@ -6,40 +6,10 @@ const saveC = (q, c, v) => {
   if (!(c.save && c.save(q, v) !== null)) commit(() => c.put(q, v));
   if (l.length && l.length < n && !q.demo) say('Changed ' + l.length + ' of ' + n + ' trees.');
 };
-function cellEdit(el, q, c, host) {
+function cellEdit(el, q, c) {
   if (dragging_ || (c.ro && c.ro(q))) return;
   const v0 = String(c.raw ? c.raw(q) : c.get(q)),
-    F_ = host === otE ? fsO() : 11.5;
-  if (F_ < 11.5) {
-    const r = el.getBoundingClientRect(),
-      h = cv.getBoundingClientRect(),
-      a = Mw([r.left - h.left, r.top - h.top]),
-      b = Mw([
-        r.left - h.left + Math.max(6, Math.min(r.width, (String(c.get(q)).length || 1) * F_ * 0.6)),
-        r.bottom - h.top
-      ]);
-    const z_ = editAt(
-      [a[0], a[1], b[0], b[1]],
-      v0,
-      v => {
-        saveC(q, c, v.trim());
-        OT.sig = '';
-        seat();
-      },
-      {
-        name: c.h,
-        area: !!c.area,
-        list: c.list ? c.list(q) : null,
-        now: 1,
-        next: d => openCell(host, q.k, id0(q), c.k, d || 1)
-      }
-    );
-    if (ed) {
-      ed.focus({ preventScroll: true });
-      ed.select();
-    }
-    return z_;
-  }
+    F_ = 11.5;
   dragging_ = true;
   const i = E(c.area ? 'textarea' : 'input', {
       className: 'ci' + (c.n ? ' n' : ''),
@@ -48,10 +18,10 @@ function cellEdit(el, q, c, host) {
       spellcheck: false
     }),
     r = el.getBoundingClientRect(),
-    h = host.getBoundingClientRect();
+    h = tabS.getBoundingClientRect();
   if (c.area) i.rows = 1;
-  i.style.left = r.left - h.left + host.scrollLeft + 'px';
-  i.style.top = r.top - h.top + host.scrollTop + 'px';
+  i.style.left = r.left - h.left + tabS.scrollLeft + 'px';
+  i.style.top = r.top - h.top + tabS.scrollTop + 'px';
   i.style.minHeight = i.style.height = r.height + 'px';
   i.style.fontSize = F_ + 'px';
   i.style.lineHeight = Math.min(r.height, F_ * 1.5) - 2 + 'px';
@@ -81,12 +51,11 @@ function cellEdit(el, q, c, host) {
     dl && dl.remove();
     el.classList.remove('ed_');
     if (ok && v !== v0.trim()) saveC(q, c, v);
-    if (host === tabE) drawTable();
-    else {
-      OT.sig = '';
-      seat();
-    }
-    if (mv) openCell(host, row, id, c.k, mv);
+    HR = null;
+    TSIG = '';
+    drawTable();
+    over();
+    if (mv) openCell(row, id, c.k, mv);
   };
   i.onblur = () => end(true);
   i.oninput = grow;
@@ -102,18 +71,21 @@ function cellEdit(el, q, c, host) {
     }
   };
   el.classList.add('ed_');
-  host.append(i);
+  HR = q;
+  over();
+  tabS.append(i);
   i.focus({ preventScroll: true });
   i.select();
   grow();
 }
 // the row follows the thing, whatever it is called now
 const id0 = q => (isEX(q.t) && someT(q)[0] ? someT(q)[0].id : q.ids[0]);
-function openCell(host, row, id, k, mv) {
-  const all = [...host.querySelectorAll('.oc[data-e]')].filter(e => host === otE || e.offsetParent),
+function openCell(row, id, k, mv) {
+  if (!showRow(id, row)) return;
+  const K = COLS().map(c => c.k),
+    all = [...tabS.querySelectorAll('.oc[data-e]')],
     of_ = id === undefined ? [] : all.filter(e => e.dataset.i.split(' ').includes(String(id))),
-    L = of_.length ? of_ : all.filter(e => e.dataset.r === row),
-    K = host === otE ? OT.C.map(c => c.k) : COLS().map(c => c.k),
+    L = (of_.length ? of_ : all).filter((e, i, l) => e.dataset.r === (of_.length ? l[0].dataset.r : row)),
     at = K.indexOf(k),
     n = mv
       ? L.filter(e => (K.indexOf(e.dataset.c) - at) * mv > 0).sort(
@@ -121,18 +93,10 @@ function openCell(host, row, id, k, mv) {
         )[0]
       : L.find(e => e.dataset.c === k);
   if (!n) return;
-  if (host === otE) {
-    const a = n.getBoundingClientRect(),
-      s = stE.getBoundingClientRect(),
-      d = a.right > s.right - 14 ? s.right - 14 - a.right : a.left < s.left + 14 ? s.left + 14 - a.left : 0;
-    if (d) {
-      off = [off[0] + d, off[1]];
-      render();
-    }
-  }
+  n.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   n.click();
 }
-const cellE = (q, c, host, miss) => {
+const cellE = (q, c, miss) => {
   if (!c.on(q)) return E('div', { className: 'oc' + (c.n ? ' n' : '') });
   const v = String(c.get(q) ?? ''),
     ro = c.ro && c.ro(q),
@@ -145,7 +109,7 @@ const cellE = (q, c, host, miss) => {
     b.dataset.e = 1;
     b.onclick = e => {
       e.stopPropagation();
-      cellEdit(b, q, c, host);
+      cellEdit(b, q, c);
     };
   } else if (c.go)
     b.onclick = e => {

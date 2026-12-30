@@ -3,7 +3,7 @@ let SAYING = false, // "/" was pressed: every word is about what is selected, no
   JUST = null; // what the drawing tool placed last, while nothing else has happened
 // what the words are about: what is selected, or what was just placed
 const tellOf = () => {
-    if (REFV || ds || onDetail() || !tabE.hidden) return [];
+    if (REFV || ds || onDetail() || covers()) return [];
     if (T.k === 'draw') {
       const o = !dr.length && !T.par && JUST && JUST.n === edits && byId(JUST.id);
       return o && o.type === opt.type && !isG(o) ? [o] : [];

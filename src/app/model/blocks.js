@@ -167,7 +167,7 @@ function makeUnique() {
   let n;
   commit(() => (n = splitT(l, t)));
   say(n.name + ' is its own now. Type a name for it.');
-  if (!phone() && !ds) openCell(otE, '', l[0].id, 'name');
+  if (!phone() && !ds) openCell('', l[0].id, 'name');
 }
 // change a block right where it stands; every copy follows when you're done
 function editBlock(o) {

@@ -23,7 +23,6 @@ stE.append(selE, printE, findE, $('#hint'));
 mainE.classList.toggle('touch', COARSE);
 bar.placeholder = 'Type a command';
 let PTR = null,
-  NW = 176,
   dragging_ = false;
 const usd = n => '$' + Math.round(n).toLocaleString(),
   heldO = () => (lk && labelOwner()) || picked()[0] || null;
@@ -152,7 +151,7 @@ const listed_ = (p, id) =>
 let CI = 0,
   DKSAY = 0;
 const nextCheck = () => {
-  hideTable();
+  clearTable();
   const L = cks();
   if (!L.length) return say('No issues.');
   const c = L[CI++ % L.length],
@@ -170,7 +169,7 @@ const nextCheck = () => {
   DKSAY = 0;
 };
 const deskOpen = id => {
-  hideTable();
+  clearTable();
   const p = pageFor(id);
   if (p && p.id !== ap) goPage(p);
   pickRow_(id);
@@ -242,7 +241,6 @@ function deskBar() {
   if (!AS || (barE.contains(document.activeElement) && document.activeElement.matches('select'))) return;
   const p = page(),
     n = nCk,
-    cost = cached('desk$', () => inPar(null, () => bid()).reduce((t, r) => t + (r.cost || 0), 0)),
     things = cached(
       'desk#',
       () => new Set(D.items.filter(o => o.type !== undefined && o.in && !o.only).map(o => o.type)).size
@@ -252,7 +250,6 @@ function deskBar() {
       p.id,
       p.title,
       n,
-      Math.round(cost),
       things,
       !!undo.length,
       phone(),
@@ -298,11 +295,7 @@ function deskBar() {
         ]
       : []),
     ...(RWAIT ? [top_('Reconnect folder', relink, 'q')] : []),
-    top_(
-      'Table' + (cost && !phone() ? '  ' + usd(cost) : ''),
-      () => (tabE.hidden ? showTable() : hideTable()),
-      'tot' + (tabE.hidden ? '' : ' on')
-    ),
+    ...(phone() ? [top_('Table', () => drawer('R'), 'tot')] : []),
     ...(n ? [top_(n + (n > 1 ? ' issues' : ' issue'), nextCheck, 'ck q')] : []),
     top_('Print', () => openPrint(!printing), 'pr')
   );

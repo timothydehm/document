@@ -24,8 +24,7 @@ function idleBar() {
       ...(phone()
         ? [
             w('Sheet', () => {
-              lpE.classList.toggle('open');
-              seat();
+              drawer('L');
             })
           ]
         : [])

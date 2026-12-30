@@ -3,26 +3,15 @@ const barUp = () => (REFV ? sel.size > 0 : !!(sel.size || lk || lvOn() || gsOn()
 function seat() {
   if (!AS) return;
   const r = stE.getBoundingClientRect(),
-    ph_ = phone(),
-    pb = REFV && D.field ? refPx() : pageBox(),
     held = barUp(),
     tool = T.k !== 'select',
     home_ = !$('#home').hidden;
   mainE.classList.toggle('tool', tool);
   mainE.classList.toggle('up', ONTOP());
   roomFor();
-  seatMore(r, pb);
-  lpE.hidden = home_ || (ph_ && !lpE.classList.contains('open'));
-  lpE.style.width = ph_ ? '' : NW + 'px';
-  {
-    const pin = LPIN(),
-      k = REFV ? REFK * Z : D.scale * Z;
-    lpE.classList.toggle('pin', !!pin);
-    lpE.style.transform = pin
-      ? ''
-      : `translate(${pb[0] - LIN() * k}px,${pb[1] + (REFV ? -0.03 : MG - 0.027) * k}px) scale(${LK * k})`;
-  }
-  $('#lead').innerHTML = home_ ? '' : otable(r, pb);
+  seatDrawers();
+  litRows();
+  $('#lead').innerHTML = home_ ? '' : listWash();
   selE.hidden = !held || tool;
   printE.hidden = !printing;
   if (printing) {
@@ -79,7 +68,7 @@ function seatHint() {
   h.style.right = r.width - end + 'px';
   if (rows_ || h.scrollWidth > h.clientWidth || x > end - 60) {
     h.classList.add('under');
-    h.style.left = '0px';
+    h.style.left = lpE.hidden ? '0px' : lpE.offsetWidth + TABW + 'px';
     h.style.right = '';
     h.style.top = b.offsetHeight + 'px';
   }
@@ -99,6 +88,7 @@ function panel() {
   printE.replaceChildren(...(printing ? printCard() : []));
   deskBar();
   under();
+  drawTable();
   seat();
   if (was)
     barFields()

@@ -86,6 +86,8 @@ const CM = [
   ['Shadows', 'sh', 'on or off', () => shadeAll()],
   ['Match', 'ma', 'make it the same as another', () => startMatch()],
   ['Make unique', 'mu', 'its own material or block. Ctrl+U', () => makeUnique()],
+  ['Sheets', '', 'open or close the list. [', () => drawer('L')],
+  ['Table', '', 'open or close it. ]', () => drawer('R')],
   ['Table row', 'ta', 'of what is selected. Shift+T', () => toRow()],
   ['Join', 'j', 'shapes or lines into one', () => knitStart('join')],
   ['Subtract', 'su', 'cut one shape out of another', () => knitStart('take')],
@@ -232,6 +234,7 @@ const CM = [
       setTool('straight');
     }
   ],
+  ['Magnifier', '', 'on or off, where lines meet', () => lensGo()],
   ['Aerial on or off', '', 'Shift+A', () => airGo()],
   ['Survey', '', 'PDF or picture', () => needRef_('')],
   ['Remove', 'rm', 'demolition', () => status('remove')],

@@ -1,36 +1,14 @@
-// The table beside the sheet: a row a thing, a column a fact. The full table has the same columns
-/* beside the sheet, and fixed to it: laid out in inches of paper, so it moves and scales with the page like the rest of the drawing */
-const UO = 200,
-  otE = E('div', { id: 'ot' }),
-  otB = E('div', { id: 'otb' });
-otE.append(otB);
-stE.append(otE);
-let rowsNow_ = [];
-let OT = { sig: '', C: [], els: [] },
-  RK = '',
+// The table, in its drawer: a row a thing, a column a fact. It holds what is on this sheet, or everything in the project
+let TV = 'sheet',
+  RK = '', // a row picked that has nothing on the sheet to select
+  HR = null, // the row pointed at, or typed in
   WASK = '',
-  HK = '';
-const WCOL_ = {
-    name: 1.4,
-    botanical: 2.05,
-    material: 2.05,
-    finish: 0.95,
-    pattern: 1.15,
-    piece: 0.8,
-    size: 1.15,
-    trunk: 0.8,
-    root: 1,
-    price: 0.76,
-    total: 0.76,
-    note: 2.1,
-    width: 0.76,
-    height: 0.8,
-    spacing: 0.88,
-    detail: 0.85
-  },
-  GO = 0.16,
-  LO = 0.135,
-  fsO = () => S2 * 1.35 * D.scale * Z;
+  TSIG = '',
+  TROWS = [];
+const tabH = E('div', { className: 'th_' }),
+  tabS = E('div', { className: 'ts_' }),
+  tabF = E('div', { className: 'tf_' });
+tabE.append(tabH, tabS, tabF);
 /* which columns a sheet has comes from what the sheet is for, never from what happens to be on it */
 const colsOn = p => {
   const f = p.focus || [],
@@ -49,6 +27,40 @@ const colsOn = p => {
               : ['trunk'];
   return no ? all.filter(c => !c.full && !no.includes(c.k)) : all.filter(c => /^(name|note)$/.test(c.k));
 };
+// a sheet that prints a list has the same rows. Any other plan, or an enlargement of one, has what can be seen on it
+const listed = p => p.kind === 'plan' && !!sideOf(p),
+  seenOn = p =>
+    p.kind === 'plan'
+      ? lensed(() => here().filter(o => o.type !== undefined && !unseen(o) && onPage(o))).map(o => o.id)
+      : D.frames
+          .filter(f => f.on === p.id && f.t === 'view' && !f.map)
+          .flatMap(f => {
+            const s = bbox(srcPts(f)),
+              v = pg(f.set);
+            return D.items
+              .filter(o => {
+                if (o.type === undefined || o.only || !shownOn(o, v) || (v.when === 'after') !== !!o.in) return false;
+                const b = bbox(corners(bounds(o)));
+                return b[2] > s[0] && b[0] < s[2] && b[3] > s[1] && b[1] < s[3];
+              })
+              .map(o => o.id);
+          }),
+  sheetRows = p => {
+    if (!listed(p)) {
+      const s = new Set(seenOn(p));
+      return s.size ? tabRows().filter(q => q.ids.some(i => s.has(i))) : [];
+    }
+    const B_ = inPar(scope(p), () => bid());
+    return rowsOut()
+      .filter(q => q.t)
+      .sort((a, b) => a.c - b.c || a.y0 - b.y0)
+      .map(q => {
+        // not counted, so the sheet lists it under its notes
+        if (q.pre || q.k.startsWith('lo:')) return { ...q, sec: q.pre ? '' : 'Notes', q: null, unit: '' };
+        const r = B_.find(x => x.key === (q.demo ? q.kn : 'g:' + q.id));
+        return { ...q, sec: r ? r.sec : '', q: r ? r.q : null, unit: r ? r.unit : '' };
+      });
+  };
 const rowAt = (q, b) =>
     q.find(
       x =>
@@ -57,187 +69,54 @@ const rowAt = (q, b) =>
         b[0] >= x.x0 - 0.25 * D.scale &&
         b[0] < x.x1
     ),
+  // the row of the sheet's own list that is lit
   activeK = () => {
-    if (sel.size || lk) {
-      const l = picked(),
-        o = heldO();
-      if (!o || l.some(x => x.type !== o.type)) return '';
-      const q = rowFor(o);
-      return q ? q.k : '';
-    }
-    return RK;
+    if (!sel.size && !lk) return RK;
+    const o = heldO();
+    if (!o || picked().some(x => x.type !== o.type)) return '';
+    const q = rowFor(o);
+    return q ? q.k : '';
+  },
+  onRow = q => {
+    if (!sel.size && !lk) return !!RK && q.k === RK;
+    const o = heldO();
+    return !!o && o.type !== undefined && q.ids.includes(o.id) && picked().every(x => x.type === o.type);
   };
 const missOf = q =>
   cks()
     .filter(c => c.ts.includes(q.id) && / has no (botanical|planting size|root type)/.test(c.t))
     .map(c => c.t)
     .join(' ');
-function otable(r, pb) {
-  const p = page();
-  if (ds || phone() || REFV || !$('#home').hidden || p.kind !== 'plan' || !sideOf(p)) {
-    otE.hidden = true;
-    return '';
-  }
-  const L = rowsOut().filter(q => q.t),
-    A = D.scale,
-    flush = !underOf(p) && !(L[0] && L[0].N),
-    R = flush ? L : L.slice().sort((a, b) => a.c - b.c || a.y0 - b.y0),
-    A_ = activeK(),
-    MS = R.map(missOf),
-    top = MG + 0.2;
-  MB = p.when !== 'after' || p.focus.includes('plant');
-  const C = colsOn(p),
-    Y = R.map((q, j) => (flush ? (q.y0 - p.y) / A : top + 0.05 + j * 0.215)),
-    H = R.map(q => (flush ? (q.y1 - q.y0) / A : 0.215)),
-    // everything that was there before, in one go
-    // as many columns of them as there is room to see
-    plants_ = p.focus.includes('plant') && !p.focus.some(k => k !== 'plant'),
-    fits_ = Math.max(1, Math.min(6, Math.floor(((r.width - pb[2]) / (A * Z) - 0.6) / 2.1))),
-    old_ = p.when === 'after' && inPar(scope(p), () => real(1)).some(o => !o.in && o.type !== undefined),
-    sig = JSON.stringify([
-      p.id,
-      C.map(c => [c.k, printsC(c, R), ...R.map(q => (c.on(q) ? c.get(q) : 0))]),
-      MS,
-      Y,
-      H,
-      R.map(q => q.k),
-      D.eye,
-      D.lock,
-      old_,
-      p.when !== 'remove' && [
-        SPO,
-        SPO && fits_,
-        spareOf(plants_).map(([, l]) => l.map(q => q.name + q.t.fill + q.t.tone))
-      ],
-      !!COARSE
-    ]);
-  SPF = fits_;
-  rowsNow_ = R.map(q => q.k);
-  if (sig !== OT.sig && !dragging_) {
-    OT.sig = sig;
-    OT.C = C;
-    let x = 0;
-    const X = C.map((c, i) => {
-      if (i && C[i - 1].n && !c.n) x += 0.14;
-      const a = x;
-      x += WCOL_[c.k] || 1.2;
-      return a;
-    });
-    OT.w = x;
-    const put = (e, i, y, n) => {
-      const s = E('span', { className: 'cl' });
-      if (!e.querySelector('select') && !e.closest('.hh')) {
-        s.textContent = e.textContent;
-        s.style.setProperty('--n', n);
-        e.replaceChildren(s);
-      }
-      e.style.left = X[i] * UO + 'px';
-      e.style.width = ((WCOL_[C[i].k] || 1.2) - GO) * UO + 'px';
-      return e;
-    };
-    const hd = E(
-      'div',
-      { className: 'or oh', style: `top:${(top - 0.17) * UO}px` },
-      ...(R.length ? C : []).map((c, i) =>
-        put(E('div', { className: 'oc hh' + (c.n ? ' n' : '') }, ...headC(c, R)), i)
-      )
-    );
-    OT.els = R.map((q, j) => {
-      const n = Math.max(1, Math.floor((H[j] - 0.03) / LO)),
-        e = E(
-          'div',
-          { className: 'or', style: `top:${(flush ? (q.by - p.y) / A - 0.104 : Y[j] + 0.04) * UO}px` },
-          ...C.map((c, i) =>
-            put(
-              cellE(
-                q,
-                c,
-                otE,
-                c.need &&
-                  !c.get(q) &&
-                  MS[j].includes(
-                    { botanical: 'botanical', size: 'planting size', root: 'root type' }[c.k] || '\u0000'
-                  )
-              ),
-              i,
-              j,
-              n
-            )
-          )
-        );
-      e.onpointerenter = () => {
-        if (HK !== q.k) {
-          HK = q.k;
-          over();
-        }
-      };
-      e.onpointerleave = () => {
-        if (HK === q.k) {
-          HK = '';
-          over();
-        }
-      };
-      e.onclick = () => pickRow(q);
-      const keys = rowKeys(q);
-      if (keys.some(k => (D.eye || []).includes(k))) e.classList.add('dim');
-      e.append(eyeBtns(keys, c0(q)));
-      return e;
-    });
-    const last = R.length ? Y[R.length - 1] + H[R.length - 1] : top;
-    otB.replaceChildren(
-      hd,
-      ...OT.els,
-      ...(old_
-        ? [
-            E(
-              'div',
-              { className: 'or ox', style: `top:${(last + 0.14) * UO}px` },
-              E('div', { className: 'oc', textContent: 'Everything existing' }),
-              eyeBtns(['*'], 'Everything existing')
-            )
-          ]
-        : [])
-    );
-    if (p.when !== 'remove') {
-      const e = spareBox(plants_, fits_);
-      if (e) {
-        e.style.top = (last + (old_ ? 0.4 : 0.14)) * UO + 'px';
-        e.style.width = fits_ * 2.1 * UO + 'px';
-        otB.append(e);
-      }
-    }
-  }
-  MB = true;
-  const k = A * Z,
-    x0 = pb[2] + 0.56 * k,
-    Xr = x0 + (OT.w - GO) * k;
-  otE.hidden = false;
-  otB.style.transform = `translate(${x0}px,${pb[1]}px) scale(${k / UO})`;
-  let s = '';
-  const ln = (y, o) =>
-    `<path d="M${r1(x0 - 0.06 * k)} ${r1(y)}H${r1(Xr)}" stroke="#161616" stroke-opacity="${o}" shape-rendering="crispEdges"/>`;
-  R.forEach((q, j) => {
-    const y = pb[1] + Y[j] * k,
-      h = H[j] * k,
-      on = q.k === A_,
-      hv = q.k === HK || (hov && q.ids.includes(hov));
-    if (on || hv) {
-      const f = `fill="${on ? RED : '#161616'}" fill-opacity="${on ? 0.1 : 0.045}"`,
-        a = Sw([q.x0, q.y0]),
+const projectCost = () => cached('desk$', () => inPar(null, () => bid()).reduce((t, r) => t + (r.cost || 0), 0));
+/* the sheet prints its list too. What is lit in the table is lit there */
+function listWash() {
+  if (ds || REFV || !listed(page())) return '';
+  const A_ = activeK();
+  return rowsOut()
+    .map(q => {
+      const on = q.t && q.k === A_,
+        hv = q.t && ((HR && (HR.k === q.k || HR.ids.some(i => q.ids.includes(i)))) || (hov && q.ids.includes(hov)));
+      if (!on && !hv) return '';
+      const a = Sw([q.x0, q.y0]),
         b = Sw([q.x1, q.y1]);
-      s += flush
-        ? `<rect x="${a[0]}" y="${y}" width="${Xr - a[0]}" height="${h}" ${f}/>`
-        : `<rect x="${a[0]}" y="${a[1]}" width="${b[0] - a[0]}" height="${b[1] - a[1]}" ${f}/><rect x="${x0 - 0.06 * k}" y="${y}" width="${Xr - x0 + 0.06 * k}" height="${h}" ${f}/>`;
-    }
-    s += ln(y + h, 0.16);
-  });
-  return s + ln(pb[1] + (top + 0.005) * k, 0.75);
+      return `<rect x="${a[0]}" y="${a[1]}" width="${b[0] - a[0]}" height="${b[1] - a[1]}" fill="${on ? RED : '#161616'}" fill-opacity="${on ? 0.1 : 0.045}"/>`;
+    })
+    .join('');
 }
-const c0 = q => String(q.t.name),
+// what the row pointed at is, faintly, in the drawing
+const rowLit = () => {
+  if (!HR || drag || onDetail() || HR.ids.length > 300) return '';
+  const s = new Set(seenOn(page()));
+  return HR.ids
+    .filter(i => s.has(i) && !sel.has(i))
+    .map(i => litUp(byId(i)))
+    .join('');
+};
+const c0 = q => q.nm || String(q.t.name),
   // what the eye and the lock of a row act on
   rowKeys = q => {
     const l = [...new Set(its(q).map(eyeKey))];
-    return l.length ? l : [q.id];
+    return l.length || !q.id ? l : [q.id];
   };
 const pickRow = q => {
   lk = null;
@@ -247,140 +126,178 @@ const pickRow = q => {
   over();
   panel();
 };
-/* the wheel and the pan button work over the table as they do over the drawing */
-const thru = (w, no) => {
-  w.addEventListener(
-    'wheel',
-    e => {
-      if (no && no()) return;
-      e.preventDefault();
-      const a = document.activeElement;
-      if (a && a.matches('.ci')) a.blur();
-      cv.dispatchEvent(new WheelEvent('wheel', e));
-    },
-    { passive: false }
-  );
-  w.addEventListener(
-    'pointerdown',
-    e => {
-      if (e.button && !(no && no())) {
-        e.preventDefault();
-        cv.dispatchEvent(new PointerEvent('pointerdown', e));
-      }
-    },
-    true
-  );
-  w.addEventListener('contextmenu', e => e.preventDefault());
+const setView = v => {
+  if (TV === v) return;
+  makeRoom(() => {
+    TV = v;
+    drawTable();
+  });
 };
-thru(otE);
-cv.addEventListener(
-  'wheel',
-  () => {
-    const a = document.activeElement;
-    if (a && a.matches('.ci')) a.blur();
-  },
-  { capture: true, passive: true }
-);
-/* double-click beside the page to read the table, and again to see the page */
-const inDesk = e => !otE.hidden && e.clientX - cv.getBoundingClientRect().left > pageBox()[2];
-cv.addEventListener(
-  'dblclick',
-  e => {
-    if (T.k !== 'select' || sel.size || lk || ds || !inDesk(e)) return;
-    e.stopImmediatePropagation();
-    offPage() ? jump(ap) : toDesk();
-  },
-  true
-);
-// the table filling the window, with a sliver of the page at the left
-function toDesk() {
-  const r = stE.getBoundingClientRect(),
-    z0 = Z,
-    o0 = [...off],
-    b = sBox(page());
-  Z = Math.min((r.width - 24) / (OT.w + 0.71), 15 / (S2 * 1.35)) / D.scale;
-  off = [12 - (b[2] - 0.12 * D.scale) * Z, BAR + 12 - b[1] * Z];
-  render();
-  fly(z0, o0);
+function drawTable() {
+  if (tabE.hidden || dragging_ || !AS) return;
+  const p = page(),
+    all = TV === 'all';
+  MB = p.when !== 'after' || (p.focus || []).includes('plant');
+  const L = all ? tabRows() : sheetRows(p),
+    C = all || !listed(p) ? fullC(L) : colsOn(p),
+    MS = L.map(missOf),
+    old_ = !all && p.when === 'after' && inPar(scope(p), () => real(1)).some(o => !o.in && o.type !== undefined),
+    plants_ = !all && (p.focus || []).includes('plant') && !p.focus.some(k => k !== 'plant'),
+    more = all || (p.kind === 'plan' && p.when !== 'remove'),
+    qty = L.some(q => q.q !== null && q.q !== undefined),
+    sig = JSON.stringify([
+      TV,
+      p.id,
+      C.map(c => [c.k, printsC(c, L)]),
+      L.map(q => [q.k, q.sec, q.q, q.order, ...C.map(c => (c.on(q) ? c.get(q) : 0))]),
+      MS,
+      D.eye,
+      D.lock,
+      old_,
+      projectCost(),
+      SPO,
+      SPO && more && spareOf(plants_).map(([, l]) => l.map(q => q.name + q.t.fill + q.t.tone))
+    ]);
+  if (sig !== TSIG) {
+    TSIG = sig;
+    TROWS = L;
+    const w = (t, f) => Object.assign(E('button', { type: 'button', textContent: t }), { onclick: f }),
+      st = [tabS.scrollLeft, tabS.scrollTop];
+    tabE.classList.toggle('all', all);
+    tabH.replaceChildren(
+      segc(
+        [
+          ['sheet', 'This sheet'],
+          ['all', 'Whole project']
+        ],
+        TV,
+        setView
+      ),
+      ...(all
+        ? [
+            w('Copy', copyTab),
+            w('Export CSV', () => give(slug(D.name) + '-table.csv', csv(outRows()))),
+            w('Paste rows', () => say('Press Ctrl+V to paste.'))
+          ]
+        : [])
+    );
+    const T_ = E('table'),
+      cols = C.length + (qty ? 1 : 0) + (all ? 1 : 0),
+      td = (e, c) => E('td', { className: c || '' }, e || ''),
+      hd = c => E('th', { className: c.n ? 'n' : '' }, E('span', {}, ...headC(c, L))),
+      line = (t, className) => E('tr', { className }, E('td', { textContent: t, colSpan: cols })),
+      need = { botanical: 'botanical', size: 'planting size', root: 'root type' };
+    if (L.length)
+      T_.append(
+        E(
+          'tr',
+          {},
+          hd(C[0]),
+          ...(qty ? [E('th', { className: 'n', textContent: 'Qty' })] : []),
+          ...C.slice(1).map(hd),
+          ...(all ? [E('th', { textContent: 'Order' })] : [])
+        )
+      );
+    let sec = '';
+    L.forEach((q, j) => {
+      if (q.sec !== sec && (all || q.sec)) T_.append(line(q.sec, 'h'));
+      sec = q.sec;
+      const keys = q.t ? rowKeys(q) : [],
+        n = td(cellE(q, C[0]));
+      if (!keys.length) n.className = 'nk';
+      else n.prepend(eyeBtns(keys, c0(q)));
+      const e = E(
+        'tr',
+        { className: 'tr_' + (keys.length && keys.some(k => (D.eye || []).includes(k)) ? ' dim' : '') },
+        n,
+        ...(qty
+          ? [
+              td(
+                q.q === null || q.q === undefined ? '' : rq(q.q, q.unit) + (q.unit === 'EA' ? '' : ' ' + q.unit),
+                'n'
+              )
+            ]
+          : []),
+        ...C.slice(1).map(c =>
+          td(cellE(q, c, c.need && !!need[c.k] && c.on(q) && !c.get(q) && MS[j].includes(need[c.k])), c.n ? 'n' : '')
+        ),
+        ...(all ? [td(q.order)] : [])
+      );
+      e.dataset.k = q.k;
+      e.onpointerenter = () => pointRow(q);
+      e.onpointerleave = () => pointRow(null);
+      e.onclick = () => {
+        pickRow(q);
+        reveal();
+      };
+      T_.append(e);
+    });
+    if (old_)
+      T_.append(
+        E(
+          'tr',
+          { className: 'tr_ ox' },
+          Object.assign(E('td', {}, eyeBtns(['*'], 'Everything existing'), 'Everything existing'), { colSpan: cols })
+        )
+      );
+    if (!L.length) T_.append(line('Nothing to list on this sheet.', 'm'));
+    tabS.replaceChildren(T_, more ? spareBox(plants_, new Set(all ? L.filter(q => !q.pre).map(q => q.id) : [])) : '');
+    [tabS.scrollLeft, tabS.scrollTop] = st;
+    const cost = projectCost();
+    tabF.hidden = !cost;
+    tabF.replaceChildren(E('span', { textContent: 'Project total' }), E('span', { textContent: usd(cost) }));
+  }
+  MB = true;
+  litRows();
 }
-// the page is out of sight, or nearly
-function offPage() {
-  if (REFV || ds || phone() || !$('#home').hidden) return false;
-  const b = pageBox(),
-    r = stE.getBoundingClientRect(),
-    w = Math.min(b[2], r.width) - Math.max(b[0], 0),
-    h = Math.min(b[3], r.height) - Math.max(b[1], BAR);
-  return w < r.width * 0.12 || h < r.height * 0.12;
+function pointRow(q) {
+  if (dragging_ || (HR && HR.k) === (q && q.k)) return;
+  HR = q;
+  over();
+}
+// the rows of what is selected, and of what the pointer is on in the drawing
+function litRows() {
+  if (tabE.hidden) return;
+  [...tabS.querySelectorAll('tr[data-k]')].forEach((e, i) => {
+    const q = TROWS[i];
+    if (!q) return;
+    e.classList.toggle('at_', onRow(q));
+    e.classList.toggle('hv', !!hov && q.ids.includes(hov));
+  });
 }
 /* from a thing to its row, and back again. col: a cell to open there */
 let ROWAT = null;
+// opens the drawer at the row a thing is in, on the sheet's table if it has one
+function showRow(id, row) {
+  const find = () => {
+    const i = TROWS.findIndex(q => (id === undefined ? q.k === row : q.ids.includes(id)));
+    return i < 0 ? null : tabS.querySelectorAll('tr[data-k]')[i];
+  };
+  drawer('R', 1);
+  drawTable();
+  let e = find();
+  if (!e) {
+    setView(TV === 'all' ? 'sheet' : 'all');
+    e = find();
+  }
+  if (e) e.scrollIntoView({ block: 'nearest' });
+  return e;
+}
 function toRow(col) {
-  if (ROWAT && !col && (ROWAT.ids || offPage())) return offRow();
-  ROWAT = null;
   const o = heldO();
-  if (!o || o.type === undefined || isF(o) || isG(o) || ds) return o ? say('Not in the table.') : showTable();
-  const q = !phone() && rowFor(o),
-    ids = picked()
-      .filter(x => x.type === o.type)
-      .map(x => x.id);
-  if (!q || otE.hidden) {
-    TROW = new Set(ids.length ? ids : [o.id]);
-    ROWAT = { ids: [...TROW] };
-    showTable();
-    const c = [...tabE.querySelectorAll('.oc[data-i]')].find(e => e.dataset.i.split(' ').includes(String(o.id)));
-    if (!c) {
-      ROWAT = null;
-      return say(ty(o.type).name + ' is not in the table.');
-    }
-    c.closest('tr').classList.add('at_');
-    c.closest('tr').scrollIntoView({ block: 'center' });
-    if (col) openCell(tabE, '', o.id, col);
-    else say('Shift+T goes back.');
-    return;
+  if (!o) return drawer('R');
+  if (o.type === undefined || isF(o) || isG(o) || ds) return say('Not in the table.');
+  if (!col && ROWAT && ROWAT.id === o.id && !tabE.hidden) {
+    const w = ROWAT;
+    ROWAT = null;
+    setView(w.v);
+    return w.shut ? drawer('R', 0) : undefined;
   }
-  if (col) return openCell(otE, q.k, o.id, col);
-  ROWAT = { Z, off: [...off], ap };
-  toDesk();
-  const e = OT.els[rowsNow_.indexOf(q.k)],
-    a = e && e.getBoundingClientRect(),
-    r = stE.getBoundingClientRect();
-  if (a && (a.bottom > r.bottom - 30 || a.top < r.top + BAR + 20)) {
-    off = [off[0], off[1] + r.top + r.height / 2 - a.top];
-    render();
-  }
+  const w = { id: o.id, shut: tabE.hidden, v: TV };
+  if (!showRow(o.id)) return say(ty(o.type).name + ' is not in the table.');
+  if (col) return openCell('', o.id, col);
+  ROWAT = w;
   say('Enter to type in it. Shift+T goes back.');
-}
-function offRow() {
-  const w = ROWAT;
-  ROWAT = null;
-  if (w.ids) {
-    hideTable();
-    sel = new Set(w.ids.filter(byId));
-    TROW = new Set();
-    over();
-    return panel();
-  }
-  if (w.ap !== ap) return;
-  const z0 = Z,
-    o0 = [...off];
-  Z = w.Z;
-  off = w.off;
-  render();
-  fly(z0, o0);
-}
-// a wide sheet leaves little room for the table, so one button goes to the rest of it and the same one comes back
-const moreE = E('button', { id: 'more_', type: 'button' });
-moreE.onclick = () => {
-  moreE.blur();
-  offPage() ? jump(ap) : toDesk();
-};
-stE.append(moreE);
-function seatMore(r, pb) {
-  const away = offPage(),
-    cut = !otE.hidden && OT.els.length && pb[2] + (OT.w + 0.56) * D.scale * Z > r.width + 40;
-  moreE.hidden = !(away || (cut && T.k === 'select' && pb[2] < r.width - 60));
-  moreE.textContent = away ? '\u2039 Back to the page' : 'More \u203a';
-  moreE.className = away ? 'back' : '';
 }
 addEventListener(
   'keydown',
@@ -392,7 +309,6 @@ addEventListener(
   },
   true
 );
-
 cv.addEventListener(
   'pointerdown',
   () => {
