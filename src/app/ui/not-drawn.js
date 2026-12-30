@@ -1,7 +1,6 @@
 // The foot of the table: everything it knows that is not in this drawing yet
 /* what is not in the drawing yet, at the foot of the table: one line that opens to all of it, faint, each with its texture. Click one to draw it */
-let SPO = false,
-  SPF = 1;
+let SPO = false;
 const SPIC = new Map(),
   // a wide piece of it, at a scale where its texture reads
   sample_ = t => {
@@ -22,7 +21,7 @@ const SPIC = new Map(),
     return e;
   },
   // skip: what the table already lists as not drawn
-  spareBox = (plants, cols, skip = new Set()) => {
+  spareBox = (plants, skip) => {
     const G = spareOf(plants)
         .map(([h, l]) => [h, l.filter(q => !skip.has(q.t.id))])
         .filter(([, l]) => l.length),
@@ -36,10 +35,7 @@ const SPIC = new Map(),
         onclick: () => {
           SPO = !SPO;
           b.blur();
-          if (!tabE.hidden) return drawTable();
-          // all of it at once, even where there is little room beside the page
-          SPO ? SPF < 3 && toDesk() : offPage() && jump(ap);
-          over();
+          drawTable();
         }
       });
     if (!n) return '';
@@ -63,7 +59,7 @@ const SPIC = new Map(),
           title: 'Draw ' + lowF(q.name),
           onclick: () => {
             SPO = false;
-            hideTable();
+            clearTable();
             q.have ? drawT(q.t) : newThing(q.name);
           }
         },
@@ -76,6 +72,5 @@ const SPIC = new Map(),
       { className: 'spg' },
       ...G.map(([h, l]) => E('div', {}, E('b', { textContent: h }), ...l.map(one_)))
     );
-    if (cols) g.style.columnCount = cols;
     return E('div', { className: 'sp' }, b, ...(SPO ? [g] : []));
   };

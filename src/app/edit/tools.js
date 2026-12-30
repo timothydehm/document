@@ -148,6 +148,7 @@ const HINT = {
 function setTool(k, ...a) {
   const p = NEWP;
   NEWP = '';
+  if (k !== 'select') clearTable();
   if (k !== 'select' && offPage()) jump(ap);
   const x = takeTool(k, ...a);
   if (NEWT && (T.k !== 'draw' || opt.type !== NEWT)) unname();

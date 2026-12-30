@@ -9,7 +9,7 @@ const OTHERS = [
   [
     'table, legend, schedule, price, cost, total, budget, quantities, color, finish, pattern, hatch, material',
     'Open the table',
-    () => tabE.hidden && showTable()
+    () => drawer('R', 1)
   ],
   ['layer, layers, visibility', 'Hide'],
   ['north', 'Rotate view'],

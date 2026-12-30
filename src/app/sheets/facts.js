@@ -266,7 +266,7 @@ function editRow(h) {
   if (WASK !== q.k) return pickRow(q);
   pickRow(q);
   if (isEX(q.t) && !q.demo && h.fk && h.fk !== 'q')
-    return openCell(otE, q.k, undefined, /^(botanical|trunk)$/.test(h.fk) ? h.fk : 'name');
+    return openCell(q.k, q.ids[0], /^(botanical|trunk)$/.test(h.fk) ? h.fk : 'name');
   if (!h.fk || /^(q|drain|x:)/.test(h.fk) || isEX(q.t)) return;
   if (h.fk === 'note' && !q.t.notes) return;
   if (h.fk === 'tag' && isPL(q.t) && !isEX(q.t) && !q.pre)

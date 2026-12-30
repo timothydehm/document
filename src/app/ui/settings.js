@@ -2,17 +2,8 @@
 const lpE = E('div', { id: 'lp' }),
   hidE = E('div', { id: 'hid' }),
   setE = E('div', { id: 'sets' });
-const lwE = E('div', { id: 'lw' });
-lwE.append(lpE);
-stE.append(lwE);
+stE.append(lpE);
 lpE.append(pagesE, hidE, setE);
-/* the list is fixed to the left edge of the sheet, in inches of paper, like the table on the right, and to the edge of a picture on its own page. On a phone it stays at the edge of the window */
-const LT_ = 0.13,
-  LG = 0.16,
-  LK = LT_ / 11.5,
-  LPIN = () => phone(),
-  LIN = () => NW * LK + LG;
-thru(lwE, LPIN);
 let MSET = false;
 try {
   MSET = !!localStorage.getItem('desk-more');
@@ -58,7 +49,7 @@ function under() {
   setE.hidden = !!REFV;
   if (REFV) return;
   setE.replaceChildren(
-    headL(LPIN() ? (MSET ? '\u2212' : '+') + ' Settings' : 'Settings   ' + (MSET ? '\u2212' : '+'), MSET, () => {
+    headL((MSET ? '\u2212' : '+') + ' Settings', MSET, () => {
       MSET = !MSET;
       try {
         localStorage.setItem('desk-more', MSET ? 1 : '');
@@ -69,8 +60,7 @@ function under() {
   );
 }
 function openSet() {
-  if (offPage()) jump(ap);
-  if (phone()) lpE.classList.add('open');
+  drawer('L', 1);
   if (!MSET) setE.querySelector('.hd_').click();
 }
 function sheetFacts() {

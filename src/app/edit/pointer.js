@@ -824,7 +824,7 @@ cv.onpointerup = cv.onpointercancel = e => {
         lk = null;
         over();
         panel();
-        return openCell(otE, '', o.id, 'name');
+        return openCell('', o.id, 'name');
       }
       return editAt(
         bbox(corners(d.l.box).map(AS.u)),

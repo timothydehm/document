@@ -65,11 +65,11 @@ function lastSheet() {
 const VW = new Map(),
   vk = s => (s.kind === 'plan' ? 'L' + s.lay : s.id),
   keepView = () => {
-    if (WA) VW.set(vk(page()), { q: Z * WA, p: Sw(WO), w: room().width });
+    if (WA) VW.set(vk(page()), { q: Z * WA, p: Sw(WO), w: areaW() });
   },
   restore = s => {
     const v = VW.get(vk(s));
-    if (!v || Math.abs(v.w - room().width) > 2) return false;
+    if (!v || Math.abs(v.w - areaW()) > 2) return false;
     Z = v.q / WA;
     off = [v.p[0] - WO[0] * Z, v.p[1] - WO[1] * Z];
     render();
@@ -99,9 +99,7 @@ function goBack() {
   say('Back on ' + b.title + '.');
 }
 const fitView = () => {
-  const b = sBox(page()),
-    r = room(),
-    z = Math.min((r.width - 36) / (b[2] - b[0]), (r.height - 44) / (b[3] - b[1]));
+  const { z } = fitOf(sBox(page()));
   jump(Math.abs(Z / z - 1) < 0.05 ? 'site' : page().id);
 };
 // flipping lays the next page over this one, so linked pages line up exactly
@@ -221,37 +219,35 @@ function jump(v = 'site') {
   fitTo([b[0] - m, b[1] - m, b[2] + m, b[3] + m]);
 }
 
-/* the page holds still from sheet to sheet, with room for names on the left and notes on the right */
-let REFK = 1; // the list beside a picture, in proportion to it
+// in the middle of what the drawers leave free
 function fitTo(b) {
-  const r = stE.getBoundingClientRect(),
-    z0 = Z,
+  const z0 = Z,
     o0 = [...off],
-    w0 = b[2] - b[0],
-    h0 = b[3] - b[1],
-    ph_ = phone(),
-    t = BAR + 12,
-    H = r.height - t - (COARSE ? 100 : ONTOP() ? 14 : 48),
-    E0 = ph_ ? 8 : 12,
-    P_ = paperOf(),
-    // beside a picture the list is the size it is beside a sheet
-    lk_ = Math.min((r.width - 248) / (P_[0] + LIN()), H / P_[1]),
-    ref = REFV && !ph_,
-    LI = ph_ || ref ? 0 : LIN() * D.scale,
-    side = ref ? LIN() * lk_ : 0;
-  const k = Math.min((r.width - E0 - side - (ph_ || ref ? 8 : 236)) / (w0 + LI), H / h0) || 0.3,
-    left = E0 + side + LI * k;
-  Z = k;
-  REFK = lk_ / k;
-  off = [left - b[0] * Z, t + (ph_ ? 6 : Math.max(0, (H - h0 * Z) / 2)) - b[1] * Z];
+    f = fitOf(b);
+  Z = f.z;
+  off = f.off;
+  PUSH = null;
   render();
   fly(z0, o0);
 }
+// the page is out of sight, or nearly
+function offPage() {
+  if (REFV || ds || !$('#home').hidden) return false;
+  const b = pageBox(),
+    [l, t, r, h] = area(),
+    x = Math.min(b[2], r) - Math.max(b[0], l),
+    y = Math.min(b[3], h) - Math.max(b[1], t);
+  return x < (r - l) * 0.06 || y < (h - t) * 0.06;
+}
+// the sheet before or after this one
+function nextSheet(d) {
+  const l = sheets(),
+    n = l[l.findIndex(x => x.id === ap) + d];
+  if (n) goPage(n);
+}
 
-/* the table beside the sheet moves with the sheet */
+/* everything on the desk moves with the sheet */
 function soft(k, ms) {
   if (calm() || !$('#stat').animate) return;
-  ['#stat', '#ot', '#lead', '#lw'].forEach(s =>
-    $(s).animate(k, { duration: ms, easing: 'cubic-bezier(.32,.72,0,1)' })
-  );
+  ['#stat', '#lead'].forEach(s => $(s).animate(k, { duration: ms, easing: 'cubic-bezier(.32,.72,0,1)' }));
 }

@@ -10,11 +10,10 @@ const isPL = t => !!t && PLANTS.includes(t.look),
   its = q => q.ids.map(byId).filter(Boolean);
 // whether what is listed has plants, so a meadow's mix goes in their column
 let MB = true;
-/* the trees a change is for: the ones selected, or the whole row. TROW: what the table was opened for */
-let TROW = new Set();
+// the trees a change is for: the ones selected, or the whole row
 const someT = q => {
     const l = its(q),
-      s = l.filter(o => sel.has(o.id) || (!tabE.hidden && TROW.has(o.id)));
+      s = l.filter(o => sel.has(o.id));
     return s.length ? s : l;
   },
   allSame = (q, f, say_) => {

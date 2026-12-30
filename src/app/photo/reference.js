@@ -7,12 +7,6 @@ const refBox = () => {
     return bbox(corners([o.x, o.y, o.x + o.w, o.y + o.h]).map(AS.out));
   },
   fitRef = () => D.field && fitTo(refBox()),
-  // on the screen
-  refPx = () => {
-    // clear of what it is being matched to
-    const b = (T.k === 'align' && MATCH) || refBox();
-    return [...Sw(b), ...Sw([b[2], b[3]])];
-  },
   needRef = () => {
     if (!D.field) {
       pickFile('image/*,.pdf', f => bring(f, 1));
@@ -33,7 +27,6 @@ const front = k => {
 };
 function toRef(k) {
   if (ed) ed.blur();
-  hideTable();
   if (T.k !== 'select') setTool('select');
   sel.clear();
   lk = LV = null;
@@ -49,6 +42,7 @@ function toRef(k) {
   REFV = refKey(D.field);
   HLD = null;
   barSig = '';
+  seatDrawers();
   lensed(() => fitRef());
   render();
   strip();

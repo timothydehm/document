@@ -304,8 +304,7 @@ button.bx.on:hover {
 #desk .q {
   color: var(--red);
 }
-#desk button:hover,
-#desk .tot.on {
+#desk button:hover {
   background: var(--ink);
   color: var(--bg);
 }
@@ -328,38 +327,58 @@ button.bx.on:hover {
   white-space: nowrap;
 }
 
-/* ---------- left: the sheet list, its settings, and a reference photo's tools ---------- */
-#lw {
+/* ---------- the drawers: sheets on the left, the table on the right, each with its tab ---------- */
+#lp,
+#tabl {
   position: absolute;
-  inset: 0;
-  z-index: 5;
-  overflow: hidden;
-  transform-origin: 0 0;
-  pointer-events: none;
+  top: 30px;
+  bottom: var(--bh);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  font-size: 11.5px;
 }
 #lp {
-  position: absolute;
   left: 0;
-  top: 0;
-  padding: 0 0 14px;
-  font-size: 11.5px;
-  transform-origin: 0 0;
+  width: 212px;
+  border-right: 1px solid var(--ink);
 }
-#lp :is(button, select, label, input) {
-  pointer-events: auto;
+.dtab {
+  position: absolute;
+  top: 44px;
+  z-index: 6;
+  width: 26px;
+  height: 92px;
+  border: 1px solid var(--ink);
+  background: var(--bg);
+  writing-mode: vertical-rl;
 }
-.pw,
-.pgb,
-.addp,
-.ln_ {
-  height: 22px;
+#tabL {
+  transform: rotate(180deg);
+}
+.dtab.on {
+  background: var(--ink);
+  color: var(--bg);
+}
+.dtab:hover {
+  color: var(--red);
+}
+/* the sheets */
+#pages {
+  flex: 1 1 auto;
+  min-height: 90px;
+  padding: 10px 12px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 .pw {
-  flex: none;
   position: relative;
   display: flex;
-  align-items: center;
-  padding-right: 12px;
+  align-items: flex-end;
+  gap: 8px;
+  padding-bottom: 6px;
 }
 .pgb {
   flex: 1;
@@ -367,8 +386,20 @@ button.bx.on:hover {
   color: var(--mute);
   text-align: left;
 }
+.thumb {
+  display: block;
+  max-width: 120px;
+  height: 84px;
+  border: 1px solid rgba(22, 22, 22, 0.25);
+  background: #fff;
+}
+.pgb.on .thumb {
+  border-color: var(--red);
+  outline: 1px solid var(--red);
+}
 .pgb.on {
   color: var(--ink);
+  font-weight: 700;
 }
 .pgb:hover {
   color: var(--red);
@@ -378,12 +409,9 @@ button.bx.on:hover {
 }
 .pgb .nm {
   display: flex;
-  gap: 8px;
-  line-height: 22px;
+  gap: 7px;
+  line-height: 20px;
   white-space: nowrap;
-}
-.pgb.on .nm {
-  font-weight: 700;
 }
 .pgb .nm span {
   overflow: hidden;
@@ -391,27 +419,27 @@ button.bx.on:hover {
 }
 .pgb .nm small {
   flex: none;
-  width: 34px;
-  padding-left: 12px;
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
 }
-.pgb.on .nm small {
-  color: var(--ink);
+.pw .see {
+  margin-bottom: 2px;
 }
 .addp {
-  position: relative;
+  position: sticky;
+  bottom: -10px;
+  margin: 0 -12px -10px;
+  padding: 0 12px 4px;
+  background: var(--bg);
   display: block;
+  height: 28px;
   font-size: 0;
-  text-align: left;
 }
 .addp::before {
-  content: '+   Sheet';
-  padding-left: 12px;
+  content: '+ Sheet';
   color: var(--mute);
   font-size: 11.5px;
   line-height: 22px;
-  white-space: pre;
 }
 .addp:hover::before {
   color: var(--red);
@@ -426,9 +454,17 @@ button.bx.on:hover {
   cursor: pointer;
 }
 #hid,
-#sets {
-  margin-top: 14px;
-  padding: 0 12px;
+#sets,
+#refbar {
+  flex: 0 1 auto;
+  max-height: 62%;
+  padding: 6px 12px;
+  border-top: 1px solid var(--hair);
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+.ln_ {
+  height: 22px;
 }
 #hid:empty {
   display: none;
@@ -491,8 +527,7 @@ button.bx.on:hover {
 #refbar {
   display: flex;
   flex-direction: column;
-  margin-top: 16px;
-  padding: 0 12px;
+  max-height: none;
 }
 #refbar .ln_ > button {
   flex: 1;
@@ -534,55 +569,6 @@ button.bx.on:hover {
   stroke-width: 1.2;
   stroke-linejoin: round;
 }
-/* with no room beside the page it is a panel at the edge; otherwise it lines up on the page */
-#lp.pin {
-  top: 30px;
-  bottom: var(--bh);
-  padding-top: 9px;
-  border-right: 1px solid rgba(22, 22, 22, 0.28);
-  overflow: hidden auto;
-  background: var(--desk);
-  scrollbar-width: thin;
-  pointer-events: auto;
-}
-#lp:not(.pin) :is(#hid, #sets, #refbar) {
-  padding: 0;
-}
-#lp:not(.pin) .pw {
-  justify-content: flex-end;
-  gap: 9px;
-  padding: 0;
-}
-#lp:not(.pin) .pw:not(:has(.see)) {
-  padding-right: 25px;
-}
-#lp:not(.pin) .pgb {
-  flex: 0 1 auto;
-}
-#lp:not(.pin) .pgb .nm,
-#lp:not(.pin) .ln_:has(> .bx) {
-  flex-direction: row-reverse;
-}
-#lp:not(.pin) .pgb .nm small {
-  width: 22px;
-  padding: 0;
-  text-align: right;
-}
-#lp:not(.pin) :is(.addp, .hd_, .ac_) {
-  text-align: right;
-}
-#lp:not(.pin) .addp::before {
-  content: 'Sheet   +';
-  padding: 0 25px 0 0;
-}
-#lp:not(.pin) .hd_ {
-  padding-right: 25px;
-  white-space: pre;
-}
-#lp:not(.pin) .ac_ {
-  margin-left: auto;
-}
-
 /* ---------- bottom: what can be drawn, the tool in hand, or what is selected ---------- */
 #idle_,
 #dock,
@@ -824,23 +810,22 @@ button.bx.on:hover {
   color: var(--ink);
 }
 
-/* more of the table, or back to the page */
-#more_ {
+/* the magnifier */
+#lens {
   position: absolute;
-  z-index: 7;
-  right: 0;
-  top: calc(var(--bar, 30px) + 6px);
-  height: 26px;
-  padding: 0 12px;
-  border: 1px solid var(--ink);
-  border-right: 0;
-  background: var(--desk);
-}
-#more_.back {
-  right: auto;
   left: 0;
-  border: 1px solid var(--ink);
-  border-left: 0;
+  top: 0;
+  z-index: 5;
+  width: 136px;
+  height: 136px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  overflow: hidden;
+  background: #fff;
+  pointer-events: none;
+}
+#lens svg {
+  display: block;
 }
 
 /* ---------- typing a command: a box at the pointer, open while you type ---------- */
@@ -1021,82 +1006,25 @@ button.bx.on:hover {
   pointer-events: none;
 }
 
-/* ---------- the table beside the sheet, drawn at page scale ---------- */
-#ot {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  overflow: hidden;
-  transform-origin: 0 0;
-  pointer-events: none;
-}
-#otb {
-  position: absolute;
-  left: 0;
-  top: 0;
-  transform-origin: 0 0;
-  font-size: 20.25px;
-  line-height: 27px;
-}
-#ot .bx {
-  zoom: 1.7;
-}
-.or {
-  position: absolute;
-  left: 0;
-}
-.or .oc {
-  position: absolute;
-  top: 0;
-  min-height: 27px;
-  overflow: hidden;
-  text-align: left;
-  pointer-events: auto;
-}
-.or .cl {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: var(--n, 1);
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
-.oh .oc {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--mute);
-  white-space: nowrap;
-}
-.or .oc.n,
-.or .n .cl {
-  text-align: right;
-}
-.oh .oc.n {
-  justify-content: flex-end;
-}
+/* ---------- the table ---------- */
 /* the eye and the lock, beside a row and off the sheet. Never printed */
 .eks {
-  position: absolute;
-  top: 0;
-  left: -84px;
-  display: flex;
-  pointer-events: auto;
+  display: inline-flex;
+  gap: 4px;
+  margin-right: 8px;
+  vertical-align: top;
 }
 .ek {
-  width: 36px;
-  height: 27px;
-  padding: 0 4px;
-  border: 0;
-  background: none;
+  width: 16px;
+  height: 17px;
+  padding: 0;
   color: #8f8f8f;
-  cursor: pointer;
   opacity: 0;
 }
 .ek svg {
   display: block;
-  width: 27px;
-  height: 27px;
+  width: 16px;
+  height: 16px;
 }
 .ek path {
   fill: none;
@@ -1104,9 +1032,9 @@ button.bx.on:hover {
   stroke-width: 1.2;
   stroke-linejoin: round;
 }
-.or:hover .ek,
+.tr_:hover .ek,
 .ox .ek,
-.or.act .ek,
+.at_ .ek,
 .ek.on,
 .ek:focus-visible {
   opacity: 1;
@@ -1117,18 +1045,18 @@ button.bx.on:hover {
 .ek:hover {
   color: var(--red);
 }
-.or.dim .oc {
+.dim .oc {
   opacity: 0.45;
 }
-.ox .oc {
-  color: #8f8f8f;
-  white-space: nowrap;
+.ox td {
+  color: #7d7d7d;
 }
 /* what is not in the drawing yet */
+/* as wide as the table above it, and never what makes it wider */
 .sp {
-  position: absolute;
-  left: 0;
-  pointer-events: auto;
+  width: 0;
+  min-width: 100%;
+  padding: 14px 14px 0;
 }
 .sph {
   color: #8f8f8f;
@@ -1169,14 +1097,10 @@ button.bx.on:hover {
 .spi:is(:hover, :focus-visible) {
   color: var(--ink);
 }
-#tabl .sp {
-  position: static;
-  margin-top: 18px;
+.spg {
+  columns: 190px auto;
 }
-#tabl .spg {
-  columns: 210px auto;
-}
-#tabl .spi {
+.spi {
   line-height: 24px;
 }
 @media (pointer: coarse) {
@@ -1222,38 +1146,50 @@ button.oc:hover {
   display: none !important;
 }
 
-/* ---------- the whole table ---------- */
 #tabl {
-  position: absolute;
-  inset: 30px 0 0;
-  z-index: 8;
-  padding: 0 20px 40px;
-  overflow: auto;
-  background: var(--desk);
-  font-size: 11.5px;
+  right: 0;
+  /* the same on every sheet, so the page stays where it is from one to the next */
+  width: min(500px, 46%);
+  border-left: 1px solid var(--ink);
 }
-#tabl .th_ {
-  position: sticky;
-  left: 0;
-  top: 0;
-  z-index: 2;
+#tabl.all {
+  width: max-content;
+  min-width: min(500px, 46%);
+  max-width: calc(100% - var(--dl, 0px) - 64px);
+}
+.th_ {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 18px;
-  width: calc(100vw - 56px);
-  height: 36px;
-  background: var(--desk);
+  padding: 10px 14px 8px;
 }
-#tabl .th_ i {
+.th_ .seg {
   flex: 1;
+  max-width: 260px;
 }
-#tabl .th_ button {
-  font-size: 12px;
+.th_ > button {
   line-height: 26px;
   white-space: nowrap;
 }
-#tabl .th_ button:hover {
+.th_ > button:hover {
   color: var(--red);
+}
+.ts_ {
+  flex: 1;
+  position: relative;
+  padding: 0 0 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.tf_ {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  padding: 9px 14px;
+  border-top: 1px solid var(--ink);
+  font-weight: 700;
 }
 #tabl table {
   min-width: 100%;
@@ -1285,12 +1221,26 @@ button.oc:hover {
   border-bottom: 1px solid rgba(22, 22, 22, 0.5);
   font-weight: 700;
 }
-#tabl .at_ td {
-  background: rgb(196 45 28 / 0.1);
+/* the name stays in sight when the rest is scrolled */
+#tabl tr > :first-child:not([colspan]) {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--bg);
 }
-#tabl .sum td {
-  border-top: 1px solid var(--ink);
-  font-weight: 700;
+/* clear of the eye and the lock */
+#tabl tr > :first-child {
+  padding-left: 14px;
+}
+#tabl tr > th:first-child,
+#tabl tr > .nk:first-child {
+  padding-left: 58px;
+}
+#tabl tr.tr_:is(.hv, :hover) > td {
+  background: #dfdfdf;
+}
+#tabl tr.at_ > td:not(.h):not(.m) {
+  background: #e9ccc7;
 }
 #tabl .n {
   text-align: right;
@@ -1300,12 +1250,15 @@ button.oc:hover {
 }
 #tabl .oc {
   display: inline-block;
-  max-width: 340px;
+  max-width: 184px;
   overflow: hidden;
   line-height: 17px;
   text-overflow: ellipsis;
   vertical-align: top;
   white-space: nowrap;
+}
+#tabl.all .oc {
+  max-width: 340px;
 }
 #tabl .oc.no:not(:hover) {
   color: #8f8f8f;
@@ -1563,8 +1516,8 @@ button.ho:hover,
 #main.touch .pgb .nm {
   line-height: 34px;
 }
-#main.touch:has(#tabl:not([hidden])) #find {
-  display: none;
+#main.touch :is(#lp, #tabl) {
+  bottom: 75px;
 }
 
 /* ---------- narrow windows and phones ---------- */
@@ -1614,8 +1567,7 @@ button.ho:hover,
     background: var(--desk);
   }
   #lp {
-    right: 60px;
-    width: auto !important;
+    width: 80%;
   }
   #idle_ {
     overflow-x: auto;
@@ -1632,8 +1584,10 @@ button.ho:hover,
     max-height: 40vh;
     overflow: auto;
   }
-  #tabl {
-    padding: 0 10px 60px;
+  #tabl,
+  #tabl.all {
+    width: 100%;
+    max-width: none;
   }
   #top {
     height: 44px;

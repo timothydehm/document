@@ -312,8 +312,7 @@ button.bx.on:hover {
 #desk .q {
   color: var(--red);
 }
-#desk button:hover,
-#desk .tot.on {
+#desk button:hover {
   background: var(--ink);
   color: var(--bg);
 }
@@ -336,38 +335,58 @@ button.bx.on:hover {
   white-space: nowrap;
 }
 
-/* ---------- left: the sheet list, its settings, and a reference photo's tools ---------- */
-#lw {
+/* ---------- the drawers: sheets on the left, the table on the right, each with its tab ---------- */
+#lp,
+#tabl {
   position: absolute;
-  inset: 0;
-  z-index: 5;
-  overflow: hidden;
-  transform-origin: 0 0;
-  pointer-events: none;
+  top: 30px;
+  bottom: var(--bh);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  font-size: 11.5px;
 }
 #lp {
-  position: absolute;
   left: 0;
-  top: 0;
-  padding: 0 0 14px;
-  font-size: 11.5px;
-  transform-origin: 0 0;
+  width: 212px;
+  border-right: 1px solid var(--ink);
 }
-#lp :is(button, select, label, input) {
-  pointer-events: auto;
+.dtab {
+  position: absolute;
+  top: 44px;
+  z-index: 6;
+  width: 26px;
+  height: 92px;
+  border: 1px solid var(--ink);
+  background: var(--bg);
+  writing-mode: vertical-rl;
 }
-.pw,
-.pgb,
-.addp,
-.ln_ {
-  height: 22px;
+#tabL {
+  transform: rotate(180deg);
+}
+.dtab.on {
+  background: var(--ink);
+  color: var(--bg);
+}
+.dtab:hover {
+  color: var(--red);
+}
+/* the sheets */
+#pages {
+  flex: 1 1 auto;
+  min-height: 90px;
+  padding: 10px 12px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 .pw {
-  flex: none;
   position: relative;
   display: flex;
-  align-items: center;
-  padding-right: 12px;
+  align-items: flex-end;
+  gap: 8px;
+  padding-bottom: 6px;
 }
 .pgb {
   flex: 1;
@@ -375,8 +394,20 @@ button.bx.on:hover {
   color: var(--mute);
   text-align: left;
 }
+.thumb {
+  display: block;
+  max-width: 120px;
+  height: 84px;
+  border: 1px solid rgba(22, 22, 22, 0.25);
+  background: #fff;
+}
+.pgb.on .thumb {
+  border-color: var(--red);
+  outline: 1px solid var(--red);
+}
 .pgb.on {
   color: var(--ink);
+  font-weight: 700;
 }
 .pgb:hover {
   color: var(--red);
@@ -386,12 +417,9 @@ button.bx.on:hover {
 }
 .pgb .nm {
   display: flex;
-  gap: 8px;
-  line-height: 22px;
+  gap: 7px;
+  line-height: 20px;
   white-space: nowrap;
-}
-.pgb.on .nm {
-  font-weight: 700;
 }
 .pgb .nm span {
   overflow: hidden;
@@ -399,27 +427,27 @@ button.bx.on:hover {
 }
 .pgb .nm small {
   flex: none;
-  width: 34px;
-  padding-left: 12px;
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
 }
-.pgb.on .nm small {
-  color: var(--ink);
+.pw .see {
+  margin-bottom: 2px;
 }
 .addp {
-  position: relative;
+  position: sticky;
+  bottom: -10px;
+  margin: 0 -12px -10px;
+  padding: 0 12px 4px;
+  background: var(--bg);
   display: block;
+  height: 28px;
   font-size: 0;
-  text-align: left;
 }
 .addp::before {
-  content: '+   Sheet';
-  padding-left: 12px;
+  content: '+ Sheet';
   color: var(--mute);
   font-size: 11.5px;
   line-height: 22px;
-  white-space: pre;
 }
 .addp:hover::before {
   color: var(--red);
@@ -434,9 +462,17 @@ button.bx.on:hover {
   cursor: pointer;
 }
 #hid,
-#sets {
-  margin-top: 14px;
-  padding: 0 12px;
+#sets,
+#refbar {
+  flex: 0 1 auto;
+  max-height: 62%;
+  padding: 6px 12px;
+  border-top: 1px solid var(--hair);
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+.ln_ {
+  height: 22px;
 }
 #hid:empty {
   display: none;
@@ -499,8 +535,7 @@ button.bx.on:hover {
 #refbar {
   display: flex;
   flex-direction: column;
-  margin-top: 16px;
-  padding: 0 12px;
+  max-height: none;
 }
 #refbar .ln_ > button {
   flex: 1;
@@ -542,55 +577,6 @@ button.bx.on:hover {
   stroke-width: 1.2;
   stroke-linejoin: round;
 }
-/* with no room beside the page it is a panel at the edge; otherwise it lines up on the page */
-#lp.pin {
-  top: 30px;
-  bottom: var(--bh);
-  padding-top: 9px;
-  border-right: 1px solid rgba(22, 22, 22, 0.28);
-  overflow: hidden auto;
-  background: var(--desk);
-  scrollbar-width: thin;
-  pointer-events: auto;
-}
-#lp:not(.pin) :is(#hid, #sets, #refbar) {
-  padding: 0;
-}
-#lp:not(.pin) .pw {
-  justify-content: flex-end;
-  gap: 9px;
-  padding: 0;
-}
-#lp:not(.pin) .pw:not(:has(.see)) {
-  padding-right: 25px;
-}
-#lp:not(.pin) .pgb {
-  flex: 0 1 auto;
-}
-#lp:not(.pin) .pgb .nm,
-#lp:not(.pin) .ln_:has(> .bx) {
-  flex-direction: row-reverse;
-}
-#lp:not(.pin) .pgb .nm small {
-  width: 22px;
-  padding: 0;
-  text-align: right;
-}
-#lp:not(.pin) :is(.addp, .hd_, .ac_) {
-  text-align: right;
-}
-#lp:not(.pin) .addp::before {
-  content: 'Sheet   +';
-  padding: 0 25px 0 0;
-}
-#lp:not(.pin) .hd_ {
-  padding-right: 25px;
-  white-space: pre;
-}
-#lp:not(.pin) .ac_ {
-  margin-left: auto;
-}
-
 /* ---------- bottom: what can be drawn, the tool in hand, or what is selected ---------- */
 #idle_,
 #dock,
@@ -832,23 +818,22 @@ button.bx.on:hover {
   color: var(--ink);
 }
 
-/* more of the table, or back to the page */
-#more_ {
+/* the magnifier */
+#lens {
   position: absolute;
-  z-index: 7;
-  right: 0;
-  top: calc(var(--bar, 30px) + 6px);
-  height: 26px;
-  padding: 0 12px;
-  border: 1px solid var(--ink);
-  border-right: 0;
-  background: var(--desk);
-}
-#more_.back {
-  right: auto;
   left: 0;
-  border: 1px solid var(--ink);
-  border-left: 0;
+  top: 0;
+  z-index: 5;
+  width: 136px;
+  height: 136px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  overflow: hidden;
+  background: #fff;
+  pointer-events: none;
+}
+#lens svg {
+  display: block;
 }
 
 /* ---------- typing a command: a box at the pointer, open while you type ---------- */
@@ -1029,82 +1014,25 @@ button.bx.on:hover {
   pointer-events: none;
 }
 
-/* ---------- the table beside the sheet, drawn at page scale ---------- */
-#ot {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  overflow: hidden;
-  transform-origin: 0 0;
-  pointer-events: none;
-}
-#otb {
-  position: absolute;
-  left: 0;
-  top: 0;
-  transform-origin: 0 0;
-  font-size: 20.25px;
-  line-height: 27px;
-}
-#ot .bx {
-  zoom: 1.7;
-}
-.or {
-  position: absolute;
-  left: 0;
-}
-.or .oc {
-  position: absolute;
-  top: 0;
-  min-height: 27px;
-  overflow: hidden;
-  text-align: left;
-  pointer-events: auto;
-}
-.or .cl {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: var(--n, 1);
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
-.oh .oc {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--mute);
-  white-space: nowrap;
-}
-.or .oc.n,
-.or .n .cl {
-  text-align: right;
-}
-.oh .oc.n {
-  justify-content: flex-end;
-}
+/* ---------- the table ---------- */
 /* the eye and the lock, beside a row and off the sheet. Never printed */
 .eks {
-  position: absolute;
-  top: 0;
-  left: -84px;
-  display: flex;
-  pointer-events: auto;
+  display: inline-flex;
+  gap: 4px;
+  margin-right: 8px;
+  vertical-align: top;
 }
 .ek {
-  width: 36px;
-  height: 27px;
-  padding: 0 4px;
-  border: 0;
-  background: none;
+  width: 16px;
+  height: 17px;
+  padding: 0;
   color: #8f8f8f;
-  cursor: pointer;
   opacity: 0;
 }
 .ek svg {
   display: block;
-  width: 27px;
-  height: 27px;
+  width: 16px;
+  height: 16px;
 }
 .ek path {
   fill: none;
@@ -1112,9 +1040,9 @@ button.bx.on:hover {
   stroke-width: 1.2;
   stroke-linejoin: round;
 }
-.or:hover .ek,
+.tr_:hover .ek,
 .ox .ek,
-.or.act .ek,
+.at_ .ek,
 .ek.on,
 .ek:focus-visible {
   opacity: 1;
@@ -1125,18 +1053,18 @@ button.bx.on:hover {
 .ek:hover {
   color: var(--red);
 }
-.or.dim .oc {
+.dim .oc {
   opacity: 0.45;
 }
-.ox .oc {
-  color: #8f8f8f;
-  white-space: nowrap;
+.ox td {
+  color: #7d7d7d;
 }
 /* what is not in the drawing yet */
+/* as wide as the table above it, and never what makes it wider */
 .sp {
-  position: absolute;
-  left: 0;
-  pointer-events: auto;
+  width: 0;
+  min-width: 100%;
+  padding: 14px 14px 0;
 }
 .sph {
   color: #8f8f8f;
@@ -1177,14 +1105,10 @@ button.bx.on:hover {
 .spi:is(:hover, :focus-visible) {
   color: var(--ink);
 }
-#tabl .sp {
-  position: static;
-  margin-top: 18px;
+.spg {
+  columns: 190px auto;
 }
-#tabl .spg {
-  columns: 210px auto;
-}
-#tabl .spi {
+.spi {
   line-height: 24px;
 }
 @media (pointer: coarse) {
@@ -1230,38 +1154,50 @@ button.oc:hover {
   display: none !important;
 }
 
-/* ---------- the whole table ---------- */
 #tabl {
-  position: absolute;
-  inset: 30px 0 0;
-  z-index: 8;
-  padding: 0 20px 40px;
-  overflow: auto;
-  background: var(--desk);
-  font-size: 11.5px;
+  right: 0;
+  /* the same on every sheet, so the page stays where it is from one to the next */
+  width: min(500px, 46%);
+  border-left: 1px solid var(--ink);
 }
-#tabl .th_ {
-  position: sticky;
-  left: 0;
-  top: 0;
-  z-index: 2;
+#tabl.all {
+  width: max-content;
+  min-width: min(500px, 46%);
+  max-width: calc(100% - var(--dl, 0px) - 64px);
+}
+.th_ {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 18px;
-  width: calc(100vw - 56px);
-  height: 36px;
-  background: var(--desk);
+  padding: 10px 14px 8px;
 }
-#tabl .th_ i {
+.th_ .seg {
   flex: 1;
+  max-width: 260px;
 }
-#tabl .th_ button {
-  font-size: 12px;
+.th_ > button {
   line-height: 26px;
   white-space: nowrap;
 }
-#tabl .th_ button:hover {
+.th_ > button:hover {
   color: var(--red);
+}
+.ts_ {
+  flex: 1;
+  position: relative;
+  padding: 0 0 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.tf_ {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  padding: 9px 14px;
+  border-top: 1px solid var(--ink);
+  font-weight: 700;
 }
 #tabl table {
   min-width: 100%;
@@ -1293,12 +1229,26 @@ button.oc:hover {
   border-bottom: 1px solid rgba(22, 22, 22, 0.5);
   font-weight: 700;
 }
-#tabl .at_ td {
-  background: rgb(196 45 28 / 0.1);
+/* the name stays in sight when the rest is scrolled */
+#tabl tr > :first-child:not([colspan]) {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--bg);
 }
-#tabl .sum td {
-  border-top: 1px solid var(--ink);
-  font-weight: 700;
+/* clear of the eye and the lock */
+#tabl tr > :first-child {
+  padding-left: 14px;
+}
+#tabl tr > th:first-child,
+#tabl tr > .nk:first-child {
+  padding-left: 58px;
+}
+#tabl tr.tr_:is(.hv, :hover) > td {
+  background: #dfdfdf;
+}
+#tabl tr.at_ > td:not(.h):not(.m) {
+  background: #e9ccc7;
 }
 #tabl .n {
   text-align: right;
@@ -1308,12 +1258,15 @@ button.oc:hover {
 }
 #tabl .oc {
   display: inline-block;
-  max-width: 340px;
+  max-width: 184px;
   overflow: hidden;
   line-height: 17px;
   text-overflow: ellipsis;
   vertical-align: top;
   white-space: nowrap;
+}
+#tabl.all .oc {
+  max-width: 340px;
 }
 #tabl .oc.no:not(:hover) {
   color: #8f8f8f;
@@ -1571,8 +1524,8 @@ button.ho:hover,
 #main.touch .pgb .nm {
   line-height: 34px;
 }
-#main.touch:has(#tabl:not([hidden])) #find {
-  display: none;
+#main.touch :is(#lp, #tabl) {
+  bottom: 75px;
 }
 
 /* ---------- narrow windows and phones ---------- */
@@ -1622,8 +1575,7 @@ button.ho:hover,
     background: var(--desk);
   }
   #lp {
-    right: 60px;
-    width: auto !important;
+    width: 80%;
   }
   #idle_ {
     overflow-x: auto;
@@ -1640,8 +1592,10 @@ button.ho:hover,
     max-height: 40vh;
     overflow: auto;
   }
-  #tabl {
-    padding: 0 10px 60px;
+  #tabl,
+  #tabl.all {
+    width: 100%;
+    max-width: none;
   }
   #top {
     height: 44px;
@@ -13313,7 +13267,7 @@ function makeUnique() {
   let n;
   commit(() => (n = splitT(l, t)));
   say(n.name + ' is its own now. Type a name for it.');
-  if (!phone() && !ds) openCell(otE, '', l[0].id, 'name');
+  if (!phone() && !ds) openCell('', l[0].id, 'name');
 }
 // change a block right where it stands; every copy follows when you're done
 function editBlock(o) {
@@ -23242,7 +23196,7 @@ function editRow(h) {
   if (WASK !== q.k) return pickRow(q);
   pickRow(q);
   if (isEX(q.t) && !q.demo && h.fk && h.fk !== 'q')
-    return openCell(otE, q.k, undefined, /^(botanical|trunk)$/.test(h.fk) ? h.fk : 'name');
+    return openCell(q.k, q.ids[0], /^(botanical|trunk)$/.test(h.fk) ? h.fk : 'name');
   if (!h.fk || /^(q|drain|x:)/.test(h.fk) || isEX(q.t)) return;
   if (h.fk === 'note' && !q.t.notes) return;
   if (h.fk === 'tag' && isPL(q.t) && !isEX(q.t) && !q.pre)
@@ -24031,6 +23985,7 @@ function over() {
   }
   overGuides();
   overFollow();
+  overLens();
 }
 function overMain() {
   let h = (GRID || (drag && drag.moved && ['paper', 'size', 'label'].includes(drag.k))) && !ds ? gridSvg() : '';
@@ -24052,6 +24007,7 @@ function overMain() {
     const o = !sel.has(id) && byId(id);
     if (o) h += litUp(o);
   });
+  h += rowLit();
   if (ho && isF(ho) && isD(ho)) h += rect(fBox(ho), `fill="none" stroke="${RED}" stroke-width="1.2" opacity=".55"`);
   if (ds) {
     const v = lvOn();
@@ -24383,11 +24339,11 @@ function lastSheet() {
 const VW = new Map(),
   vk = s => (s.kind === 'plan' ? 'L' + s.lay : s.id),
   keepView = () => {
-    if (WA) VW.set(vk(page()), { q: Z * WA, p: Sw(WO), w: room().width });
+    if (WA) VW.set(vk(page()), { q: Z * WA, p: Sw(WO), w: areaW() });
   },
   restore = s => {
     const v = VW.get(vk(s));
-    if (!v || Math.abs(v.w - room().width) > 2) return false;
+    if (!v || Math.abs(v.w - areaW()) > 2) return false;
     Z = v.q / WA;
     off = [v.p[0] - WO[0] * Z, v.p[1] - WO[1] * Z];
     render();
@@ -24417,9 +24373,7 @@ function goBack() {
   say('Back on ' + b.title + '.');
 }
 const fitView = () => {
-  const b = sBox(page()),
-    r = room(),
-    z = Math.min((r.width - 36) / (b[2] - b[0]), (r.height - 44) / (b[3] - b[1]));
+  const { z } = fitOf(sBox(page()));
   jump(Math.abs(Z / z - 1) < 0.05 ? 'site' : page().id);
 };
 // flipping lays the next page over this one, so linked pages line up exactly
@@ -24539,39 +24493,37 @@ function jump(v = 'site') {
   fitTo([b[0] - m, b[1] - m, b[2] + m, b[3] + m]);
 }
 
-/* the page holds still from sheet to sheet, with room for names on the left and notes on the right */
-let REFK = 1; // the list beside a picture, in proportion to it
+// in the middle of what the drawers leave free
 function fitTo(b) {
-  const r = stE.getBoundingClientRect(),
-    z0 = Z,
+  const z0 = Z,
     o0 = [...off],
-    w0 = b[2] - b[0],
-    h0 = b[3] - b[1],
-    ph_ = phone(),
-    t = BAR + 12,
-    H = r.height - t - (COARSE ? 100 : ONTOP() ? 14 : 48),
-    E0 = ph_ ? 8 : 12,
-    P_ = paperOf(),
-    // beside a picture the list is the size it is beside a sheet
-    lk_ = Math.min((r.width - 248) / (P_[0] + LIN()), H / P_[1]),
-    ref = REFV && !ph_,
-    LI = ph_ || ref ? 0 : LIN() * D.scale,
-    side = ref ? LIN() * lk_ : 0;
-  const k = Math.min((r.width - E0 - side - (ph_ || ref ? 8 : 236)) / (w0 + LI), H / h0) || 0.3,
-    left = E0 + side + LI * k;
-  Z = k;
-  REFK = lk_ / k;
-  off = [left - b[0] * Z, t + (ph_ ? 6 : Math.max(0, (H - h0 * Z) / 2)) - b[1] * Z];
+    f = fitOf(b);
+  Z = f.z;
+  off = f.off;
+  PUSH = null;
   render();
   fly(z0, o0);
 }
+// the page is out of sight, or nearly
+function offPage() {
+  if (REFV || ds || !$('#home').hidden) return false;
+  const b = pageBox(),
+    [l, t, r, h] = area(),
+    x = Math.min(b[2], r) - Math.max(b[0], l),
+    y = Math.min(b[3], h) - Math.max(b[1], t);
+  return x < (r - l) * 0.06 || y < (h - t) * 0.06;
+}
+// the sheet before or after this one
+function nextSheet(d) {
+  const l = sheets(),
+    n = l[l.findIndex(x => x.id === ap) + d];
+  if (n) goPage(n);
+}
 
-/* the table beside the sheet moves with the sheet */
+/* everything on the desk moves with the sheet */
 function soft(k, ms) {
   if (calm() || !$('#stat').animate) return;
-  ['#stat', '#ot', '#lead', '#lw'].forEach(s =>
-    $(s).animate(k, { duration: ms, easing: 'cubic-bezier(.32,.72,0,1)' })
-  );
+  ['#stat', '#lead'].forEach(s => $(s).animate(k, { duration: ms, easing: 'cubic-bezier(.32,.72,0,1)' }));
 }
 
 // Showing one sheet lightly under another
@@ -25008,7 +24960,6 @@ stE.append(selE, printE, findE, $('#hint'));
 mainE.classList.toggle('touch', COARSE);
 bar.placeholder = 'Type a command';
 let PTR = null,
-  NW = 176,
   dragging_ = false;
 const usd = n => '$' + Math.round(n).toLocaleString(),
   heldO = () => (lk && labelOwner()) || picked()[0] || null;
@@ -25137,7 +25088,7 @@ const listed_ = (p, id) =>
 let CI = 0,
   DKSAY = 0;
 const nextCheck = () => {
-  hideTable();
+  clearTable();
   const L = cks();
   if (!L.length) return say('No issues.');
   const c = L[CI++ % L.length],
@@ -25155,7 +25106,7 @@ const nextCheck = () => {
   DKSAY = 0;
 };
 const deskOpen = id => {
-  hideTable();
+  clearTable();
   const p = pageFor(id);
   if (p && p.id !== ap) goPage(p);
   pickRow_(id);
@@ -25227,7 +25178,6 @@ function deskBar() {
   if (!AS || (barE.contains(document.activeElement) && document.activeElement.matches('select'))) return;
   const p = page(),
     n = nCk,
-    cost = cached('desk$', () => inPar(null, () => bid()).reduce((t, r) => t + (r.cost || 0), 0)),
     things = cached(
       'desk#',
       () => new Set(D.items.filter(o => o.type !== undefined && o.in && !o.only).map(o => o.type)).size
@@ -25237,7 +25187,6 @@ function deskBar() {
       p.id,
       p.title,
       n,
-      Math.round(cost),
       things,
       !!undo.length,
       phone(),
@@ -25283,59 +25232,40 @@ function deskBar() {
         ]
       : []),
     ...(RWAIT ? [top_('Reconnect folder', relink, 'q')] : []),
-    top_(
-      'Table' + (cost && !phone() ? '  ' + usd(cost) : ''),
-      () => (tabE.hidden ? showTable() : hideTable()),
-      'tot' + (tabE.hidden ? '' : ' on')
-    ),
+    ...(phone() ? [top_('Table', () => drawer('R'), 'tot')] : []),
     ...(n ? [top_(n + (n > 1 ? ' issues' : ' issue'), nextCheck, 'ck q')] : []),
     top_('Print', () => openPrint(!printing), 'pr')
   );
   roomFor();
 }
 
-// The whole table, in place of the sheet
+// What is in the table: its rows for the whole project, and copying, pasting and exporting them
 const tabE = E('div', { id: 'tabl', hidden: true });
 stE.append(tabE);
-const hideTable = () => {
-    if (tabE.hidden) return;
-    TROW = new Set();
-    if (ROWAT && ROWAT.ids) ROWAT = null;
-    tabE.hidden = true;
-    barSig = '';
-    deskBar();
-  },
-  showTable = () => {
-    sel.clear();
-    lk = null;
-    tabE.hidden = false;
-    barSig = '';
-    over();
-    drawTable();
-    deskBar();
-  };
 addEventListener('paste', e => {
   if (!AS || !$('#home').hidden || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName || '')) return;
   const t = e.clipboardData?.getData('text/plain') || '';
   if (!/\t/.test(t) || !/\n/.test(t.trim())) return;
   e.preventDefault();
   const m = pasteTab(t);
-  showTable();
+  setView('all');
+  drawer('R', 1);
   say(m);
 });
+// while the whole project's table covers the drawing: Esc or a command closes it, Ctrl+C copies it
 addEventListener(
   'keydown',
   e => {
-    if (tabE.hidden || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName || '')) return;
-    if (e.key === 'Escape' || (e.shiftKey && e.key.toLowerCase() === 't')) {
+    if (!AS || !covers() || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName || '')) return;
+    if (e.key === 'Escape') {
       e.preventDefault();
       e.stopImmediatePropagation();
-      ROWAT && ROWAT.ids ? offRow() : hideTable();
-    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && !String(getSelection())) {
+      drawer('R', 0);
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && !String(getSelection()) && !sel.size) {
       e.preventDefault();
       e.stopImmediatePropagation();
       copyTab();
-    } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) hideTable();
+    } else if (/^[a-z0-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) drawer('R', 0);
   },
   true
 );
@@ -25601,86 +25531,6 @@ function pasteTab(txt) {
   );
   return a || u ? [a && a + ' added', u && u + ' updated'].filter(Boolean).join(', ') + '.' : 'No new rows.';
 }
-function drawTable() {
-  if (tabE.hidden) return;
-  const L = tabRows(),
-    C = fullC(L),
-    st = [tabE.scrollLeft, tabE.scrollTop],
-    sum = L.reduce((s, q) => s + q.cost, 0),
-    w = (t, f) => {
-      const b = E('button', { type: 'button', textContent: t });
-      b.onclick = f;
-      return b;
-    },
-    H = E(
-      'div',
-      { className: 'th_' },
-      E('b', { textContent: 'Table' }),
-      w('Copy', copyTab),
-      w('Export CSV', () => give(slug(D.name) + '-table.csv', csv(outRows()))),
-      w('Paste rows', () => say('Press Ctrl+V to paste.')),
-      E('i'),
-      w('Close', hideTable)
-    );
-  const T_ = E('table'),
-    td = (e, c) => E('td', { className: c || '' }, e || ''),
-    hd = c => E('th', { className: c.n ? 'n' : '' }, E('span', {}, ...headC(c, L)));
-  T_.append(
-    E(
-      'tr',
-      {},
-      hd(C[0]),
-      E('th', { className: 'n', textContent: 'Qty' }),
-      ...C.slice(1).map(hd),
-      E('th', { textContent: 'Order' })
-    )
-  );
-  // the total is for what is new, so it comes before what was there
-  let told = false;
-  const total = () => {
-    if (!sum || told) return;
-    told = true;
-    T_.append(
-      E(
-        'tr',
-        { className: 'sum' },
-        td('Total'),
-        td(''),
-        ...C.slice(1).map(c => td(c.k === 'total' ? usd(sum) : '', 'n')),
-        td('')
-      )
-    );
-  };
-  let sec = '';
-  L.forEach(q => {
-    if (q.pre) total();
-    if (q.sec !== sec) {
-      sec = q.sec;
-      const h = E('td', { textContent: sec });
-      h.colSpan = C.length + 2;
-      T_.append(E('tr', { className: 'h' }, h));
-    }
-    T_.append(
-      E(
-        'tr',
-        {},
-        td(cellE(q, C[0], tabE)),
-        td(q.q === null ? '' : rq(q.q, q.unit) + (q.unit === 'EA' ? '' : ' ' + q.unit), 'n'),
-        ...C.slice(1).map(c => td(cellE(q, c, tabE), c.n ? 'n' : '')),
-        td(q.order)
-      )
-    );
-  });
-  if (!L.length) {
-    const h = E('td', { className: 'm', textContent: 'Empty.' });
-    h.colSpan = C.length + 2;
-    T_.append(E('tr', {}, h));
-  }
-  total();
-  tabE.replaceChildren(H, T_, spareBox(false, 0, new Set(L.filter(q => !q.pre).map(q => q.id))));
-  tabE.scrollLeft = st[0];
-  tabE.scrollTop = st[1];
-}
 
 // The columns of both tables: which fact each one is, what may be typed in it, and whether it prints
 const isPL = t => !!t && PLANTS.includes(t.look),
@@ -25694,11 +25544,10 @@ const isPL = t => !!t && PLANTS.includes(t.look),
   its = q => q.ids.map(byId).filter(Boolean);
 // whether what is listed has plants, so a meadow's mix goes in their column
 let MB = true;
-/* the trees a change is for: the ones selected, or the whole row. TROW: what the table was opened for */
-let TROW = new Set();
+// the trees a change is for: the ones selected, or the whole row
 const someT = q => {
     const l = its(q),
-      s = l.filter(o => sel.has(o.id) || (!tabE.hidden && TROW.has(o.id)));
+      s = l.filter(o => sel.has(o.id));
     return s.length ? s : l;
   },
   allSame = (q, f, say_) => {
@@ -26047,40 +25896,10 @@ const saveC = (q, c, v) => {
   if (!(c.save && c.save(q, v) !== null)) commit(() => c.put(q, v));
   if (l.length && l.length < n && !q.demo) say('Changed ' + l.length + ' of ' + n + ' trees.');
 };
-function cellEdit(el, q, c, host) {
+function cellEdit(el, q, c) {
   if (dragging_ || (c.ro && c.ro(q))) return;
   const v0 = String(c.raw ? c.raw(q) : c.get(q)),
-    F_ = host === otE ? fsO() : 11.5;
-  if (F_ < 11.5) {
-    const r = el.getBoundingClientRect(),
-      h = cv.getBoundingClientRect(),
-      a = Mw([r.left - h.left, r.top - h.top]),
-      b = Mw([
-        r.left - h.left + Math.max(6, Math.min(r.width, (String(c.get(q)).length || 1) * F_ * 0.6)),
-        r.bottom - h.top
-      ]);
-    const z_ = editAt(
-      [a[0], a[1], b[0], b[1]],
-      v0,
-      v => {
-        saveC(q, c, v.trim());
-        OT.sig = '';
-        seat();
-      },
-      {
-        name: c.h,
-        area: !!c.area,
-        list: c.list ? c.list(q) : null,
-        now: 1,
-        next: d => openCell(host, q.k, id0(q), c.k, d || 1)
-      }
-    );
-    if (ed) {
-      ed.focus({ preventScroll: true });
-      ed.select();
-    }
-    return z_;
-  }
+    F_ = 11.5;
   dragging_ = true;
   const i = E(c.area ? 'textarea' : 'input', {
       className: 'ci' + (c.n ? ' n' : ''),
@@ -26089,10 +25908,10 @@ function cellEdit(el, q, c, host) {
       spellcheck: false
     }),
     r = el.getBoundingClientRect(),
-    h = host.getBoundingClientRect();
+    h = tabS.getBoundingClientRect();
   if (c.area) i.rows = 1;
-  i.style.left = r.left - h.left + host.scrollLeft + 'px';
-  i.style.top = r.top - h.top + host.scrollTop + 'px';
+  i.style.left = r.left - h.left + tabS.scrollLeft + 'px';
+  i.style.top = r.top - h.top + tabS.scrollTop + 'px';
   i.style.minHeight = i.style.height = r.height + 'px';
   i.style.fontSize = F_ + 'px';
   i.style.lineHeight = Math.min(r.height, F_ * 1.5) - 2 + 'px';
@@ -26122,12 +25941,11 @@ function cellEdit(el, q, c, host) {
     dl && dl.remove();
     el.classList.remove('ed_');
     if (ok && v !== v0.trim()) saveC(q, c, v);
-    if (host === tabE) drawTable();
-    else {
-      OT.sig = '';
-      seat();
-    }
-    if (mv) openCell(host, row, id, c.k, mv);
+    HR = null;
+    TSIG = '';
+    drawTable();
+    over();
+    if (mv) openCell(row, id, c.k, mv);
   };
   i.onblur = () => end(true);
   i.oninput = grow;
@@ -26143,18 +25961,21 @@ function cellEdit(el, q, c, host) {
     }
   };
   el.classList.add('ed_');
-  host.append(i);
+  HR = q;
+  over();
+  tabS.append(i);
   i.focus({ preventScroll: true });
   i.select();
   grow();
 }
 // the row follows the thing, whatever it is called now
 const id0 = q => (isEX(q.t) && someT(q)[0] ? someT(q)[0].id : q.ids[0]);
-function openCell(host, row, id, k, mv) {
-  const all = [...host.querySelectorAll('.oc[data-e]')].filter(e => host === otE || e.offsetParent),
+function openCell(row, id, k, mv) {
+  if (!showRow(id, row)) return;
+  const K = COLS().map(c => c.k),
+    all = [...tabS.querySelectorAll('.oc[data-e]')],
     of_ = id === undefined ? [] : all.filter(e => e.dataset.i.split(' ').includes(String(id))),
-    L = of_.length ? of_ : all.filter(e => e.dataset.r === row),
-    K = host === otE ? OT.C.map(c => c.k) : COLS().map(c => c.k),
+    L = (of_.length ? of_ : all).filter((e, i, l) => e.dataset.r === (of_.length ? l[0].dataset.r : row)),
     at = K.indexOf(k),
     n = mv
       ? L.filter(e => (K.indexOf(e.dataset.c) - at) * mv > 0).sort(
@@ -26162,18 +25983,10 @@ function openCell(host, row, id, k, mv) {
         )[0]
       : L.find(e => e.dataset.c === k);
   if (!n) return;
-  if (host === otE) {
-    const a = n.getBoundingClientRect(),
-      s = stE.getBoundingClientRect(),
-      d = a.right > s.right - 14 ? s.right - 14 - a.right : a.left < s.left + 14 ? s.left + 14 - a.left : 0;
-    if (d) {
-      off = [off[0] + d, off[1]];
-      render();
-    }
-  }
+  n.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   n.click();
 }
-const cellE = (q, c, host, miss) => {
+const cellE = (q, c, miss) => {
   if (!c.on(q)) return E('div', { className: 'oc' + (c.n ? ' n' : '') });
   const v = String(c.get(q) ?? ''),
     ro = c.ro && c.ro(q),
@@ -26186,7 +25999,7 @@ const cellE = (q, c, host, miss) => {
     b.dataset.e = 1;
     b.onclick = e => {
       e.stopPropagation();
-      cellEdit(b, q, c, host);
+      cellEdit(b, q, c);
     };
   } else if (c.go)
     b.onclick = e => {
@@ -26201,8 +26014,7 @@ const cellE = (q, c, host, miss) => {
 
 // The foot of the table: everything it knows that is not in this drawing yet
 /* what is not in the drawing yet, at the foot of the table: one line that opens to all of it, faint, each with its texture. Click one to draw it */
-let SPO = false,
-  SPF = 1;
+let SPO = false;
 const SPIC = new Map(),
   // a wide piece of it, at a scale where its texture reads
   sample_ = t => {
@@ -26223,7 +26035,7 @@ const SPIC = new Map(),
     return e;
   },
   // skip: what the table already lists as not drawn
-  spareBox = (plants, cols, skip = new Set()) => {
+  spareBox = (plants, skip) => {
     const G = spareOf(plants)
         .map(([h, l]) => [h, l.filter(q => !skip.has(q.t.id))])
         .filter(([, l]) => l.length),
@@ -26237,10 +26049,7 @@ const SPIC = new Map(),
         onclick: () => {
           SPO = !SPO;
           b.blur();
-          if (!tabE.hidden) return drawTable();
-          // all of it at once, even where there is little room beside the page
-          SPO ? SPF < 3 && toDesk() : offPage() && jump(ap);
-          over();
+          drawTable();
         }
       });
     if (!n) return '';
@@ -26264,7 +26073,7 @@ const SPIC = new Map(),
           title: 'Draw ' + lowF(q.name),
           onclick: () => {
             SPO = false;
-            hideTable();
+            clearTable();
             q.have ? drawT(q.t) : newThing(q.name);
           }
         },
@@ -26277,43 +26086,20 @@ const SPIC = new Map(),
       { className: 'spg' },
       ...G.map(([h, l]) => E('div', {}, E('b', { textContent: h }), ...l.map(one_)))
     );
-    if (cols) g.style.columnCount = cols;
     return E('div', { className: 'sp' }, b, ...(SPO ? [g] : []));
   };
 
-// The table beside the sheet: a row a thing, a column a fact. The full table has the same columns
-/* beside the sheet, and fixed to it: laid out in inches of paper, so it moves and scales with the page like the rest of the drawing */
-const UO = 200,
-  otE = E('div', { id: 'ot' }),
-  otB = E('div', { id: 'otb' });
-otE.append(otB);
-stE.append(otE);
-let rowsNow_ = [];
-let OT = { sig: '', C: [], els: [] },
-  RK = '',
+// The table, in its drawer: a row a thing, a column a fact. It holds what is on this sheet, or everything in the project
+let TV = 'sheet',
+  RK = '', // a row picked that has nothing on the sheet to select
+  HR = null, // the row pointed at, or typed in
   WASK = '',
-  HK = '';
-const WCOL_ = {
-    name: 1.4,
-    botanical: 2.05,
-    material: 2.05,
-    finish: 0.95,
-    pattern: 1.15,
-    piece: 0.8,
-    size: 1.15,
-    trunk: 0.8,
-    root: 1,
-    price: 0.76,
-    total: 0.76,
-    note: 2.1,
-    width: 0.76,
-    height: 0.8,
-    spacing: 0.88,
-    detail: 0.85
-  },
-  GO = 0.16,
-  LO = 0.135,
-  fsO = () => S2 * 1.35 * D.scale * Z;
+  TSIG = '',
+  TROWS = [];
+const tabH = E('div', { className: 'th_' }),
+  tabS = E('div', { className: 'ts_' }),
+  tabF = E('div', { className: 'tf_' });
+tabE.append(tabH, tabS, tabF);
 /* which columns a sheet has comes from what the sheet is for, never from what happens to be on it */
 const colsOn = p => {
   const f = p.focus || [],
@@ -26332,6 +26118,40 @@ const colsOn = p => {
               : ['trunk'];
   return no ? all.filter(c => !c.full && !no.includes(c.k)) : all.filter(c => /^(name|note)$/.test(c.k));
 };
+// a sheet that prints a list has the same rows. Any other plan, or an enlargement of one, has what can be seen on it
+const listed = p => p.kind === 'plan' && !!sideOf(p),
+  seenOn = p =>
+    p.kind === 'plan'
+      ? lensed(() => here().filter(o => o.type !== undefined && !unseen(o) && onPage(o))).map(o => o.id)
+      : D.frames
+          .filter(f => f.on === p.id && f.t === 'view' && !f.map)
+          .flatMap(f => {
+            const s = bbox(srcPts(f)),
+              v = pg(f.set);
+            return D.items
+              .filter(o => {
+                if (o.type === undefined || o.only || !shownOn(o, v) || (v.when === 'after') !== !!o.in) return false;
+                const b = bbox(corners(bounds(o)));
+                return b[2] > s[0] && b[0] < s[2] && b[3] > s[1] && b[1] < s[3];
+              })
+              .map(o => o.id);
+          }),
+  sheetRows = p => {
+    if (!listed(p)) {
+      const s = new Set(seenOn(p));
+      return s.size ? tabRows().filter(q => q.ids.some(i => s.has(i))) : [];
+    }
+    const B_ = inPar(scope(p), () => bid());
+    return rowsOut()
+      .filter(q => q.t)
+      .sort((a, b) => a.c - b.c || a.y0 - b.y0)
+      .map(q => {
+        // not counted, so the sheet lists it under its notes
+        if (q.pre || q.k.startsWith('lo:')) return { ...q, sec: q.pre ? '' : 'Notes', q: null, unit: '' };
+        const r = B_.find(x => x.key === (q.demo ? q.kn : 'g:' + q.id));
+        return { ...q, sec: r ? r.sec : '', q: r ? r.q : null, unit: r ? r.unit : '' };
+      });
+  };
 const rowAt = (q, b) =>
     q.find(
       x =>
@@ -26340,187 +26160,54 @@ const rowAt = (q, b) =>
         b[0] >= x.x0 - 0.25 * D.scale &&
         b[0] < x.x1
     ),
+  // the row of the sheet's own list that is lit
   activeK = () => {
-    if (sel.size || lk) {
-      const l = picked(),
-        o = heldO();
-      if (!o || l.some(x => x.type !== o.type)) return '';
-      const q = rowFor(o);
-      return q ? q.k : '';
-    }
-    return RK;
+    if (!sel.size && !lk) return RK;
+    const o = heldO();
+    if (!o || picked().some(x => x.type !== o.type)) return '';
+    const q = rowFor(o);
+    return q ? q.k : '';
+  },
+  onRow = q => {
+    if (!sel.size && !lk) return !!RK && q.k === RK;
+    const o = heldO();
+    return !!o && o.type !== undefined && q.ids.includes(o.id) && picked().every(x => x.type === o.type);
   };
 const missOf = q =>
   cks()
     .filter(c => c.ts.includes(q.id) && / has no (botanical|planting size|root type)/.test(c.t))
     .map(c => c.t)
     .join(' ');
-function otable(r, pb) {
-  const p = page();
-  if (ds || phone() || REFV || !$('#home').hidden || p.kind !== 'plan' || !sideOf(p)) {
-    otE.hidden = true;
-    return '';
-  }
-  const L = rowsOut().filter(q => q.t),
-    A = D.scale,
-    flush = !underOf(p) && !(L[0] && L[0].N),
-    R = flush ? L : L.slice().sort((a, b) => a.c - b.c || a.y0 - b.y0),
-    A_ = activeK(),
-    MS = R.map(missOf),
-    top = MG + 0.2;
-  MB = p.when !== 'after' || p.focus.includes('plant');
-  const C = colsOn(p),
-    Y = R.map((q, j) => (flush ? (q.y0 - p.y) / A : top + 0.05 + j * 0.215)),
-    H = R.map(q => (flush ? (q.y1 - q.y0) / A : 0.215)),
-    // everything that was there before, in one go
-    // as many columns of them as there is room to see
-    plants_ = p.focus.includes('plant') && !p.focus.some(k => k !== 'plant'),
-    fits_ = Math.max(1, Math.min(6, Math.floor(((r.width - pb[2]) / (A * Z) - 0.6) / 2.1))),
-    old_ = p.when === 'after' && inPar(scope(p), () => real(1)).some(o => !o.in && o.type !== undefined),
-    sig = JSON.stringify([
-      p.id,
-      C.map(c => [c.k, printsC(c, R), ...R.map(q => (c.on(q) ? c.get(q) : 0))]),
-      MS,
-      Y,
-      H,
-      R.map(q => q.k),
-      D.eye,
-      D.lock,
-      old_,
-      p.when !== 'remove' && [
-        SPO,
-        SPO && fits_,
-        spareOf(plants_).map(([, l]) => l.map(q => q.name + q.t.fill + q.t.tone))
-      ],
-      !!COARSE
-    ]);
-  SPF = fits_;
-  rowsNow_ = R.map(q => q.k);
-  if (sig !== OT.sig && !dragging_) {
-    OT.sig = sig;
-    OT.C = C;
-    let x = 0;
-    const X = C.map((c, i) => {
-      if (i && C[i - 1].n && !c.n) x += 0.14;
-      const a = x;
-      x += WCOL_[c.k] || 1.2;
-      return a;
-    });
-    OT.w = x;
-    const put = (e, i, y, n) => {
-      const s = E('span', { className: 'cl' });
-      if (!e.querySelector('select') && !e.closest('.hh')) {
-        s.textContent = e.textContent;
-        s.style.setProperty('--n', n);
-        e.replaceChildren(s);
-      }
-      e.style.left = X[i] * UO + 'px';
-      e.style.width = ((WCOL_[C[i].k] || 1.2) - GO) * UO + 'px';
-      return e;
-    };
-    const hd = E(
-      'div',
-      { className: 'or oh', style: `top:${(top - 0.17) * UO}px` },
-      ...(R.length ? C : []).map((c, i) =>
-        put(E('div', { className: 'oc hh' + (c.n ? ' n' : '') }, ...headC(c, R)), i)
-      )
-    );
-    OT.els = R.map((q, j) => {
-      const n = Math.max(1, Math.floor((H[j] - 0.03) / LO)),
-        e = E(
-          'div',
-          { className: 'or', style: `top:${(flush ? (q.by - p.y) / A - 0.104 : Y[j] + 0.04) * UO}px` },
-          ...C.map((c, i) =>
-            put(
-              cellE(
-                q,
-                c,
-                otE,
-                c.need &&
-                  !c.get(q) &&
-                  MS[j].includes(
-                    { botanical: 'botanical', size: 'planting size', root: 'root type' }[c.k] || '\u0000'
-                  )
-              ),
-              i,
-              j,
-              n
-            )
-          )
-        );
-      e.onpointerenter = () => {
-        if (HK !== q.k) {
-          HK = q.k;
-          over();
-        }
-      };
-      e.onpointerleave = () => {
-        if (HK === q.k) {
-          HK = '';
-          over();
-        }
-      };
-      e.onclick = () => pickRow(q);
-      const keys = rowKeys(q);
-      if (keys.some(k => (D.eye || []).includes(k))) e.classList.add('dim');
-      e.append(eyeBtns(keys, c0(q)));
-      return e;
-    });
-    const last = R.length ? Y[R.length - 1] + H[R.length - 1] : top;
-    otB.replaceChildren(
-      hd,
-      ...OT.els,
-      ...(old_
-        ? [
-            E(
-              'div',
-              { className: 'or ox', style: `top:${(last + 0.14) * UO}px` },
-              E('div', { className: 'oc', textContent: 'Everything existing' }),
-              eyeBtns(['*'], 'Everything existing')
-            )
-          ]
-        : [])
-    );
-    if (p.when !== 'remove') {
-      const e = spareBox(plants_, fits_);
-      if (e) {
-        e.style.top = (last + (old_ ? 0.4 : 0.14)) * UO + 'px';
-        e.style.width = fits_ * 2.1 * UO + 'px';
-        otB.append(e);
-      }
-    }
-  }
-  MB = true;
-  const k = A * Z,
-    x0 = pb[2] + 0.56 * k,
-    Xr = x0 + (OT.w - GO) * k;
-  otE.hidden = false;
-  otB.style.transform = `translate(${x0}px,${pb[1]}px) scale(${k / UO})`;
-  let s = '';
-  const ln = (y, o) =>
-    `<path d="M${r1(x0 - 0.06 * k)} ${r1(y)}H${r1(Xr)}" stroke="#161616" stroke-opacity="${o}" shape-rendering="crispEdges"/>`;
-  R.forEach((q, j) => {
-    const y = pb[1] + Y[j] * k,
-      h = H[j] * k,
-      on = q.k === A_,
-      hv = q.k === HK || (hov && q.ids.includes(hov));
-    if (on || hv) {
-      const f = `fill="${on ? RED : '#161616'}" fill-opacity="${on ? 0.1 : 0.045}"`,
-        a = Sw([q.x0, q.y0]),
+const projectCost = () => cached('desk$', () => inPar(null, () => bid()).reduce((t, r) => t + (r.cost || 0), 0));
+/* the sheet prints its list too. What is lit in the table is lit there */
+function listWash() {
+  if (ds || REFV || !listed(page())) return '';
+  const A_ = activeK();
+  return rowsOut()
+    .map(q => {
+      const on = q.t && q.k === A_,
+        hv = q.t && ((HR && (HR.k === q.k || HR.ids.some(i => q.ids.includes(i)))) || (hov && q.ids.includes(hov)));
+      if (!on && !hv) return '';
+      const a = Sw([q.x0, q.y0]),
         b = Sw([q.x1, q.y1]);
-      s += flush
-        ? `<rect x="${a[0]}" y="${y}" width="${Xr - a[0]}" height="${h}" ${f}/>`
-        : `<rect x="${a[0]}" y="${a[1]}" width="${b[0] - a[0]}" height="${b[1] - a[1]}" ${f}/><rect x="${x0 - 0.06 * k}" y="${y}" width="${Xr - x0 + 0.06 * k}" height="${h}" ${f}/>`;
-    }
-    s += ln(y + h, 0.16);
-  });
-  return s + ln(pb[1] + (top + 0.005) * k, 0.75);
+      return `<rect x="${a[0]}" y="${a[1]}" width="${b[0] - a[0]}" height="${b[1] - a[1]}" fill="${on ? RED : '#161616'}" fill-opacity="${on ? 0.1 : 0.045}"/>`;
+    })
+    .join('');
 }
-const c0 = q => String(q.t.name),
+// what the row pointed at is, faintly, in the drawing
+const rowLit = () => {
+  if (!HR || drag || onDetail() || HR.ids.length > 300) return '';
+  const s = new Set(seenOn(page()));
+  return HR.ids
+    .filter(i => s.has(i) && !sel.has(i))
+    .map(i => litUp(byId(i)))
+    .join('');
+};
+const c0 = q => q.nm || String(q.t.name),
   // what the eye and the lock of a row act on
   rowKeys = q => {
     const l = [...new Set(its(q).map(eyeKey))];
-    return l.length ? l : [q.id];
+    return l.length || !q.id ? l : [q.id];
   };
 const pickRow = q => {
   lk = null;
@@ -26530,140 +26217,178 @@ const pickRow = q => {
   over();
   panel();
 };
-/* the wheel and the pan button work over the table as they do over the drawing */
-const thru = (w, no) => {
-  w.addEventListener(
-    'wheel',
-    e => {
-      if (no && no()) return;
-      e.preventDefault();
-      const a = document.activeElement;
-      if (a && a.matches('.ci')) a.blur();
-      cv.dispatchEvent(new WheelEvent('wheel', e));
-    },
-    { passive: false }
-  );
-  w.addEventListener(
-    'pointerdown',
-    e => {
-      if (e.button && !(no && no())) {
-        e.preventDefault();
-        cv.dispatchEvent(new PointerEvent('pointerdown', e));
-      }
-    },
-    true
-  );
-  w.addEventListener('contextmenu', e => e.preventDefault());
+const setView = v => {
+  if (TV === v) return;
+  makeRoom(() => {
+    TV = v;
+    drawTable();
+  });
 };
-thru(otE);
-cv.addEventListener(
-  'wheel',
-  () => {
-    const a = document.activeElement;
-    if (a && a.matches('.ci')) a.blur();
-  },
-  { capture: true, passive: true }
-);
-/* double-click beside the page to read the table, and again to see the page */
-const inDesk = e => !otE.hidden && e.clientX - cv.getBoundingClientRect().left > pageBox()[2];
-cv.addEventListener(
-  'dblclick',
-  e => {
-    if (T.k !== 'select' || sel.size || lk || ds || !inDesk(e)) return;
-    e.stopImmediatePropagation();
-    offPage() ? jump(ap) : toDesk();
-  },
-  true
-);
-// the table filling the window, with a sliver of the page at the left
-function toDesk() {
-  const r = stE.getBoundingClientRect(),
-    z0 = Z,
-    o0 = [...off],
-    b = sBox(page());
-  Z = Math.min((r.width - 24) / (OT.w + 0.71), 15 / (S2 * 1.35)) / D.scale;
-  off = [12 - (b[2] - 0.12 * D.scale) * Z, BAR + 12 - b[1] * Z];
-  render();
-  fly(z0, o0);
+function drawTable() {
+  if (tabE.hidden || dragging_ || !AS) return;
+  const p = page(),
+    all = TV === 'all';
+  MB = p.when !== 'after' || (p.focus || []).includes('plant');
+  const L = all ? tabRows() : sheetRows(p),
+    C = all || !listed(p) ? fullC(L) : colsOn(p),
+    MS = L.map(missOf),
+    old_ = !all && p.when === 'after' && inPar(scope(p), () => real(1)).some(o => !o.in && o.type !== undefined),
+    plants_ = !all && (p.focus || []).includes('plant') && !p.focus.some(k => k !== 'plant'),
+    more = all || (p.kind === 'plan' && p.when !== 'remove'),
+    qty = L.some(q => q.q !== null && q.q !== undefined),
+    sig = JSON.stringify([
+      TV,
+      p.id,
+      C.map(c => [c.k, printsC(c, L)]),
+      L.map(q => [q.k, q.sec, q.q, q.order, ...C.map(c => (c.on(q) ? c.get(q) : 0))]),
+      MS,
+      D.eye,
+      D.lock,
+      old_,
+      projectCost(),
+      SPO,
+      SPO && more && spareOf(plants_).map(([, l]) => l.map(q => q.name + q.t.fill + q.t.tone))
+    ]);
+  if (sig !== TSIG) {
+    TSIG = sig;
+    TROWS = L;
+    const w = (t, f) => Object.assign(E('button', { type: 'button', textContent: t }), { onclick: f }),
+      st = [tabS.scrollLeft, tabS.scrollTop];
+    tabE.classList.toggle('all', all);
+    tabH.replaceChildren(
+      segc(
+        [
+          ['sheet', 'This sheet'],
+          ['all', 'Whole project']
+        ],
+        TV,
+        setView
+      ),
+      ...(all
+        ? [
+            w('Copy', copyTab),
+            w('Export CSV', () => give(slug(D.name) + '-table.csv', csv(outRows()))),
+            w('Paste rows', () => say('Press Ctrl+V to paste.'))
+          ]
+        : [])
+    );
+    const T_ = E('table'),
+      cols = C.length + (qty ? 1 : 0) + (all ? 1 : 0),
+      td = (e, c) => E('td', { className: c || '' }, e || ''),
+      hd = c => E('th', { className: c.n ? 'n' : '' }, E('span', {}, ...headC(c, L))),
+      line = (t, className) => E('tr', { className }, E('td', { textContent: t, colSpan: cols })),
+      need = { botanical: 'botanical', size: 'planting size', root: 'root type' };
+    if (L.length)
+      T_.append(
+        E(
+          'tr',
+          {},
+          hd(C[0]),
+          ...(qty ? [E('th', { className: 'n', textContent: 'Qty' })] : []),
+          ...C.slice(1).map(hd),
+          ...(all ? [E('th', { textContent: 'Order' })] : [])
+        )
+      );
+    let sec = '';
+    L.forEach((q, j) => {
+      if (q.sec !== sec && (all || q.sec)) T_.append(line(q.sec, 'h'));
+      sec = q.sec;
+      const keys = q.t ? rowKeys(q) : [],
+        n = td(cellE(q, C[0]));
+      if (!keys.length) n.className = 'nk';
+      else n.prepend(eyeBtns(keys, c0(q)));
+      const e = E(
+        'tr',
+        { className: 'tr_' + (keys.length && keys.some(k => (D.eye || []).includes(k)) ? ' dim' : '') },
+        n,
+        ...(qty
+          ? [
+              td(
+                q.q === null || q.q === undefined ? '' : rq(q.q, q.unit) + (q.unit === 'EA' ? '' : ' ' + q.unit),
+                'n'
+              )
+            ]
+          : []),
+        ...C.slice(1).map(c =>
+          td(cellE(q, c, c.need && !!need[c.k] && c.on(q) && !c.get(q) && MS[j].includes(need[c.k])), c.n ? 'n' : '')
+        ),
+        ...(all ? [td(q.order)] : [])
+      );
+      e.dataset.k = q.k;
+      e.onpointerenter = () => pointRow(q);
+      e.onpointerleave = () => pointRow(null);
+      e.onclick = () => {
+        pickRow(q);
+        reveal();
+      };
+      T_.append(e);
+    });
+    if (old_)
+      T_.append(
+        E(
+          'tr',
+          { className: 'tr_ ox' },
+          Object.assign(E('td', {}, eyeBtns(['*'], 'Everything existing'), 'Everything existing'), { colSpan: cols })
+        )
+      );
+    if (!L.length) T_.append(line('Nothing to list on this sheet.', 'm'));
+    tabS.replaceChildren(T_, more ? spareBox(plants_, new Set(all ? L.filter(q => !q.pre).map(q => q.id) : [])) : '');
+    [tabS.scrollLeft, tabS.scrollTop] = st;
+    const cost = projectCost();
+    tabF.hidden = !cost;
+    tabF.replaceChildren(E('span', { textContent: 'Project total' }), E('span', { textContent: usd(cost) }));
+  }
+  MB = true;
+  litRows();
 }
-// the page is out of sight, or nearly
-function offPage() {
-  if (REFV || ds || phone() || !$('#home').hidden) return false;
-  const b = pageBox(),
-    r = stE.getBoundingClientRect(),
-    w = Math.min(b[2], r.width) - Math.max(b[0], 0),
-    h = Math.min(b[3], r.height) - Math.max(b[1], BAR);
-  return w < r.width * 0.12 || h < r.height * 0.12;
+function pointRow(q) {
+  if (dragging_ || (HR && HR.k) === (q && q.k)) return;
+  HR = q;
+  over();
+}
+// the rows of what is selected, and of what the pointer is on in the drawing
+function litRows() {
+  if (tabE.hidden) return;
+  [...tabS.querySelectorAll('tr[data-k]')].forEach((e, i) => {
+    const q = TROWS[i];
+    if (!q) return;
+    e.classList.toggle('at_', onRow(q));
+    e.classList.toggle('hv', !!hov && q.ids.includes(hov));
+  });
 }
 /* from a thing to its row, and back again. col: a cell to open there */
 let ROWAT = null;
+// opens the drawer at the row a thing is in, on the sheet's table if it has one
+function showRow(id, row) {
+  const find = () => {
+    const i = TROWS.findIndex(q => (id === undefined ? q.k === row : q.ids.includes(id)));
+    return i < 0 ? null : tabS.querySelectorAll('tr[data-k]')[i];
+  };
+  drawer('R', 1);
+  drawTable();
+  let e = find();
+  if (!e) {
+    setView(TV === 'all' ? 'sheet' : 'all');
+    e = find();
+  }
+  if (e) e.scrollIntoView({ block: 'nearest' });
+  return e;
+}
 function toRow(col) {
-  if (ROWAT && !col && (ROWAT.ids || offPage())) return offRow();
-  ROWAT = null;
   const o = heldO();
-  if (!o || o.type === undefined || isF(o) || isG(o) || ds) return o ? say('Not in the table.') : showTable();
-  const q = !phone() && rowFor(o),
-    ids = picked()
-      .filter(x => x.type === o.type)
-      .map(x => x.id);
-  if (!q || otE.hidden) {
-    TROW = new Set(ids.length ? ids : [o.id]);
-    ROWAT = { ids: [...TROW] };
-    showTable();
-    const c = [...tabE.querySelectorAll('.oc[data-i]')].find(e => e.dataset.i.split(' ').includes(String(o.id)));
-    if (!c) {
-      ROWAT = null;
-      return say(ty(o.type).name + ' is not in the table.');
-    }
-    c.closest('tr').classList.add('at_');
-    c.closest('tr').scrollIntoView({ block: 'center' });
-    if (col) openCell(tabE, '', o.id, col);
-    else say('Shift+T goes back.');
-    return;
+  if (!o) return drawer('R');
+  if (o.type === undefined || isF(o) || isG(o) || ds) return say('Not in the table.');
+  if (!col && ROWAT && ROWAT.id === o.id && !tabE.hidden) {
+    const w = ROWAT;
+    ROWAT = null;
+    setView(w.v);
+    return w.shut ? drawer('R', 0) : undefined;
   }
-  if (col) return openCell(otE, q.k, o.id, col);
-  ROWAT = { Z, off: [...off], ap };
-  toDesk();
-  const e = OT.els[rowsNow_.indexOf(q.k)],
-    a = e && e.getBoundingClientRect(),
-    r = stE.getBoundingClientRect();
-  if (a && (a.bottom > r.bottom - 30 || a.top < r.top + BAR + 20)) {
-    off = [off[0], off[1] + r.top + r.height / 2 - a.top];
-    render();
-  }
+  const w = { id: o.id, shut: tabE.hidden, v: TV };
+  if (!showRow(o.id)) return say(ty(o.type).name + ' is not in the table.');
+  if (col) return openCell('', o.id, col);
+  ROWAT = w;
   say('Enter to type in it. Shift+T goes back.');
-}
-function offRow() {
-  const w = ROWAT;
-  ROWAT = null;
-  if (w.ids) {
-    hideTable();
-    sel = new Set(w.ids.filter(byId));
-    TROW = new Set();
-    over();
-    return panel();
-  }
-  if (w.ap !== ap) return;
-  const z0 = Z,
-    o0 = [...off];
-  Z = w.Z;
-  off = w.off;
-  render();
-  fly(z0, o0);
-}
-// a wide sheet leaves little room for the table, so one button goes to the rest of it and the same one comes back
-const moreE = E('button', { id: 'more_', type: 'button' });
-moreE.onclick = () => {
-  moreE.blur();
-  offPage() ? jump(ap) : toDesk();
-};
-stE.append(moreE);
-function seatMore(r, pb) {
-  const away = offPage(),
-    cut = !otE.hidden && OT.els.length && pb[2] + (OT.w + 0.56) * D.scale * Z > r.width + 40;
-  moreE.hidden = !(away || (cut && T.k === 'select' && pb[2] < r.width - 60));
-  moreE.textContent = away ? '\u2039 Back to the page' : 'More \u203a';
-  moreE.className = away ? 'back' : '';
 }
 addEventListener(
   'keydown',
@@ -26675,7 +26400,6 @@ addEventListener(
   },
   true
 );
-
 cv.addEventListener(
   'pointerdown',
   () => {
@@ -26694,14 +26418,30 @@ let coverTimer = 0,
 function strip() {
   const l = sheets(),
     list = $('#pages');
-  NW = Math.min(250, Math.max(178, ...l.map(s => s.title.length * 7 + 74)));
   document.title = D.name + ' · Document';
+  const at = list.scrollTop;
   list.replaceChildren(...l.map(pageRow), addPageRow());
-  if (!tabE.hidden && !dragging_) drawTable();
+  list.scrollTop = at;
+  if (STAT !== ap) seeSheet();
+  drawTable();
   deskBar();
   under();
   stripRefs();
   later();
+}
+// the sheet you are on is always in sight in the list
+let STAT = 0;
+function seeSheet() {
+  const list = $('#pages'),
+    e = $('#pages .on');
+  if (!e || lpE.hidden || !list.clientHeight) return;
+  STAT = ap;
+  const a = list.getBoundingClientRect(),
+    b = e.getBoundingClientRect(),
+    // the line that adds a sheet stays at the foot of the list
+    low = a.bottom - 34;
+  if (b.top < a.top + 6) list.scrollTop += b.top - a.top - 10;
+  else if (b.bottom > low) list.scrollTop += b.bottom - low;
 }
 function pageRow(s) {
   const name = E('button', {
@@ -26713,6 +26453,7 @@ function pageRow(s) {
     }),
     row = E('div', { className: 'pw' }, name);
   name.append(
+    ...(phone() ? [] : [thumbOf(s)]),
     E(
       'span',
       { className: 'nm' },
@@ -26785,49 +26526,106 @@ function later() {
       nCk = checks().length;
       deskBar();
       if (phone()) return;
-      LW = 0.42;
-      try {
-        const s = coverOf(),
-          [W, H] = paperOf(s),
-          k = 150 / (W * D.scale);
-        let h = '';
-        onSheet(s, (kd, l, Tf, z, box) => {
-          const T_ = p => {
-              const q = Tf(p);
-              return [(q[0] - s.x) * k, (q[1] - s.y) * k];
-            },
-            c = svg(l, T_, z * k);
-          if (box) {
-            const a = [(box[0] - s.x) * k, (box[1] - s.y) * k],
-              w = (box[2] - box[0]) * k,
-              g = (box[3] - box[1]) * k;
-            h += `<svg x="${a[0]}" y="${a[1]}" width="${w}" height="${g}" viewBox="${a[0]} ${a[1]} ${w} ${g}">${c}</svg>`;
-          } else h += c;
-        });
-        COVER = `<svg viewBox="0 0 150 ${r1((150 * H) / W)}">${h}</svg>`;
-      } finally {
-        LW = 1;
-      }
+      const s = coverOf(),
+        [W, H] = paperOf(s);
+      COVER = `<svg viewBox="0 0 150 ${r1((150 * H) / W)}">${sheetSvg(s, 150)}</svg>`;
+      thumbsSoon();
     },
     rT > 120 ? 900 : 350
   );
+}
+// a sheet as a small picture, w wide
+function sheetSvg(s, w) {
+  LW = 0.42;
+  try {
+    const k = w / (paperOf(s)[0] * D.scale);
+    let h = '';
+    onSheet(s, (kd, l, Tf, z, box) => {
+      const T_ = p => {
+          const q = Tf(p);
+          return [(q[0] - s.x) * k, (q[1] - s.y) * k];
+        },
+        c = svg(l, T_, z * k);
+      if (box) {
+        const a = [(box[0] - s.x) * k, (box[1] - s.y) * k],
+          w = (box[2] - box[0]) * k,
+          g = (box[3] - box[1]) * k;
+        h += `<svg x="${a[0]}" y="${a[1]}" width="${w}" height="${g}" viewBox="${a[0]} ${a[1]} ${w} ${g}">${c}</svg>`;
+      } else h += c;
+    });
+    return h;
+  } finally {
+    LW = 1;
+  }
+}
+/* the pictures in the list. The sheet in hand is redrawn soon after a change, the others one by one once the hands are still */
+const THUMB = new Map(),
+  TW_ = 120;
+let thT = 0,
+  thQ = [],
+  thAt = 0;
+['pointermove', 'pointerdown', 'keydown', 'wheel'].forEach(k =>
+  addEventListener(k, () => (thAt = performance.now()), { capture: true, passive: true })
+);
+function thumbOf(s) {
+  const [W, H] = paperOf(s);
+  let t = THUMB.get(s.id);
+  if (!t) THUMB.set(s.id, (t = { c: E('canvas', { className: 'thumb' }), h: '' }));
+  t.c.style.aspectRatio = W + '/' + H;
+  return t.c;
+}
+function thumbsSoon(ms = 250) {
+  clearTimeout(thT);
+  if (lpE.hidden || phone()) return;
+  const l = sheets().map(s => s.id);
+  // this one, then any with no picture yet, then the rest
+  const none = i => !(THUMB.get(i) || {}).h,
+    rest = l.filter(i => i !== ap);
+  thQ = [...l.filter(i => i === ap), ...rest.filter(none), ...rest.filter(i => !none(i))];
+  [...THUMB.keys()].forEach(i => l.includes(i) || THUMB.delete(i));
+  thT = setTimeout(thumbNext, ms);
+}
+function thumbNext() {
+  const s = byId(thQ[0]);
+  if (!s || lpE.hidden) return;
+  const old = THUMB.get(s.id);
+  if (drag || (s.id !== ap && old && old.h && performance.now() - thAt < 900)) {
+    thT = setTimeout(thumbNext, 300);
+    return;
+  }
+  thQ.shift();
+  drawThumb(s);
+  thT = setTimeout(thumbNext, 30);
+}
+function drawThumb(s) {
+  const [W, H] = paperOf(s),
+    w = TW_ * 2,
+    h = Math.round((w * H) / W),
+    c = thumbOf(s),
+    t = THUMB.get(s.id),
+    g = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${TW_} ${r1((TW_ * H) / W)}">${sheetSvg(s, TW_)}</svg>`;
+  if (g === t.h) return;
+  t.h = g;
+  const u = URL.createObjectURL(new Blob([g], { type: 'image/svg+xml' })),
+    i = new Image(),
+    done = () => URL.revokeObjectURL(u);
+  i.onload = () => {
+    done();
+    if (t.h !== g) return;
+    c.width = w;
+    c.height = h;
+    c.getContext('2d').drawImage(i, 0, 0, w, h);
+  };
+  i.onerror = done;
+  i.src = u;
 }
 
 // Left: this sheet's settings, and what can be added to it
 const lpE = E('div', { id: 'lp' }),
   hidE = E('div', { id: 'hid' }),
   setE = E('div', { id: 'sets' });
-const lwE = E('div', { id: 'lw' });
-lwE.append(lpE);
-stE.append(lwE);
+stE.append(lpE);
 lpE.append(pagesE, hidE, setE);
-/* the list is fixed to the left edge of the sheet, in inches of paper, like the table on the right, and to the edge of a picture on its own page. On a phone it stays at the edge of the window */
-const LT_ = 0.13,
-  LG = 0.16,
-  LK = LT_ / 11.5,
-  LPIN = () => phone(),
-  LIN = () => NW * LK + LG;
-thru(lwE, LPIN);
 let MSET = false;
 try {
   MSET = !!localStorage.getItem('desk-more');
@@ -26873,7 +26671,7 @@ function under() {
   setE.hidden = !!REFV;
   if (REFV) return;
   setE.replaceChildren(
-    headL(LPIN() ? (MSET ? '\u2212' : '+') + ' Settings' : 'Settings   ' + (MSET ? '\u2212' : '+'), MSET, () => {
+    headL((MSET ? '\u2212' : '+') + ' Settings', MSET, () => {
       MSET = !MSET;
       try {
         localStorage.setItem('desk-more', MSET ? 1 : '');
@@ -26884,8 +26682,7 @@ function under() {
   );
 }
 function openSet() {
-  if (offPage()) jump(ap);
-  if (phone()) lpE.classList.add('open');
+  drawer('L', 1);
   if (!MSET) setE.querySelector('.hd_').click();
 }
 function sheetFacts() {
@@ -27136,6 +26933,136 @@ function addMenu(x) {
   return s;
 }
 
+// The two drawers over the desk: the sheets on the left, the table on the right. A tab or a key opens one, and it stays until it is closed
+let DRW = { L: 1, R: 0 },
+  PUSH = null; // where the page was before a drawer moved it
+try {
+  DRW = { ...DRW, ...JSON.parse(localStorage.getItem('desk-drawers') || '{}') };
+} catch (e) {}
+const TABW = 26,
+  DRE = { L: lpE, R: tabE },
+  tabOf = (k, name, key) => {
+    const b = E('button', {
+      type: 'button',
+      className: 'dtab',
+      id: 'tab' + k,
+      textContent: name,
+      title: 'Key ' + key
+    });
+    b.onclick = () => {
+      b.blur();
+      drawer(k);
+    };
+    stE.append(b);
+    return b;
+  },
+  DTAB = { L: tabOf('L', 'Sheets', '['), R: tabOf('R', 'Table', ']') },
+  // a picture's own page needs its settings, and has no table
+  opened = k => (k === 'L' ? !!(DRW.L || REFV) : !!DRW.R && !REFV),
+  // it hides the drawing, so whatever needs the drawing closes it
+  covers = () => !tabE.hidden && (TV === 'all' || phone()),
+  clearTable = () => covers() && drawer('R', 0);
+// the part of the window the page has to itself
+function area() {
+  const r = stE.getBoundingClientRect(),
+    side = k => (phone() ? 8 : (opened(k) && !(k === 'R' && covers()) ? DRE[k].offsetWidth : 0) + TABW + 8);
+  return [side('L'), BAR + 12, r.width - side('R'), r.height - (COARSE ? 100 : ONTOP() ? 14 : 48)];
+}
+const areaW = () => {
+    const a = area();
+    return Math.round(a[2] - a[0]);
+  },
+  // the zoom and place that puts a box in the middle of it
+  fitOf = b => {
+    const a = area(),
+      w = b[2] - b[0],
+      h = b[3] - b[1],
+      z = Math.min((a[2] - a[0]) / w, (a[3] - a[1]) / h);
+    if (!(z > 0)) return { z: Z, off };
+    return { z, off: [(a[0] + a[2] - w * z) / 2 - b[0] * z, (a[1] + a[3] - h * z) / 2 - b[1] * z] };
+  },
+  // the whole page, as large as it goes
+  isFit = () => {
+    const f = fitOf(sBox(page()));
+    return Math.abs(f.z / Z - 1) < 0.002 && Math.abs(f.off[0] - off[0]) < 2 && Math.abs(f.off[1] - off[1]) < 2;
+  };
+function seatDrawers() {
+  const home_ = !$('#home').hidden;
+  Object.keys(DRE).forEach(k => {
+    const e = DRE[k],
+      on = opened(k) && !home_,
+      was = !e.hidden;
+    e.hidden = !on;
+    if (on && !was) k === 'R' ? drawTable() : (seeSheet(), thumbsSoon(60));
+    DTAB[k].hidden = home_ || phone() || (k === 'R' && !!REFV) || (k === 'L' && !!REFV);
+    DTAB[k].classList.toggle('on', on);
+    DTAB[k].ariaExpanded = on;
+    if (k === 'L') stE.style.setProperty('--dl', (on ? e.offsetWidth : 0) + 'px');
+    DTAB[k].style[k === 'L' ? 'left' : 'right'] = (on ? e.offsetWidth - 1 : -1) + 'px';
+  });
+}
+function drawer(k, on = !DRW[k]) {
+  if (REFV || !!DRW[k] === !!on) return;
+  const fits = isFit() && !covers();
+  DRW[k] = +!!on;
+  if (on && phone()) DRW[k === 'L' ? 'R' : 'L'] = 0;
+  try {
+    localStorage.setItem('desk-drawers', JSON.stringify(DRW));
+  } catch (e) {}
+  if (!on && k === 'R') ROWAT = HR = null;
+  if (phone()) return over();
+  // a page that filled the room it had fills the room it gets
+  if (!on && fits) {
+    PUSH = null;
+    seatDrawers();
+    return jump(ap);
+  }
+  makeRoom(seatDrawers);
+  if (on && !calm() && DRE[k].animate)
+    DRE[k].animate([{ transform: `translateX(${k === 'L' ? -100 : 100}%)` }, { transform: 'none' }], {
+      duration: 220,
+      easing: 'cubic-bezier(.32,.72,0,1)'
+    });
+}
+// after a drawer changes, the page goes where it would have been, less what the drawers take. Closed again, it is back where it was
+function makeRoom(change) {
+  const x0 = PUSH && PUSH.z === Z && PUSH.at === off[0] ? PUSH.x : off[0],
+    o0 = [...off];
+  change();
+  seatDrawers();
+  if (REFV || phone()) return;
+  slideTo(x0);
+  PUSH = { x: x0, z: Z, at: off[0] };
+  fly(Z, o0);
+}
+// the page slides out from under the drawers as far as there is room. Its size never changes
+function slideTo(x0) {
+  const [l, , r] = area(),
+    b = sBox(page()),
+    w = (b[2] - b[0]) * Z;
+  let x = x0 + b[0] * Z;
+  if (x + w > r) x = Math.max(r - w, Math.min(x, l));
+  if (x < l) x = Math.min(l, Math.max(x, r - w));
+  off = [x - b[0] * Z, off[1]];
+  render();
+}
+// what was picked in the table comes out from under it
+function reveal() {
+  const l = picked().filter(o => !isF(o));
+  if (!l.length || covers() || onDetail()) return;
+  const b = bbox(l.flatMap(box_).reduce((a, n, i, s) => (i % 2 ? a : [...a, [n, s[i + 1]]]), [])),
+    [x0, , x1] = area(),
+    m = (b[0] + b[2]) / 2;
+  if (m > x0 && m < x1) return;
+  const o0 = [...off];
+  off = [off[0] + (x0 + x1) / 2 - m, off[1]];
+  render();
+  fly(Z, o0);
+}
+Object.values(DRE).forEach(e =>
+  e.addEventListener('wheel', v => (v.ctrlKey || v.metaKey) && v.preventDefault(), { passive: false })
+);
+
 // What can be drawn, when nothing is selected
 const idleE = E('div', { id: 'idle_' });
 stE.append(idleE);
@@ -27162,8 +27089,7 @@ function idleBar() {
       ...(phone()
         ? [
             w('Sheet', () => {
-              lpE.classList.toggle('open');
-              seat();
+              drawer('L');
             })
           ]
         : [])
@@ -28525,7 +28451,7 @@ const SHORTCUTS = [
       ['MA', 'Match: click what it should be the same as'],
       ['SH', 'Shadows on or off'],
       ['N', 'While dragging: bring neighbors along'],
-      [[']', '['], 'Bring above, send below'],
+      [['}', '{'], 'Bring above, send below'],
       [['Ctrl', 'Z'], 'Undo']
     ]
   ],
@@ -28546,6 +28472,9 @@ const SHORTCUTS = [
     [
       ['Space', 'Finish, or repeat the last'],
       ['Esc', 'Cancel'],
+      [['[', ']'], 'Open or close the sheets, the table'],
+      [['\u2191', '\u2193'], 'Sheet before, sheet after'],
+      [['Shift', 'Z'], 'The whole page. Again: what is selected'],
       ['Tab', 'Last sheet, and back again'],
       [['3', 'Space'], 'Go to sheet 3'],
       ['Shift', 'Hold to keep it straight'],
@@ -28553,7 +28482,8 @@ const SHORTCUTS = [
       ['Drag right', 'Select what is fully inside'],
       ['Drag left', 'Select everything it touches'],
       [['Shift', 'W'], 'Wireframe'],
-      [['Shift', 'A'], 'Aerial on or off']
+      [['Shift', 'A'], 'Aerial on or off'],
+      ['Magnifier', 'Turns the circle beside the pointer on or off']
     ]
   ]
 ];
@@ -28614,26 +28544,15 @@ const barUp = () => (REFV ? sel.size > 0 : !!(sel.size || lk || lvOn() || gsOn()
 function seat() {
   if (!AS) return;
   const r = stE.getBoundingClientRect(),
-    ph_ = phone(),
-    pb = REFV && D.field ? refPx() : pageBox(),
     held = barUp(),
     tool = T.k !== 'select',
     home_ = !$('#home').hidden;
   mainE.classList.toggle('tool', tool);
   mainE.classList.toggle('up', ONTOP());
   roomFor();
-  seatMore(r, pb);
-  lpE.hidden = home_ || (ph_ && !lpE.classList.contains('open'));
-  lpE.style.width = ph_ ? '' : NW + 'px';
-  {
-    const pin = LPIN(),
-      k = REFV ? REFK * Z : D.scale * Z;
-    lpE.classList.toggle('pin', !!pin);
-    lpE.style.transform = pin
-      ? ''
-      : `translate(${pb[0] - LIN() * k}px,${pb[1] + (REFV ? -0.03 : MG - 0.027) * k}px) scale(${LK * k})`;
-  }
-  $('#lead').innerHTML = home_ ? '' : otable(r, pb);
+  seatDrawers();
+  litRows();
+  $('#lead').innerHTML = home_ ? '' : listWash();
   selE.hidden = !held || tool;
   printE.hidden = !printing;
   if (printing) {
@@ -28690,7 +28609,7 @@ function seatHint() {
   h.style.right = r.width - end + 'px';
   if (rows_ || h.scrollWidth > h.clientWidth || x > end - 60) {
     h.classList.add('under');
-    h.style.left = '0px';
+    h.style.left = lpE.hidden ? '0px' : lpE.offsetWidth + TABW + 'px';
     h.style.right = '';
     h.style.top = b.offsetHeight + 'px';
   }
@@ -28710,6 +28629,7 @@ function panel() {
   printE.replaceChildren(...(printing ? printCard() : []));
   deskBar();
   under();
+  drawTable();
   seat();
   if (was)
     barFields()
@@ -28817,12 +28737,6 @@ const refBox = () => {
     return bbox(corners([o.x, o.y, o.x + o.w, o.y + o.h]).map(AS.out));
   },
   fitRef = () => D.field && fitTo(refBox()),
-  // on the screen
-  refPx = () => {
-    // clear of what it is being matched to
-    const b = (T.k === 'align' && MATCH) || refBox();
-    return [...Sw(b), ...Sw([b[2], b[3]])];
-  },
   needRef = () => {
     if (!D.field) {
       pickFile('image/*,.pdf', f => bring(f, 1));
@@ -28843,7 +28757,6 @@ const front = k => {
 };
 function toRef(k) {
   if (ed) ed.blur();
-  hideTable();
   if (T.k !== 'select') setTool('select');
   sel.clear();
   lk = LV = null;
@@ -28859,6 +28772,7 @@ function toRef(k) {
   REFV = refKey(D.field);
   HLD = null;
   barSig = '';
+  seatDrawers();
   lensed(() => fitRef());
   render();
   strip();
@@ -29858,6 +29772,8 @@ const CM = [
   ['Shadows', 'sh', 'on or off', () => shadeAll()],
   ['Match', 'ma', 'make it the same as another', () => startMatch()],
   ['Make unique', 'mu', 'its own material or block. Ctrl+U', () => makeUnique()],
+  ['Sheets', '', 'open or close the list. [', () => drawer('L')],
+  ['Table', '', 'open or close it. ]', () => drawer('R')],
   ['Table row', 'ta', 'of what is selected. Shift+T', () => toRow()],
   ['Join', 'j', 'shapes or lines into one', () => knitStart('join')],
   ['Subtract', 'su', 'cut one shape out of another', () => knitStart('take')],
@@ -30004,6 +29920,7 @@ const CM = [
       setTool('straight');
     }
   ],
+  ['Magnifier', '', 'on or off, where lines meet', () => lensGo()],
   ['Aerial on or off', '', 'Shift+A', () => airGo()],
   ['Survey', '', 'PDF or picture', () => needRef_('')],
   ['Remove', 'rm', 'demolition', () => status('remove')],
@@ -30318,7 +30235,7 @@ const OTHERS = [
   [
     'table, legend, schedule, price, cost, total, budget, quantities, color, finish, pattern, hatch, material',
     'Open the table',
-    () => tabE.hidden && showTable()
+    () => drawer('R', 1)
   ],
   ['layer, layers, visibility', 'Hide'],
   ['north', 'Rotate view'],
@@ -30739,7 +30656,7 @@ let SAYING = false, // "/" was pressed: every word is about what is selected, no
   JUST = null; // what the drawing tool placed last, while nothing else has happened
 // what the words are about: what is selected, or what was just placed
 const tellOf = () => {
-    if (REFV || ds || onDetail() || !tabE.hidden) return [];
+    if (REFV || ds || onDetail() || covers()) return [];
     if (T.k === 'draw') {
       const o = !dr.length && !T.par && JUST && JUST.n === edits && byId(JUST.id);
       return o && o.type === opt.type && !isG(o) ? [o] : [];
@@ -31548,7 +31465,7 @@ function doneMain() {
   if (last) last.go();
 }
 function esc_() {
-  if (ROWAT && !ROWAT.ids && offPage() && T.k === 'select') return offRow();
+  ROWAT = null;
   if (D.edit && T.k === 'select' && !sel.size && !dr.length) return doneEdit();
   if (dr.length && !T.chain && !T.one) {
     dr = [];
@@ -31670,13 +31587,15 @@ addEventListener('keydown', e => {
   }
   if (ar_ && T.k === 'select') {
     if (nudge(...ar_, e.shiftKey)) e.preventDefault();
+    else if (ar_[1] && opened('L') && !sel.size && !lk) {
+      e.preventDefault();
+      nextSheet(ar_[1]);
+    }
     return;
   }
   if (k === 'pageup' || k === 'pagedown') {
     e.preventDefault();
-    const l = sheets(),
-      n = l[l.findIndex(x => x.id === ap) + (k === 'pageup' ? -1 : 1)];
-    return n && goPage(n);
+    return nextSheet(k === 'pageup' ? -1 : 1);
   }
   if (k === 'escape') {
     if (buf) return dropBuf();
@@ -31696,8 +31615,11 @@ addEventListener('keydown', e => {
       return toBar(v + (k === ' ' ? ' ' : ''));
     }
     if (k === ' ' && performance.now() - firedAt < 450) return;
-    if (k === 'enter' && T.k === 'select' && ROWAT && !ROWAT.ids && offPage() && activeK())
-      return openCell(otE, activeK(), (heldO() || {}).id, 'name');
+    if (k === 'enter' && T.k === 'select' && ROWAT && !tabE.hidden && ROWAT.id === (heldO() || {}).id) {
+      const { id } = ROWAT;
+      ROWAT = null;
+      return openCell('', id, 'name');
+    }
     if (
       k === 'enter' &&
       T.k === 'select' &&
@@ -31720,9 +31642,13 @@ addEventListener('keydown', e => {
     return del();
   }
   if (T.k === 'draw' && dr.length > 1 && k === 'c') return finish(true);
-  if ((k === '[' || k === ']') && sel.size) {
+  if (e.key === '[' || e.key === ']') {
     e.preventDefault();
-    return runCmd(k === ']' ? 'Bring above' : 'Send below');
+    return drawer(e.key === '[' ? 'L' : 'R');
+  }
+  if ((e.key === '{' || e.key === '}') && sel.size) {
+    e.preventDefault();
+    return runCmd(e.key === '}' ? 'Bring above' : 'Send below');
   }
   if (e.key === '?') {
     e.preventDefault();
@@ -31747,7 +31673,8 @@ addEventListener('keydown', e => {
     }
     if (k === 'z') {
       const l = picked();
-      if (!l.length) return jump('all');
+      // the page first. Once it fills the window, what is selected
+      if (!l.length || !isFit()) return jump('all');
       const b = bbox(l.flatMap(o => corners(bounds(o)).map(isF(o) ? xy : AS.out))),
         m = 0.5 * D.scale;
       return fitTo([b[0] - m, b[1] - m, b[2] + m, b[3] + m]);
@@ -31999,6 +31926,7 @@ const HINT = {
 function setTool(k, ...a) {
   const p = NEWP;
   NEWP = '';
+  if (k !== 'select') clearTable();
   if (k !== 'select' && offPage()) jump(ap);
   const x = takeTool(k, ...a);
   if (NEWT && (T.k !== 'draw' || opt.type !== NEWT)) unname();
@@ -33426,7 +33354,7 @@ cv.onpointerup = cv.onpointercancel = e => {
         lk = null;
         over();
         panel();
-        return openCell(otE, '', o.id, 'name');
+        return openCell('', o.id, 'name');
       }
       return editAt(
         bbox(corners(d.l.box).map(AS.u)),
@@ -40069,6 +39997,140 @@ function boxSvg(box) {
   );
 }
 
+// The magnifier: a circle beside the pointer that shows the lines larger, in wireframe, where they meet
+const LENR = 68, // its radius, and how much larger it shows things
+  LENK = 5,
+  LENAIM = 'draw dim radius measure section split guide move copy mirror straight relocate view fall'.split(' '),
+  lenE = E('div', { id: 'lens', hidden: true });
+stE.append(lenE);
+let LENON = true,
+  LENP = null; // where the pointer is
+try {
+  LENON = localStorage.getItem('desk-lens') !== 'off';
+} catch (e) {}
+const lensGo = () => {
+  LENON = !LENON;
+  try {
+    localStorage.setItem('desk-lens', LENON ? 'on' : 'off');
+  } catch (e) {}
+  over();
+  say(LENON ? 'Magnifier on. It shows where lines meet, while you draw.' : 'Magnifier off.');
+};
+const lenObs = () =>
+    ds ? [...here(), ...gen(byId(ds))].filter(o => o.pts && !unseen(o)) : onDetail() ? [] : wireObs(page()),
+  // the point being placed, or the corner being dragged
+  lenPt = () => {
+    if (drag && drag.k === 'h') {
+      const o = drag.moved && drag.h.k === 'v' && one();
+      return o && o.pts && o.pts[drag.h.i] ? xy(o.pts[drag.h.i]) : null;
+    }
+    if (drag && (drag.k === 'pan' || drag.k === 'pinch')) return null;
+    return LENAIM.includes(T.k) && !cellOn() ? xy(cur) : null;
+  };
+// is there a corner, an end or a crossing within r of p
+function linesMeet(p, r, l) {
+  const S_ = [];
+  for (const o of l) {
+    if (!o.pts) continue;
+    const c = closed(o),
+      f = flat(o.pts, c),
+      n = f.length,
+      b = bbox(f);
+    if (p[0] < b[0] - r || p[0] > b[2] + r || p[1] < b[1] - r || p[1] > b[3] + r) continue;
+    for (let i = 0; i < n; i++) {
+      const a = f[i],
+        z = f[i + 1] || (c && f[0]);
+      if (z && segD(p, a, z) < r) S_.push([a, z, o]);
+      if (dist(p, a) > r) continue;
+      if (!c && (i === 0 || i === n - 1)) return true;
+      // a curve is many short lines, and has no corners
+      const u = V.sub(a, f[(i + n - 1) % n]),
+        v = V.sub(f[(i + 1) % n], a);
+      if (Math.abs(Math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1])) > 0.35) return true;
+    }
+  }
+  for (let i = 0; i < S_.length; i++)
+    for (let j = i + 1; j < S_.length; j++) {
+      if (S_[i][2] === S_[j][2]) continue;
+      const x = segX(S_[i][0], S_[i][1], S_[j][0], S_[j][1]);
+      if (x && dist(x, p) < r) return true;
+    }
+  return false;
+}
+function overLens() {
+  const p = LENON && LENP && !REFV && lenPt(),
+    l = p ? lenObs().concat(ds || onDetail() ? [] : sites().map(s => ({ ...s, k: 'site' }))) : [],
+    was = !lenE.hidden;
+  // close up already, or nothing meets where the circle would show it
+  if (
+    !p ||
+    Z > (ds ? 40 : 8) ||
+    !(linesMeet(p, (was ? 17 : 13) / Z, l) || (dr.length > 2 && dist(p, dr[0]) * Z < 13))
+  ) {
+    lenE.hidden = true;
+    return;
+  }
+  const c = S(p),
+    G = q => {
+      const s = S(q);
+      return [(s[0] - c[0]) * LENK + LENR, (s[1] - c[1]) * LENK + LENR];
+    },
+    w = (LENR / LENK + 4) / Z,
+    near_ = l.filter(o => {
+      const b = o.pts ? bbox(flat(o.pts, closed(o))) : bounds(o);
+      return b[0] < p[0] + w && b[2] > p[0] - w && b[1] < p[1] + w && b[3] > p[1] - w;
+    }),
+    path_ = (q, on, col, x = '') => `<path d="${dOf(q, on, G, Z * LENK, r1)}" fill="none" stroke="${col}" ${x}/>`;
+  let h = near_
+    .filter(o => o.k === 'site')
+    .map(o => path_(o.pts, true, INK, 'stroke-dasharray="14 4 3 4"'))
+    .join('');
+  h += wireObj(
+    near_.filter(o => o.k !== 'site'),
+    G,
+    Z * LENK
+  );
+  gdVis().forEach(g => {
+    const q = V.add(p, V.n(g.u), -off_(g, p));
+    if (dist(q, p) < w) h += path_([V.add(q, g.u, -w * 2), V.add(q, g.u, w * 2)], false, '#1f5fd0', 'opacity=".6"');
+  });
+  if (dr.length) {
+    const box = T.k === 'view' || (T.k === 'draw' && opt.shape === 'box' && shp()),
+      round = T.k === 'draw' && opt.shape === 'circle' && shp();
+    h += path_(
+      box ? pbox(dr[0], p) : round ? circlePts(dr[0], Math.max(0.1, dist(dr[0], p))) : [...dr, p],
+      box || round,
+      RED,
+      'stroke-width="2"'
+    );
+  }
+  const sn = drag && drag.k === 'h' ? drag.say : snapAt,
+    m = [(LENP[0] - c[0]) * LENK + LENR, (LENP[1] - c[1]) * LENK + LENR];
+  h += sn
+    ? `<rect x="${LENR - 7}" y="${LENR - 7}" width="14" height="14" fill="none" stroke="${RED}" stroke-width="2"/>`
+    : `<circle cx="${LENR}" cy="${LENR}" r="5" fill="none" stroke="${RED}" stroke-width="1.5"/>`;
+  // where the hand is, against where the point went
+  h += `<path d="M${r1(m[0] - 6)} ${r1(m[1])}h12M${r1(m[0])} ${r1(m[1] - 6)}v12" stroke="${INK}"/>`;
+  if (sn)
+    h += `<text x="${LENR}" y="${LENR * 2 - 13}" font-size="11" text-anchor="middle" fill="${RED}" stroke="#fff" stroke-width="4" paint-order="stroke">${sn}</text>`;
+  lenE.innerHTML = `<svg viewBox="0 0 ${LENR * 2} ${LENR * 2}">${h}</svg>`;
+  lenE.hidden = false;
+  // up and to the left, clear of the length beside the pointer. It changes sides near an edge
+  const r = stE.getBoundingClientRect(),
+    a = area(),
+    d = LENR * 2 + 16;
+  let x = LENP[0] - d,
+    y = LENP[1] - d;
+  if (x < a[0] - 6) x = LENP[0] + 24;
+  if (y < BAR + 6) y = LENP[1] + 24;
+  lenE.style.transform = `translate(${r1(Math.min(x, r.width - d))}px,${r1(Math.min(y, r.height - d))}px)`;
+}
+['pointermove', 'pointerdown'].forEach(k => cv.addEventListener(k, e => (LENP = loc(e)), true));
+cv.addEventListener('pointerleave', () => {
+  LENP = null;
+  lenE.hidden = true;
+});
+
 // A project as plain files: drawings as SVG, the table as CSV, the rest as JSON
 const FILES = [
     ['plan/1-ground.svg', 'ground'],
@@ -41193,7 +41255,8 @@ async function stow_() {
 async function openUp(pid, d, img, o = {}) {
   REFV = '';
   TWO = null;
-  OT.sig = barSig = '';
+  TSIG = barSig = '';
+  PUSH = HR = ROWAT = null;
   RK = '';
   LT = new Set();
   await loadProject(pid, d, img, o);

@@ -220,7 +220,7 @@ function doneMain() {
   if (last) last.go();
 }
 function esc_() {
-  if (ROWAT && !ROWAT.ids && offPage() && T.k === 'select') return offRow();
+  ROWAT = null;
   if (D.edit && T.k === 'select' && !sel.size && !dr.length) return doneEdit();
   if (dr.length && !T.chain && !T.one) {
     dr = [];
@@ -342,13 +342,15 @@ addEventListener('keydown', e => {
   }
   if (ar_ && T.k === 'select') {
     if (nudge(...ar_, e.shiftKey)) e.preventDefault();
+    else if (ar_[1] && opened('L') && !sel.size && !lk) {
+      e.preventDefault();
+      nextSheet(ar_[1]);
+    }
     return;
   }
   if (k === 'pageup' || k === 'pagedown') {
     e.preventDefault();
-    const l = sheets(),
-      n = l[l.findIndex(x => x.id === ap) + (k === 'pageup' ? -1 : 1)];
-    return n && goPage(n);
+    return nextSheet(k === 'pageup' ? -1 : 1);
   }
   if (k === 'escape') {
     if (buf) return dropBuf();
@@ -368,8 +370,11 @@ addEventListener('keydown', e => {
       return toBar(v + (k === ' ' ? ' ' : ''));
     }
     if (k === ' ' && performance.now() - firedAt < 450) return;
-    if (k === 'enter' && T.k === 'select' && ROWAT && !ROWAT.ids && offPage() && activeK())
-      return openCell(otE, activeK(), (heldO() || {}).id, 'name');
+    if (k === 'enter' && T.k === 'select' && ROWAT && !tabE.hidden && ROWAT.id === (heldO() || {}).id) {
+      const { id } = ROWAT;
+      ROWAT = null;
+      return openCell('', id, 'name');
+    }
     if (
       k === 'enter' &&
       T.k === 'select' &&
@@ -392,9 +397,13 @@ addEventListener('keydown', e => {
     return del();
   }
   if (T.k === 'draw' && dr.length > 1 && k === 'c') return finish(true);
-  if ((k === '[' || k === ']') && sel.size) {
+  if (e.key === '[' || e.key === ']') {
     e.preventDefault();
-    return runCmd(k === ']' ? 'Bring above' : 'Send below');
+    return drawer(e.key === '[' ? 'L' : 'R');
+  }
+  if ((e.key === '{' || e.key === '}') && sel.size) {
+    e.preventDefault();
+    return runCmd(e.key === '}' ? 'Bring above' : 'Send below');
   }
   if (e.key === '?') {
     e.preventDefault();
@@ -419,7 +428,8 @@ addEventListener('keydown', e => {
     }
     if (k === 'z') {
       const l = picked();
-      if (!l.length) return jump('all');
+      // the page first. Once it fills the window, what is selected
+      if (!l.length || !isFit()) return jump('all');
       const b = bbox(l.flatMap(o => corners(bounds(o)).map(isF(o) ? xy : AS.out))),
         m = 0.5 * D.scale;
       return fitTo([b[0] - m, b[1] - m, b[2] + m, b[3] + m]);
