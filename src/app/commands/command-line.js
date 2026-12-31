@@ -11,6 +11,7 @@ const OTHERS = [
     'Open the table',
     () => drawer('R', 1)
   ],
+  ['plugin, plugins, plug-in, addons, extension, extensions', 'Add-ons'],
   ['layer, layers, visibility', 'Hide'],
   ['north', 'Rotate view'],
   ['scale, settings, units, paper size, sheet size', 'Settings', () => openSet()],
@@ -94,8 +95,9 @@ function matching(q) {
       // well into a longer name: "trim over" is Trim overlaps, not Trim
       s = 99.5;
     } else if (l === n || l.startsWith(n + ' ')) {
-      s = 99;
       a = q.slice(n.length);
+      // "parking stall" is the thing to draw, "parking 12" is the command
+      s = c.add && a.trim() && addsM(l) ? 47 : 99;
     } else if (n.startsWith(l)) s = 80;
     else if (n.split(' ').includes(l)) s = 59.8;
     else if (n.split(' ').some(w => w.startsWith(l))) s = 50;

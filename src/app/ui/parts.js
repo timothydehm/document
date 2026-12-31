@@ -201,7 +201,9 @@ async function copyT(t) {
   try {
     await navigator.clipboard.writeText(t);
     say('Copied.');
+    return true;
   } catch (e) {
     say('Copy blocked by browser.');
+    return false;
   }
 }

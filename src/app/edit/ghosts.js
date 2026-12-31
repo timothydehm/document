@@ -83,6 +83,7 @@ const arrayDir = (l, p) => {
 function ghostTool() {
   if (T.k === 'label') return labClick(null);
   if (T.k === 'align') return matchGhost();
+  if (T.k === 'addon') return addonGhost();
   if (T.k === 'fall') {
     if (!dr.length) return '';
     const a = S(xy(dr[0])),

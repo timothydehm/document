@@ -18,6 +18,20 @@ const font = weight =>
 // jsPDF needs the font as TrueType, with only the letters a set uses
 const pdfFont = `const MONO = '${read('fonts/jetbrains-mono-pdf.ttf', 'base64')}';\n`;
 
+// the add-ons that come with the tool, and the guide for making one
+const addons = fs.readdirSync(path.join(root, 'add-ons')),
+  addonFiles =
+    'const ADDON_FILES = ' +
+    JSON.stringify({
+      guide: fs.readFileSync(path.join(root, 'add-ons/GUIDE.md'), 'utf8'),
+      with: Object.fromEntries(
+        addons
+          .filter(f => f.endsWith('.js'))
+          .map(f => [f.slice(0, -3), fs.readFileSync(path.join(root, 'add-ons', f), 'utf8')])
+      )
+    }).replace(/</g, '\\u003c') +
+    ';\n';
+
 // the app's files share one scope, in the order files.json gives
 const files = JSON.parse(read('app/files.json')),
   app = files.map(f => read(`app/${f}.js`)).join('\n');
@@ -26,7 +40,7 @@ function build() {
   const parts = {
     styles: `<style>\n${font(400)}${font(700)}${read('styles.css')}</style>`,
     libraries: LIBRARIES.map(([f, about]) => `<!-- ${about} -->\n<script>${read('vendor/' + f)}</script>`).join('\n'),
-    app: `<script>\n${pdfFont}${app}</script>`
+    app: `<script>\n${pdfFont}${addonFiles}${app}</script>`
   };
   return read('index.html').replace(/<!-- build: (\w+) -->/g, (_, name) => parts[name]);
 }

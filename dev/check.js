@@ -1339,6 +1339,97 @@ async function edits(browser, url) {
     (await p.evaluate(() => D.items.find(o => o.type === 'meadow')?.note)) === 'last'
   );
 }
+// what an add-on may do, and what it may not
+async function addons(browser, url) {
+  let calls = 0;
+  const s = http.createServer((q, r) => {
+    calls++;
+    r.setHeader('Access-Control-Allow-Origin', '*');
+    r.end('1');
+  });
+  await new Promise(done => s.listen(0, done));
+  const p = await open(await browser.newContext(), url),
+    away = 'http://127.0.0.1:' + s.address().port + '/',
+    one = body => `addon({ name: 'Try', commands: [{ name: 'Try it', draw(ask) { ${body} } }] })`,
+    ask = body =>
+      p.evaluate(async src => {
+        try {
+          const a = await addAddon(src);
+          if (a.err) return a.err;
+          return JSON.stringify(await askAddon(a.key, 'draw', 0, askFrom('6 2\'6"', 10)));
+        } catch (e) {
+          return e.message;
+        }
+      }, one(body));
+  await p.waitForFunction(() => ADDS_.length);
+  await sampleLot(p);
+  const guide = fs.readFileSync(path.join(__dirname, '../add-ons/GUIDE.md'), 'utf8'),
+    parking = fs.readFileSync(path.join(__dirname, '../add-ons/parking.js'), 'utf8').trim(),
+    hatches = await p.evaluate(() =>
+      Object.keys(FILLS)
+        .filter(k => k !== 'none')
+        .map(k => FILLS[k])
+        .join(' · ')
+    );
+  ok(
+    'the add-on guide has the hatches and the example there are now',
+    guide.includes(hatches) && guide.includes(parking)
+  );
+  const row = await p.evaluate(async () => {
+    goPage(plans().find(q => q.when === 'after'));
+    const n = D.items.length;
+    matching('parking 5')[0].go();
+    const tool = T.k;
+    await addonClick([600, 200]);
+    await addonClick([1200, 200]);
+    const l = D.items.slice(n),
+      t = ty(l[0].type);
+    hist(undo, redo);
+    return [tool, l.length, t.name, l[1].x - l[0].x, D.items.length - n, D.types.some(x => x.name === t.name)].join();
+  });
+  ok('parking 5 draws five stalls, and one undo takes them back', row === 'addon,5,Parking stall,108,0,false', row);
+  ok(
+    'a material from an add-on is drawn by its name',
+    await p.evaluate(() => {
+      matching('parking stall')[0].go();
+      const good = T.k === 'draw' && ty(opt.type).name === 'Parking stall' && !!D.blocks[opt.type];
+      setTool('select');
+      return good;
+    })
+  );
+  ok('an add-on is told what was typed', (await ask('return ask')).includes('"numbers":[6],"lengths":[2.5]'));
+  await p.evaluate(u => fetch(u), away);
+  const before = calls;
+  await ask(`const u = '${away}'; fetch(u).catch(() => 0); import(u).catch(() => 0);
+    try { importScripts(u) } catch (e) {} try { new WebSocket(u.replace('http', 'ws')) } catch (e) {}
+    try { const x = new XMLHttpRequest(); x.open('GET', u, false); x.send() } catch (e) {} return 1`);
+  await p.waitForTimeout(400);
+  ok('an add-on can’t reach the internet', before === 1 && calls === 1, before + ' then ' + calls);
+  ok(
+    'an add-on can’t see the page',
+    (await ask('return [typeof document, typeof localStorage, typeof D]')) === '["undefined","undefined","undefined"]'
+  );
+  ok('one that never ends is stopped', (await ask('for (;;);')) === 'It took too long and was stopped.');
+  const wrong = await p.evaluate(async () => {
+    const n = JSON.stringify(D.items),
+      say_ = [];
+    for (const l of [
+      5,
+      [],
+      [{ what: 'Bench' }],
+      [{ what: 'Bench', at: [null, 1] }],
+      [{ what: 'Gravel', at: [0, 0] }]
+    ])
+      try {
+        putShapes(readShapes(l), facing([0, 0], [9, 0]), { name: 'Try' });
+      } catch (e) {
+        say_.push(e.message);
+      }
+    return [say_.length, n === JSON.stringify(D.items)].join();
+  });
+  ok('a wrong answer leaves the drawing as it was', wrong === '5,true', wrong);
+  s.close();
+}
 async function tabs(browser, url) {
   const ctx = await browser.newContext(),
     a = await open(ctx, url);
@@ -1365,6 +1456,7 @@ async function tabs(browser, url) {
     [s, url] = await serve(here);
   ok('index.html is what src/ makes', fs.readFileSync(here, 'utf8') === build(), 'Run: npm run build');
   await edits(browser, url);
+  await addons(browser, url);
   await tabs(browser, url);
   const made = await exportsOf(browser, here);
   ok('PDF', made.pdf.startsWith('%PDF') && made.pdf.length > 1e5, made.pdf.length);

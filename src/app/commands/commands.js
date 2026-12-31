@@ -234,6 +234,7 @@ const CM = [
       setTool('straight');
     }
   ],
+  ['Add-ons', '', 'turn them on, or make one', () => addonCard()],
   ['Magnifier', '', 'on or off, where lines meet', () => lensGo()],
   ['Aerial on or off', '', 'Shift+A', () => airGo()],
   ['Survey', '', 'PDF or picture', () => needRef_('')],

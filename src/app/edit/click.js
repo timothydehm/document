@@ -157,6 +157,7 @@ function click_(p) {
     });
   }
   if (k === 'fall') return drainClick(p);
+  if (k === 'addon') return addonClick(p);
   if (k === 'offset') return doOffset(p);
   if (k === 'rotate') {
     if (T.level) return levelTo(p);

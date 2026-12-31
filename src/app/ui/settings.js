@@ -229,6 +229,7 @@ function sheetActs(x) {
       act('Adjust view', startAdjust),
       act('Copy sheet', () => copySheet(x))
     );
+  out.push(act('Add-ons', () => addonCard()));
   if (!plan_ || plans().length > 1) out.push(act('Delete sheet', () => dropSheet(x)));
   return out;
 }
