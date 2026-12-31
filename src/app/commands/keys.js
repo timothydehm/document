@@ -253,7 +253,7 @@ addEventListener('keydown', e => {
     !e.ctrlKey &&
     !e.altKey &&
     !e.metaKey &&
-    !$('#keys, #adds') &&
+    !$('#adds') &&
     !e.target.matches?.('input,select,textarea,button:focus-visible')
   ) {
     e.preventDefault();
@@ -353,6 +353,7 @@ addEventListener('keydown', e => {
     return nextSheet(k === 'pageup' ? -1 : 1);
   }
   if (k === 'escape') {
+    if (toolsOn()) return toolDrawer(false);
     if (buf) return dropBuf();
     return esc_();
   }
@@ -407,13 +408,15 @@ addEventListener('keydown', e => {
   }
   if (e.key === '?') {
     e.preventDefault();
-    return toggleShortcuts();
+    return toolDrawer();
   }
   if (k === '/') {
     e.preventDefault();
     return tellOf().length ? sayIt(buf) : bar.focus();
   }
   if (e.key.length !== 1 || e.altKey) return;
+  // with the tools pulled down, letters look for one
+  if (toolsOn() && !e.shiftKey && k !== ' ') return bar.focus();
   if (e.shiftKey && 'ozrfpatx'.includes(k) && !(k === 'x' && buf)) {
     e.preventDefault();
     if (k === 'x') return flipAxis();
@@ -493,6 +496,12 @@ addEventListener('resize', () => {
 // typing follows the hand
 const seatBar = () => {
   if (COARSE || !PTR) return;
+  if (atTop()) {
+    findE.classList.remove('up');
+    findE.style.left = stE.style.getPropertyValue('--tl');
+    findE.style.top = '0px';
+    return;
+  }
   const r = stE.getBoundingClientRect(),
     up = PTR[1] + 288 > r.height;
   findE.classList.toggle('up', up);

@@ -16,7 +16,7 @@ const OTHERS = [
   ['north', 'Rotate view'],
   ['ucs, axes, angle, custom axis, set axis, square to', 'Axis'],
   ['scale, settings, units, paper size, sheet size', 'Settings', () => openSet()],
-  ['help, keys', 'Shortcuts'],
+  ['help, keys, shortcuts, menu, commands', 'Tools'],
   ['demolish, demo', 'Remove'],
   ['ungroup, explode', 'Break apart'],
   ['duplicate', 'Copy'],
@@ -196,7 +196,21 @@ function listSug(on = true) {
   const b = $('#sug'),
     q = $('#bar').value;
   const num_ = isNum(q) && !SAYING;
-  bar.placeholder = SAYING ? 'What it is, or its height' : 'Type a command';
+  bar.placeholder = SAYING
+    ? 'What it is, or its height'
+    : toolsOn()
+      ? 'Type what you want to do'
+      : 'Type what to draw or do';
+  if (toolsOn() && on && !SAYING) {
+    sug = num_ ? [] : findTool(q);
+    // a material or a plant of that name is for drawing, not a tool
+    const named = q.trim() && !num_ && (!sug.length || matching(q).some(s => s.s >= 90 && s.t.startsWith('Draw ')));
+    if (!named) {
+      b.hidden = true;
+      si = q.trim() ? 0 : -1;
+      return lightTools(si);
+    }
+  }
   findE.classList.toggle('say_', SAYING);
   sug = on && !num_ ? suggest(q) : [];
   const head = on ? factHead() : '';
@@ -233,6 +247,7 @@ function listSug(on = true) {
 // the row the arrows are on
 function pointSug(i) {
   si = i;
+  if (sug[i]?.e) return lightTools(i);
   const l = [...$('#sug').querySelectorAll('button')];
   l.forEach((c, j) => (c.className = j === i ? 'on' : ''));
   if (l[i]) l[i].scrollIntoView({ block: 'nearest' });
@@ -252,6 +267,7 @@ function runSug(s) {
   b.value = '';
   b.blur();
   listSug(false);
+  toolDrawer(false);
   s.go();
 }
 function typed(v) {
@@ -361,7 +377,9 @@ bar.onblur = () =>
     if (document.activeElement !== bar && !buf) {
       if (SAYING) closeFacts();
       listSug(false);
-      $('#find').classList.remove('open');
+      findE.classList.remove('open', 'top');
+      seatBar();
+      seatHint();
     }
   }, 120);
 bar.oninput = () => {
@@ -383,7 +401,7 @@ bar.onkeydown = e => {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
     if (sug.length) {
-      pointSug((si + (e.key === 'ArrowDown' ? 1 : -1) + sug.length) % sug.length);
+      pointSug(si < 0 ? 0 : (si + (e.key === 'ArrowDown' ? 1 : -1) + sug.length) % sug.length);
       SAY.moved = true;
     }
     return;
@@ -391,9 +409,18 @@ bar.onkeydown = e => {
   if (SAYING && tellOf().length && factKey(e)) return;
   if (e.key === 'Escape') {
     if (SAYING) return closeFacts();
+    if (toolsOn()) {
+      if (!bar.value) return toolDrawer(false);
+      bar.value = '';
+      return listSug();
+    }
     bar.value = '';
     bar.blur();
     return esc_();
+  }
+  if (e.key === '?' && toolsOn() && !bar.value) {
+    e.preventDefault();
+    return toolDrawer(false);
   }
   if (e.key === ' ' && !SAYING) {
     const v = bar.value.trim().toLowerCase(),
@@ -415,9 +442,11 @@ bar.onkeydown = e => {
     bar.value = '';
     bar.blur();
     listSug(false);
+    toolDrawer(false);
     return typed(v);
   }
   if (!v) {
+    if (toolsOn()) return sug[si] ? runSug(sug[si]) : undefined;
     bar.blur();
     return dr.length ? finish(false) : undefined;
   }

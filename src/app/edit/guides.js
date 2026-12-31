@@ -693,7 +693,7 @@ addEventListener(
     if (
       !$('#home').hidden ||
       /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) ||
-      $('#keys, #adds') ||
+      $('#adds') ||
       e.ctrlKey ||
       e.metaKey ||
       e.altKey

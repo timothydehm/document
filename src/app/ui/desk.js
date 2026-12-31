@@ -268,7 +268,14 @@ function deskBar() {
     return s;
   };
   barE.replaceChildren(
-    top_('Projects', () => home(true), 'pj'),
+    top_(
+      'Projects',
+      () => {
+        toolDrawer(false);
+        home(true);
+      },
+      'pj'
+    ),
     phone()
       ? pl(
           [
@@ -295,7 +302,7 @@ function deskBar() {
       : []),
     ...(RWAIT ? [top_('Reconnect folder', relink, 'q')] : []),
     ...(phone() ? [top_('Table', () => drawer('R'), 'tot')] : []),
-    ...(n ? [top_(n + (n > 1 ? ' issues' : ' issue'), nextCheck, 'ck q')] : []),
+    ...(n && !ONTOP() ? [top_(n + (n > 1 ? ' issues' : ' issue'), nextCheck, 'ck q')] : []),
     top_('Print', () => openPrint(!printing), 'pr')
   );
   roomFor();

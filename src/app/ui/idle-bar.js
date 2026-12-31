@@ -1,4 +1,4 @@
-// The bar when nothing is in hand: one line that says how to start. Everything that can be drawn is in the list it opens
+// The bar when nothing is in hand: one line that says how to start
 const idleE = E('div', { id: 'idle_' });
 stE.append(idleE);
 let idSig = '';
@@ -12,7 +12,7 @@ function idleBar() {
       ...(REFV
         ? [w('Draw on ' + p.title, drawOn)]
         : ONTOP()
-          ? [Object.assign(w('Type what to draw, or click for tools', openTools), { className: 'ask' })]
+          ? [Object.assign(w('Type what to draw or do', typeUp), { className: 'ask' })]
           : [
               w('Draw', () => (onDetail() ? setTool('draw') : shape('line', 'path', 'sketch', 'dobj'))),
               w('Label', () => setTool('label')),
@@ -33,35 +33,11 @@ function idleBar() {
     );
   }
 }
-// the list opens where the line is, as if the bar itself had become the place to type
-function openTools() {
-  bar.value = '';
-  bar.focus();
-  const r = stE.getBoundingClientRect(),
-    b = idleE.getBoundingClientRect();
-  findE.classList.remove('up');
-  findE.style.left = b.left - r.left + 'px';
-  findE.style.top = '1px';
-}
-// what the empty line offers: the last thing done, then the tools in the order of a drawing
-const TOOLS = [
-    ['Draw', 'L', () => (onDetail() ? setTool('draw') : shape('line', 'path', 'sketch', 'dobj'))],
-    ['Label', 'LA', () => setTool('label')],
-    ['Note', 'TT', () => setTool('text')],
-    ['Dimension', 'DI', () => setTool('dim')],
-    ['Section', 'SE', () => setTool('section')],
-    ['Enlarge', 'V', () => needPlan('view')],
-    ['Guide', 'G', () => setTool('guide')],
-    ['Axis', 'Shift X', () => askAxis()],
-    ['Add to this sheet', '', () => addTo()],
-    ['All shortcuts', '?', () => toggleShortcuts()]
-  ],
-  // with something selected, what can be done to it
-  EDITS = ['Move', 'Copy', 'Rotate', 'Offset', 'Trim', 'Match', 'Label', 'Dimension'];
+// what the empty line offers: what can be done to the selection, or the last thing done
+const EDITS = ['Move', 'Copy', 'Rotate', 'Offset', 'Trim', 'Match', 'Label', 'Dimension'];
 const offered = () =>
   sel.size
-    ? EDITS.map(n => CM.find(c => c.n === n)).map(c => ({ s: 0, t: c.n, h: c.a.toUpperCase(), go: () => c.run('') }))
-    : [
-        ...(last && last.t ? [{ ...last, t: last.t.replace(/^(Again: )?/, 'Again: '), h: 'Space' }] : []),
-        ...TOOLS.map(([t, h, go]) => ({ s: 0, t, h, go }))
-      ];
+    ? EDITS.map(comOf).map(c => ({ s: 0, t: c.n, h: c.a.toUpperCase(), go: () => c.run('') }))
+    : last && last.t
+      ? [{ ...last, t: last.t.replace(/^(Again: )?/, 'Again: '), h: 'Space' }]
+      : [];

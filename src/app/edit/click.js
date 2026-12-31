@@ -127,7 +127,19 @@ const over1 = n => {
 function click(p) {
   const n = edits,
     sg = T.seg;
+  const was = dr.length;
   click_(p);
+  // what comes next, once it has begun
+  if (T.k === 'draw' && !was && dr.length === 1 && !rowNow())
+    say(
+      opt.shape === 'box'
+        ? 'Pick the other corner, or type 10x20.'
+        : opt.shape === 'circle'
+          ? 'Pick the radius, or type it.'
+          : ['path', 'curve'].includes(opt.shape)
+            ? 'Next point, or type a length. A for arcs. Backspace takes one back. Enter to finish.'
+            : HINT[opt.shape] || ''
+    );
   if (sg && T.seg && dr.length === 2) finish(false);
   over1(n);
 }

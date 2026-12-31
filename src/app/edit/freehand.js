@@ -100,7 +100,7 @@ cv.addEventListener('pointercancel', frUp, true);
 addEventListener(
   'keydown',
   e => {
-    if (!$('#home').hidden || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || $('#keys, #adds')) return;
+    if (!$('#home').hidden || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || $('#adds')) return;
     const k = e.key.toLowerCase(),
       eat = () => {
         e.preventDefault();

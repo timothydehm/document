@@ -5,6 +5,41 @@ function opts() {
   optsTool();
   optsSize();
   optsGuide();
+  handOver();
+}
+// the bar says what is in hand and what to do next, and nothing else. Its settings are at the top of the tools drawer.
+// What has to be answered or closed stays in the bar
+const quiet = () =>
+  ONTOP() &&
+  !['select', 'adjust', 'overlaps', 'two', 'align', 'pin'].includes(T.k) &&
+  !(T.k === 'draw' && NEWT === opt.type);
+function handOver() {
+  const b = $('#opts'),
+    on = quiet();
+  mainE.classList.toggle('quiet', on);
+  if (!on) {
+    handE.replaceChildren();
+    handE.hidden = true;
+    return;
+  }
+  if (!b.children.length || b.querySelector('.inhand')) return;
+  const kids = [...b.childNodes].filter(e => !(e.matches && e.matches('b'))),
+    name =
+      T.k === 'draw' && !T.par
+        ? ty(opt.type).name
+        : T.k === 'text'
+          ? opt.cloud
+            ? 'Cloud'
+            : opt.arrow
+              ? 'Leader'
+              : 'Note'
+          : { dim: 'Dimension', radius: 'Radius' }[T.k] || b.querySelector('b')?.textContent || '',
+    t = B(name, () => toolDrawer(), false, 'Its settings are in Tools');
+  t.classList.add('inhand');
+  b.replaceChildren(t);
+  handE.replaceChildren(E('b', { textContent: name }), ...kids);
+  handE.hidden = !kids.length;
+  if (toolsOn()) seatTools();
 }
 function optsTool() {
   const b = $('#opts');

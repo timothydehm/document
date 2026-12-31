@@ -804,19 +804,178 @@ button.bx.on:hover {
 #main.up #hint {
   z-index: 9;
   inset: 0 auto auto;
-  text-align: right;
+  text-align: left;
   color: var(--mute);
 }
-#main.up #hint.under {
-  top: 30px;
-  left: var(--tl, 0);
-  width: max-content;
-  max-width: calc(100% - 40px);
+/* the whole line, for as long as it lasts */
+#main.up #hint.all {
   padding: 0 14px;
-  border: 1px solid var(--ink);
-  border-top: 0;
   background: var(--desk);
+}
+#main.up :is(#opts, #dock) {
+  flex-wrap: nowrap;
+}
+#main.up #opts > .inhand {
   color: var(--ink);
+  font-weight: 700;
+}
+#main.up #opts > .inhand:hover {
+  color: var(--red);
+}
+/* typing in the bar */
+#main.up #find.top {
+  width: 380px;
+  z-index: 12;
+}
+#main.up #find.top #bar {
+  border-width: 0 1px;
+  height: 29px;
+}
+#main.up #find.top #bar::placeholder {
+  color: var(--mute);
+}
+#main.up:has(#find.top:focus-within) :is(#hint, #idle_, #dock, #selbar) {
+  visibility: hidden;
+}
+
+/* ---------- the tools ---------- */
+#tools {
+  position: absolute;
+  inset: 30px 0 auto;
+  z-index: 10;
+  max-height: calc(100% - 70px);
+  overflow: hidden auto;
+  border-bottom: 1px solid var(--ink);
+  background: var(--bg);
+  font-size: 12px;
+}
+#tabT {
+  left: calc(50% - 46px);
+  z-index: 10;
+  width: 92px;
+  height: 26px;
+  writing-mode: horizontal-tb;
+}
+.th {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--hair);
+}
+.th[hidden] {
+  display: none;
+}
+.th .btn {
+  min-height: 0;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  line-height: 26px;
+}
+.th > .btn.on {
+  font-weight: 700;
+}
+.th .seg {
+  display: inline-flex;
+}
+.th .seg button {
+  height: 23px;
+  min-height: 0;
+  margin-left: -1px;
+  padding: 0 8px;
+  border: 1px solid var(--ink);
+  font-size: 11.5px;
+}
+.th .seg button.on {
+  background: var(--ink);
+  color: var(--bg);
+}
+.th select {
+  width: auto;
+  height: 26px;
+}
+.th .sz {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--mute);
+}
+.th .sz input {
+  width: 7ch;
+  height: 22px;
+}
+.tg {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
+  gap: 6px 22px;
+  padding: 14px 16px 6px;
+}
+.tg h4 {
+  margin: 0 0 4px;
+  padding: 0 6px;
+}
+.tr_ + h4 {
+  margin-top: 14px;
+}
+.tr_ {
+  display: block;
+  width: 100%;
+  padding: 4px 6px;
+  text-align: left;
+}
+.tr_.no {
+  opacity: 0.22;
+}
+.tr_:is(:hover, .on) {
+  background: var(--ink);
+  color: var(--bg);
+}
+.tr_:is(:hover, .on) :is(kbd, .tw) {
+  color: inherit;
+}
+.tn {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tr_ kbd,
+.tk kbd {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.tr_ kbd {
+  color: var(--mute);
+}
+.tw {
+  display: block;
+  color: var(--mute);
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+.tk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  margin: 0 16px;
+  padding: 10px 6px 12px;
+  border-top: 1px solid var(--hair);
+  color: var(--mute);
+  font-size: 11px;
+}
+.tk kbd {
+  color: var(--ink);
+  font-weight: 700;
+}
+.tm {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 
 /* the magnifier */
@@ -1316,8 +1475,7 @@ button.oc:hover {
   margin-bottom: 4px;
 }
 
-/* ---------- shortcuts ---------- */
-#keys,
+/* ---------- the list of add-ons ---------- */
 #adds {
   position: fixed;
   inset: 0;
@@ -1347,32 +1505,6 @@ button.oc:hover {
 .kh > .btn {
   margin-left: auto;
 }
-.kg {
-  columns: 2 260px;
-  column-gap: 28px;
-  margin-top: 14px;
-}
-.kg section {
-  margin: 0 0 18px;
-  break-inside: avoid;
-}
-.kg h4 {
-  margin: 0 0 6px;
-}
-.kr {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 4px 0;
-  line-height: 1.35;
-}
-.ks {
-  flex: none;
-  display: flex;
-  gap: 4px;
-  min-width: 88px;
-}
-
 /* the list of add-ons */
 #adds .kc {
   max-width: 560px;
@@ -25430,7 +25562,14 @@ function deskBar() {
     return s;
   };
   barE.replaceChildren(
-    top_('Projects', () => home(true), 'pj'),
+    top_(
+      'Projects',
+      () => {
+        toolDrawer(false);
+        home(true);
+      },
+      'pj'
+    ),
     phone()
       ? pl(
           [
@@ -25457,7 +25596,7 @@ function deskBar() {
       : []),
     ...(RWAIT ? [top_('Reconnect folder', relink, 'q')] : []),
     ...(phone() ? [top_('Table', () => drawer('R'), 'tot')] : []),
-    ...(n ? [top_(n + (n > 1 ? ' issues' : ' issue'), nextCheck, 'ck q')] : []),
+    ...(n && !ONTOP() ? [top_(n + (n > 1 ? ' issues' : ' issue'), nextCheck, 'ck q')] : []),
     top_('Print', () => openPrint(!printing), 'pr')
   );
   roomFor();
@@ -27417,7 +27556,7 @@ Object.values(DRE).forEach(e =>
   e.addEventListener('wheel', v => (v.ctrlKey || v.metaKey) && v.preventDefault(), { passive: false })
 );
 
-// The bar when nothing is in hand: one line that says how to start. Everything that can be drawn is in the list it opens
+// The bar when nothing is in hand: one line that says how to start
 const idleE = E('div', { id: 'idle_' });
 stE.append(idleE);
 let idSig = '';
@@ -27431,7 +27570,7 @@ function idleBar() {
       ...(REFV
         ? [w('Draw on ' + p.title, drawOn)]
         : ONTOP()
-          ? [Object.assign(w('Type what to draw, or click for tools', openTools), { className: 'ask' })]
+          ? [Object.assign(w('Type what to draw or do', typeUp), { className: 'ask' })]
           : [
               w('Draw', () => (onDetail() ? setTool('draw') : shape('line', 'path', 'sketch', 'dobj'))),
               w('Label', () => setTool('label')),
@@ -27452,38 +27591,14 @@ function idleBar() {
     );
   }
 }
-// the list opens where the line is, as if the bar itself had become the place to type
-function openTools() {
-  bar.value = '';
-  bar.focus();
-  const r = stE.getBoundingClientRect(),
-    b = idleE.getBoundingClientRect();
-  findE.classList.remove('up');
-  findE.style.left = b.left - r.left + 'px';
-  findE.style.top = '1px';
-}
-// what the empty line offers: the last thing done, then the tools in the order of a drawing
-const TOOLS = [
-    ['Draw', 'L', () => (onDetail() ? setTool('draw') : shape('line', 'path', 'sketch', 'dobj'))],
-    ['Label', 'LA', () => setTool('label')],
-    ['Note', 'TT', () => setTool('text')],
-    ['Dimension', 'DI', () => setTool('dim')],
-    ['Section', 'SE', () => setTool('section')],
-    ['Enlarge', 'V', () => needPlan('view')],
-    ['Guide', 'G', () => setTool('guide')],
-    ['Axis', 'Shift X', () => askAxis()],
-    ['Add to this sheet', '', () => addTo()],
-    ['All shortcuts', '?', () => toggleShortcuts()]
-  ],
-  // with something selected, what can be done to it
-  EDITS = ['Move', 'Copy', 'Rotate', 'Offset', 'Trim', 'Match', 'Label', 'Dimension'];
+// what the empty line offers: what can be done to the selection, or the last thing done
+const EDITS = ['Move', 'Copy', 'Rotate', 'Offset', 'Trim', 'Match', 'Label', 'Dimension'];
 const offered = () =>
   sel.size
-    ? EDITS.map(n => CM.find(c => c.n === n)).map(c => ({ s: 0, t: c.n, h: c.a.toUpperCase(), go: () => c.run('') }))
-    : [
-        ...(last && last.t ? [{ ...last, t: last.t.replace(/^(Again: )?/, 'Again: '), h: 'Space' }] : []),
-        ...TOOLS.map(([t, h, go]) => ({ s: 0, t, h, go }))
-      ];
+    ? EDITS.map(comOf).map(c => ({ s: 0, t: c.n, h: c.a.toUpperCase(), go: () => c.run('') }))
+    : last && last.t
+      ? [{ ...last, t: last.t.replace(/^(Again: )?/, 'Again: '), h: 'Space' }]
+      : [];
 
 // The bar for the tool in hand
 function opts() {
@@ -27492,6 +27607,41 @@ function opts() {
   optsTool();
   optsSize();
   optsGuide();
+  handOver();
+}
+// the bar says what is in hand and what to do next, and nothing else. Its settings are at the top of the tools drawer.
+// What has to be answered or closed stays in the bar
+const quiet = () =>
+  ONTOP() &&
+  !['select', 'adjust', 'overlaps', 'two', 'align', 'pin'].includes(T.k) &&
+  !(T.k === 'draw' && NEWT === opt.type);
+function handOver() {
+  const b = $('#opts'),
+    on = quiet();
+  mainE.classList.toggle('quiet', on);
+  if (!on) {
+    handE.replaceChildren();
+    handE.hidden = true;
+    return;
+  }
+  if (!b.children.length || b.querySelector('.inhand')) return;
+  const kids = [...b.childNodes].filter(e => !(e.matches && e.matches('b'))),
+    name =
+      T.k === 'draw' && !T.par
+        ? ty(opt.type).name
+        : T.k === 'text'
+          ? opt.cloud
+            ? 'Cloud'
+            : opt.arrow
+              ? 'Leader'
+              : 'Note'
+          : { dim: 'Dimension', radius: 'Radius' }[T.k] || b.querySelector('b')?.textContent || '',
+    t = B(name, () => toolDrawer(), false, 'Its settings are in Tools');
+  t.classList.add('inhand');
+  b.replaceChildren(t);
+  handE.replaceChildren(E('b', { textContent: name }), ...kids);
+  handE.hidden = !kids.length;
+  if (toolsOn()) seatTools();
 }
 function optsTool() {
   const b = $('#opts');
@@ -28691,6 +28841,7 @@ selE.addEventListener('keydown', e => {
 
 // The Print card: files out, and where the work is saved
 const openPrint = on => {
+  toolDrawer(false);
   sel.clear();
   lk = LV = null;
   printing = on;
@@ -28709,6 +28860,16 @@ function printCard() {
       E('b', { textContent: 'Print' }),
       B('Close', () => openPrint(false))
     ),
+    ...(nCk && ONTOP()
+      ? [
+          row(
+            B('Check ' + nCk + (nCk > 1 ? ' issues' : ' issue') + ' first', () => {
+              openPrint(false);
+              nextCheck();
+            })
+          )
+        ]
+      : []),
     ...(clash
       ? [
           note('A file in the folder changed while you were drawing. Which version do you want?'),
@@ -28799,135 +28960,283 @@ const nameIt = k => {
   });
 };
 
-// The shortcuts page: the few worth learning. Every other command is found by typing its name
-const SHORTCUTS = [
+// The tools drawer: everything the program can do, pulled down from the bar at the top. It is a list to read when you
+// know what you want and not what it is called, so each tool says what it does, and typing finds it by other names too.
+// [command, what it does, other words for it, its key when that is not its letters]
+const TOOLS = [
   [
     'Draw',
     [
-      ['Its name', 'Draws it: driveway, fence, red oak'],
-      ['W', 'Wall or curb'],
-      ['L', 'Line'],
-      ['RE', 'Rectangle'],
-      ['Z', 'Outline'],
-      ['G', 'Guide'],
-      ['FS', 'Fill an empty space'],
-      ['A', 'Straight or curved, while drawing'],
-      ["12'", 'That far, or that long']
+      ['Line', 'One straight piece'],
+      ['Polyline', 'Connected lines', 'path outline'],
+      ['Rectangle', 'Two corners, or 10x20', 'box square'],
+      ['Angled box', 'One side, then how deep', 'rectangle tilted'],
+      ['Circle', 'Center, then radius', 'round'],
+      ['Curve', 'A smooth line through points', 'spline bezier arc'],
+      ['Freehand', 'Drawn by hand', 'sketch pencil'],
+      ['Zone', 'An area by its corners', 'polygon outline surface'],
+      ['Wall', 'Walls and curbs', 'curb edge'],
+      ['Fill', 'An empty space, to its edges', 'bucket flood hatch']
+    ]
+  ],
+  [
+    'Change',
+    [
+      ['Move', 'From one point to another'],
+      ['Copy', 'Another, somewhere else', 'duplicate'],
+      ['Rotate', 'Turn it, or type the angle', 'turn spin'],
+      ['Mirror', 'Flip it over a line', 'flip reflect'],
+      ['Array', 'Several, evenly spaced', 'row repeat multiple pattern'],
+      ['Offset', 'The same, set distance away', 'parallel border inset'],
+      ['Trim', 'Cut a line where it crosses', 'cut'],
+      ['Extend', 'Run a line on to the next', 'lengthen longer'],
+      ['Match', 'Make it like another', 'same eyedropper style paint'],
+      ['Make unique', 'Its own, not like the rest', 'separate', 'Ctrl U']
+    ]
+  ],
+  [
+    'Shape',
+    [
+      ['Join', 'Several into one', 'union merge combine weld'],
+      ['Subtract', 'Cut one shape out of another', 'hole difference cut out'],
+      ['Common', 'Only where they overlap', 'intersect'],
+      ['Split', 'Cut one into two', 'divide cut slice'],
+      ['Trim overlaps', 'Click which one stays', 'overlap'],
+      ['Fillet', 'Round off a corner', 'round corner radius'],
+      ['Straighten', 'Between two points', 'straight level'],
+      ['Smooth', 'Corners into curves', 'curve soften'],
+      ['Bend', 'Pull an edge into an arc', 'arc curve'],
+      ['Add point', 'A new corner on an edge', 'vertex node corner']
     ]
   ],
   [
     'Mark up',
     [
-      ['TT', 'Note'],
-      ['DI', 'Dimension'],
-      ['DS', 'Measure'],
-      ['SE', 'Section'],
-      ['V', 'Enlarge part of a plan']
+      ['Label', 'Name a thing, with an arrow', 'tag callout'],
+      ['Note', 'Your own words', 'text write'],
+      ['Leader', 'A note with an arrow', 'arrow callout'],
+      ['Revision cloud', 'A note in a cloud', 'revise markup'],
+      ['Dimension', 'A length, on the sheet', 'size length distance'],
+      ['Radius', 'Of a curve, on the sheet', 'diameter curve size'],
+      ['Dimension everything', 'All that is selected', 'auto size'],
+      ['Measure', 'A length, just to know', 'distance ruler length size'],
+      ['Drainage', 'Which way it slopes', 'slope fall grade pitch water']
     ]
   ],
   [
-    'Edit',
+    'Line up',
     [
-      ['MM', 'Move'],
-      ['CC', 'Copy'],
-      ['OO', 'Offset'],
-      ['H', 'Handles on a corner or curve'],
-      ['J', 'Join'],
-      ['SU', 'Subtract'],
-      ['SP', 'Split'],
-      ['ST', 'Straighten between two points'],
-      ['OV', 'Trim overlaps: click what stays'],
-      ['MA', 'Match: click what it should be the same as'],
-      ['SH', 'Shadows on or off'],
-      ['N', 'While dragging: bring neighbors along'],
-      [['}', '{'], 'Bring above, send below'],
-      [['Ctrl', 'Z'], 'Undo']
+      ['Axis', 'Square to an angled site', 'angle ucs orthogonal rotate', 'Shift X'],
+      ['Guide', 'An endless line to follow', 'construction infinite'],
+      ['Fill between guides', 'Click a space to fill it'],
+      ['Ortho', 'Only level and upright', 'straight square', 'Shift O'],
+      ['Snapping', 'To points and edges', 'snap', 'Shift P'],
+      ['Grid', 'On or off'],
+      ['Magnifier', 'A closer look, on or off', 'zoom loupe'],
+      ['Wireframe', 'Outlines only', 'x-ray', 'Shift W'],
+      ['Shadows', 'On or off', 'shade sun']
     ]
   ],
   [
-    'Say what it is',
+    'Sheets',
     [
-      ['Brick path', 'Names the new shape you have selected'],
-      ['/', 'Say anything about what is selected'],
-      ['//', 'Select what is similar'],
-      ['/ $12', 'Its price'],
-      ["/ 6' high", 'Its height'],
-      [['Shift', 'T'], 'Its row in the table, and back'],
-      [['Ctrl', 'U'], 'Make it its own kind']
-    ]
-  ],
-  [
-    'Get around',
-    [
-      ['Space', 'Finish, or repeat the last'],
-      ['Esc', 'Cancel'],
-      [['[', ']'], 'Open or close the sheets, the table'],
-      [['\u2191', '\u2193'], 'Sheet before, sheet after'],
-      [['Shift', 'Z'], 'The whole page. Again: what is selected'],
-      ['Tab', 'Last sheet, and back again'],
-      [['3', 'Space'], 'Go to sheet 3'],
-      ['Shift', 'Hold to keep it straight'],
-      [['Shift', 'X'], 'Draw square to an angled site, and back'],
-      ['AV', 'Adjust view: move the plan on its sheet, or set its scale'],
-      ['Drag right', 'Select what is fully inside'],
-      ['Drag left', 'Select everything it touches'],
-      [['Shift', 'W'], 'Wireframe'],
-      [['Shift', 'A'], 'Aerial on or off'],
-      ['Magnifier', 'Turns the circle beside the pointer on or off']
+      ['Section', 'Cut through the plan', 'elevation profile cut'],
+      ['Enlarge', 'Part of a plan, larger', 'viewport zoom callout blow up detail'],
+      ['New detail', 'Drawn at its own scale', 'construction drawing'],
+      ['Add to this sheet', 'Detail, picture or site', 'image photo aerial survey import'],
+      ['Add sheet', 'Another page', 'new page'],
+      ['Adjust view', 'Move or scale the plan', 'scale position viewport'],
+      ['Site boundary', 'The edge of the property', 'parcel lot property'],
+      ['Remove', 'Demolition', 'demolish demo'],
+      ['Check set', 'What is left to fix', 'issues errors'],
+      ['Add-ons', 'More tools, or your own', 'plugins extensions']
     ]
   ]
 ];
-function toggleShortcuts() {
-  const open = $('#keys');
-  if (open) return open.remove();
-  const row = ([keys, what]) =>
-      E(
-        'div',
-        { className: 'kr' },
-        E('span', { className: 'ks' }, ...[keys].flat().map(textContent => E('kbd', { textContent }))),
-        E('span', { textContent: what })
-      ),
-    close = () => w.remove(),
-    starts = segc(
-      [
-        ['now', 'As typed'],
-        ['line', 'On Space']
-      ],
-      keyMode,
-      v => {
-        setKeys(v);
-        close();
-        toggleShortcuts();
-      },
-      'When commands start'
-    ),
-    w = E(
-      'div',
-      { id: 'keys', role: 'dialog', ariaLabel: 'Shortcuts' },
-      E(
-        'div',
-        { className: 'kc' },
-        E('div', { className: 'kh' }, E('b', { textContent: 'Shortcuts' }), starts, B('Done', close)),
-        E(
-          'div',
-          { className: 'kg' },
-          ...SHORTCUTS.map(([textContent, l]) => E('section', {}, E('h4', { textContent }), ...l.map(row)))
+// what the keys do that no tool stands for
+const KEYS_ = [
+  ['Space', 'finish, or do the last again'],
+  ['Esc', 'cancel'],
+  ['Shift', 'hold to keep it straight'],
+  ["12'", 'that far, or that long'],
+  ['A', 'other shapes, or an arc'],
+  ['L', 'once, or keep going'],
+  ['/', 'say anything about what is selected'],
+  ['//', 'select what is similar'],
+  ['[ ]', 'sheets, table'],
+  ['\u2191 \u2193', 'next sheet'],
+  ['Tab', 'last sheet'],
+  ['3 Space', 'sheet 3'],
+  ['Shift Z', 'whole page'],
+  ['Shift T', 'its row in the table'],
+  ['Shift A', 'aerial'],
+  ['{ }', 'below, above'],
+  ['H', 'corner handles'],
+  ['N', 'while dragging, bring neighbors'],
+  ['Ctrl Z', 'undo'],
+  ['Drag right', 'select what is inside'],
+  ['Drag left', 'select what it touches']
+];
+const toolE = E('div', { id: 'tools', hidden: true, role: 'region', ariaLabel: 'Tools' }),
+  handE = E('div', { className: 'th', hidden: true }), // the settings of the tool in hand
+  toolTab = E('button', { type: 'button', id: 'tabT', className: 'dtab', textContent: 'Tools', title: 'Key ?' });
+stE.append(toolE, toolTab);
+toolTab.onclick = () => {
+  toolTab.blur();
+  toolDrawer();
+};
+// a setting picked there is the last thing before drawing, so the drawer gets out of the way
+handE.addEventListener('click', e => e.target.closest('button') && toolDrawer(false));
+const toolsOn = () => !toolE.hidden,
+  comOf = n => CM.find(c => c.n === n),
+  addonTools = () => CM.filter(c => c.add).map(c => [c.n, c.h || 'Add-on']);
+let TOOLR = [];
+function fillTools() {
+  const extra = addonTools(),
+    row = ([n, what, words = '', key]) => {
+      const c = comOf(n),
+        e = E(
+          'button',
+          { type: 'button', className: 'tr_' },
+          E(
+            'span',
+            { className: 'tn' },
+            E('span', { textContent: n }),
+            E('kbd', { textContent: key || c.a.toUpperCase() })
+          ),
+          E('span', { className: 'tw', textContent: what })
         ),
-        E('p', { className: 'mute', textContent: 'Type any other command by name, such as trim, mirror or array.' })
+        s = { t: n, h: '', e, words: (n + ' ' + words).toLowerCase(), what: what.toLowerCase(), go: () => c.run('') };
+      e.onpointerdown = v => v.preventDefault();
+      e.onclick = () => runSug(s);
+      TOOLR.push(s);
+      return e;
+    };
+  TOOLR = [];
+  toolE.replaceChildren(
+    handE,
+    E(
+      'div',
+      { className: 'tg' },
+      ...TOOLS.map(([textContent, l]) =>
+        E(
+          'section',
+          {},
+          E('h4', { textContent }),
+          ...l.map(row),
+          // tools from add-ons go under the shortest column
+          ...(textContent === 'Line up' && extra.length
+            ? [E('h4', { textContent: 'Add-ons' }), ...extra.map(row)]
+            : [])
+        )
       )
-    );
-  w.onclick = e => {
-    if (e.target === w) close();
-  };
-  w.onkeydown = e => {
-    if (e.key !== 'Escape' && e.key !== '?') return;
-    e.stopPropagation();
-    e.preventDefault();
-    close();
-  };
-  document.body.append(w);
-  w.querySelector('button').focus();
+    ),
+    E(
+      'div',
+      { className: 'tk' },
+      ...KEYS_.map(([k, what]) => E('span', {}, E('kbd', { textContent: k }), ' ' + what)),
+      E(
+        'span',
+        { className: 'tm' },
+        'Commands start',
+        segc(
+          [
+            ['now', 'As typed'],
+            ['line', 'On Space']
+          ],
+          keyMode,
+          v => {
+            setKeys(v);
+            fillTools();
+          },
+          'When commands start'
+        )
+      )
+    )
+  );
 }
+function toolDrawer(on = !toolsOn()) {
+  if (on === toolsOn()) return;
+  if (on) {
+    printing = false;
+    fillTools();
+    handOver();
+  }
+  toolE.hidden = !on;
+  mainE.classList.toggle('tools', on);
+  toolTab.classList.toggle('on', on);
+  toolTab.ariaExpanded = on;
+  if (!on) {
+    bar.value = '';
+    if (document.activeElement === bar) bar.blur();
+    listSug(false);
+    seatTools();
+    return seat();
+  }
+  seat();
+  typeUp();
+  if (!calm() && toolE.animate)
+    [toolE, toolTab].forEach(e =>
+      e.animate([{ transform: `translateY(${-toolE.offsetHeight}px)` }, { transform: 'none' }], {
+        duration: 220,
+        easing: 'cubic-bezier(.32,.72,0,1)'
+      })
+    );
+}
+// its tab hangs from the bar, or from the foot of the drawer
+function seatTools() {
+  toolTab.hidden = !$('#home').hidden || (!ONTOP() && !toolsOn());
+  toolTab.style.top = (toolsOn() ? toolE.offsetTop + toolE.offsetHeight : BAR) - 1 + 'px';
+}
+// the bar itself becomes the place to type
+function typeUp() {
+  bar.value = '';
+  findE.classList.add('top');
+  bar.focus();
+}
+const atTop = () => findE.classList.contains('top');
+// what is typed lights up the tools it could mean. Its name first, then other words for it, then what it does
+function findTool(q) {
+  const l = q.trim().toLowerCase(),
+    at = (s, w) => s.split(/[ ,]+/).some(x => x.startsWith(w)),
+    all = w =>
+      TOOLR.map(s => {
+        const c = comOf(s.t);
+        return {
+          s,
+          n:
+            c.a === w
+              ? 5
+              : s.t.toLowerCase().startsWith(w)
+                ? 4
+                : w.split(' ').every(x => at(s.words, x))
+                  ? 3
+                  : w.split(' ').every(x => at(s.words + ' ' + s.what, x))
+                    ? 2
+                    : 0
+        };
+      })
+        .filter(x => x.n)
+        .sort((a, b) => b.n - a.n)
+        .map(x => x.s);
+  return l ? all(l) : TOOLR;
+}
+function lightTools(i) {
+  const q = !!bar.value.trim();
+  TOOLR.forEach(s => {
+    s.e.classList.toggle('no', q && !sug.includes(s));
+    s.e.classList.toggle('on', s === sug[i]);
+  });
+  sug[i]?.e?.scrollIntoView({ block: 'nearest' });
+}
+// anywhere on the drawing puts the drawer away, and the click still counts
+stE.addEventListener(
+  'pointerdown',
+  e => {
+    if (toolsOn() && cv.contains(e.target)) toolDrawer(false);
+  },
+  true
+);
 
 // Where everything sits, and redrawing it after a change
 const barUp = () => (REFV ? sel.size > 0 : !!(sel.size || lk || lvOn() || gsOn()));
@@ -28941,6 +29250,7 @@ function seat() {
   mainE.classList.toggle('up', ONTOP());
   roomFor();
   seatDrawers();
+  seatTools();
   litRows();
   $('#lead').innerHTML = home_ ? '' : listWash();
   selE.hidden = !held || tool;
@@ -28982,27 +29292,25 @@ function roomFor() {
   stE.style.setProperty('--tr', stE.clientWidth - at.offsetLeft - at.offsetWidth + 'px');
   seatHint();
 }
-// a word of help goes in the empty part of the bar, or just under it when the bar is full
+// what to do next is said in the bar, after the name of the tool. With a selection it goes after the sizes, or over them for a moment when they fill the bar
 function seatHint() {
   const h = $('#hint');
-  if (!ONTOP() || !h.classList.contains('on')) return;
+  if (!ONTOP()) return;
   const b = [idleE, selE, $('#dock')].find(e => e.offsetParent),
     r = stE.getBoundingClientRect(),
-    kids = b ? [...(b.id === 'dock' ? $('#opts') : b).children].filter(e => e.offsetWidth) : [],
-    last_ = kids[kids.length - 1],
-    rows_ = last_ && last_.getBoundingClientRect().top >= kids[0].getBoundingClientRect().bottom, // the bar took two lines
-    x = last_ ? last_.getBoundingClientRect().right - r.left + 22 : 0,
-    end = r.width - parseFloat(stE.style.getPropertyValue('--tr') || 0) - 12;
-  h.classList.remove('under');
+    tl = parseFloat(stE.style.getPropertyValue('--tl')) || 0,
+    tr = parseFloat(stE.style.getPropertyValue('--tr')) || 0,
+    kids =
+      b && b !== idleE
+        ? [...(b.id === 'dock' ? $('#opts') : b).querySelectorAll(':scope > *, .fb, .ab')].filter(e => e.offsetWidth)
+        : [],
+    x = kids.length ? Math.max(...kids.map(e => e.getBoundingClientRect().right)) - r.left + 16 : tl;
   h.style.top = '';
+  h.style.right = tr + 'px';
   h.style.left = x + 'px';
-  h.style.right = r.width - end + 'px';
-  if (rows_ || h.scrollWidth > h.clientWidth || x > end - 60) {
-    h.classList.add('under');
-    h.style.left = lpE.hidden ? '0px' : lpE.offsetWidth + TABW + 'px';
-    h.style.right = '';
-    h.style.top = b.offsetHeight + 'px';
-  }
+  const full = x > tl && (h.scrollWidth > h.clientWidth + 1 || x > r.width - tr - 60);
+  if (full) h.style.left = tl + 'px';
+  h.classList.toggle('all', full || x === tl);
 }
 
 /* the bar and the card, redrawn after every change */
@@ -30426,7 +30734,7 @@ const CM = [
       deskOpen(id);
     }
   ],
-  ['Shortcuts', '', '', toggleShortcuts],
+  ['Tools', '', 'everything it can do. ?', () => queueMicrotask(() => toolDrawer(true))],
   [
     'Snapping',
     '',
@@ -30635,7 +30943,7 @@ const OTHERS = [
   ['north', 'Rotate view'],
   ['ucs, axes, angle, custom axis, set axis, square to', 'Axis'],
   ['scale, settings, units, paper size, sheet size', 'Settings', () => openSet()],
-  ['help, keys', 'Shortcuts'],
+  ['help, keys, shortcuts, menu, commands', 'Tools'],
   ['demolish, demo', 'Remove'],
   ['ungroup, explode', 'Break apart'],
   ['duplicate', 'Copy'],
@@ -30815,7 +31123,21 @@ function listSug(on = true) {
   const b = $('#sug'),
     q = $('#bar').value;
   const num_ = isNum(q) && !SAYING;
-  bar.placeholder = SAYING ? 'What it is, or its height' : 'Type a command';
+  bar.placeholder = SAYING
+    ? 'What it is, or its height'
+    : toolsOn()
+      ? 'Type what you want to do'
+      : 'Type what to draw or do';
+  if (toolsOn() && on && !SAYING) {
+    sug = num_ ? [] : findTool(q);
+    // a material or a plant of that name is for drawing, not a tool
+    const named = q.trim() && !num_ && (!sug.length || matching(q).some(s => s.s >= 90 && s.t.startsWith('Draw ')));
+    if (!named) {
+      b.hidden = true;
+      si = q.trim() ? 0 : -1;
+      return lightTools(si);
+    }
+  }
   findE.classList.toggle('say_', SAYING);
   sug = on && !num_ ? suggest(q) : [];
   const head = on ? factHead() : '';
@@ -30852,6 +31174,7 @@ function listSug(on = true) {
 // the row the arrows are on
 function pointSug(i) {
   si = i;
+  if (sug[i]?.e) return lightTools(i);
   const l = [...$('#sug').querySelectorAll('button')];
   l.forEach((c, j) => (c.className = j === i ? 'on' : ''));
   if (l[i]) l[i].scrollIntoView({ block: 'nearest' });
@@ -30871,6 +31194,7 @@ function runSug(s) {
   b.value = '';
   b.blur();
   listSug(false);
+  toolDrawer(false);
   s.go();
 }
 function typed(v) {
@@ -30980,7 +31304,9 @@ bar.onblur = () =>
     if (document.activeElement !== bar && !buf) {
       if (SAYING) closeFacts();
       listSug(false);
-      $('#find').classList.remove('open');
+      findE.classList.remove('open', 'top');
+      seatBar();
+      seatHint();
     }
   }, 120);
 bar.oninput = () => {
@@ -31002,7 +31328,7 @@ bar.onkeydown = e => {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
     if (sug.length) {
-      pointSug((si + (e.key === 'ArrowDown' ? 1 : -1) + sug.length) % sug.length);
+      pointSug(si < 0 ? 0 : (si + (e.key === 'ArrowDown' ? 1 : -1) + sug.length) % sug.length);
       SAY.moved = true;
     }
     return;
@@ -31010,9 +31336,18 @@ bar.onkeydown = e => {
   if (SAYING && tellOf().length && factKey(e)) return;
   if (e.key === 'Escape') {
     if (SAYING) return closeFacts();
+    if (toolsOn()) {
+      if (!bar.value) return toolDrawer(false);
+      bar.value = '';
+      return listSug();
+    }
     bar.value = '';
     bar.blur();
     return esc_();
+  }
+  if (e.key === '?' && toolsOn() && !bar.value) {
+    e.preventDefault();
+    return toolDrawer(false);
   }
   if (e.key === ' ' && !SAYING) {
     const v = bar.value.trim().toLowerCase(),
@@ -31034,9 +31369,11 @@ bar.onkeydown = e => {
     bar.value = '';
     bar.blur();
     listSug(false);
+    toolDrawer(false);
     return typed(v);
   }
   if (!v) {
+    if (toolsOn()) return sug[si] ? runSug(sug[si]) : undefined;
     bar.blur();
     return dr.length ? finish(false) : undefined;
   }
@@ -31891,7 +32228,7 @@ addEventListener('keydown', e => {
     !e.ctrlKey &&
     !e.altKey &&
     !e.metaKey &&
-    !$('#keys, #adds') &&
+    !$('#adds') &&
     !e.target.matches?.('input,select,textarea,button:focus-visible')
   ) {
     e.preventDefault();
@@ -31991,6 +32328,7 @@ addEventListener('keydown', e => {
     return nextSheet(k === 'pageup' ? -1 : 1);
   }
   if (k === 'escape') {
+    if (toolsOn()) return toolDrawer(false);
     if (buf) return dropBuf();
     return esc_();
   }
@@ -32045,13 +32383,15 @@ addEventListener('keydown', e => {
   }
   if (e.key === '?') {
     e.preventDefault();
-    return toggleShortcuts();
+    return toolDrawer();
   }
   if (k === '/') {
     e.preventDefault();
     return tellOf().length ? sayIt(buf) : bar.focus();
   }
   if (e.key.length !== 1 || e.altKey) return;
+  // with the tools pulled down, letters look for one
+  if (toolsOn() && !e.shiftKey && k !== ' ') return bar.focus();
   if (e.shiftKey && 'ozrfpatx'.includes(k) && !(k === 'x' && buf)) {
     e.preventDefault();
     if (k === 'x') return flipAxis();
@@ -32131,6 +32471,12 @@ addEventListener('resize', () => {
 // typing follows the hand
 const seatBar = () => {
   if (COARSE || !PTR) return;
+  if (atTop()) {
+    findE.classList.remove('up');
+    findE.style.left = stE.style.getPropertyValue('--tl');
+    findE.style.top = '0px';
+    return;
+  }
   const r = stE.getBoundingClientRect(),
     up = PTR[1] + 288 > r.height;
   findE.classList.toggle('up', up);
@@ -34206,7 +34552,19 @@ const over1 = n => {
 function click(p) {
   const n = edits,
     sg = T.seg;
+  const was = dr.length;
   click_(p);
+  // what comes next, once it has begun
+  if (T.k === 'draw' && !was && dr.length === 1 && !rowNow())
+    say(
+      opt.shape === 'box'
+        ? 'Pick the other corner, or type 10x20.'
+        : opt.shape === 'circle'
+          ? 'Pick the radius, or type it.'
+          : ['path', 'curve'].includes(opt.shape)
+            ? 'Next point, or type a length. A for arcs. Backspace takes one back. Enter to finish.'
+            : HINT[opt.shape] || ''
+    );
   if (sg && T.seg && dr.length === 2) finish(false);
   over1(n);
 }
@@ -37703,7 +38061,7 @@ cv.addEventListener('pointercancel', frUp, true);
 addEventListener(
   'keydown',
   e => {
-    if (!$('#home').hidden || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || $('#keys, #adds')) return;
+    if (!$('#home').hidden || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || $('#adds')) return;
     const k = e.key.toLowerCase(),
       eat = () => {
         e.preventDefault();
@@ -38469,7 +38827,7 @@ addEventListener(
     if (
       !$('#home').hidden ||
       /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) ||
-      $('#keys, #adds') ||
+      $('#adds') ||
       e.ctrlKey ||
       e.metaKey ||
       e.altKey

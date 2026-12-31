@@ -350,7 +350,7 @@ const CM = [
       deskOpen(id);
     }
   ],
-  ['Shortcuts', '', '', toggleShortcuts],
+  ['Tools', '', 'everything it can do. ?', () => queueMicrotask(() => toolDrawer(true))],
   [
     'Snapping',
     '',

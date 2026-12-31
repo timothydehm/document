@@ -796,19 +796,178 @@ button.bx.on:hover {
 #main.up #hint {
   z-index: 9;
   inset: 0 auto auto;
-  text-align: right;
+  text-align: left;
   color: var(--mute);
 }
-#main.up #hint.under {
-  top: 30px;
-  left: var(--tl, 0);
-  width: max-content;
-  max-width: calc(100% - 40px);
+/* the whole line, for as long as it lasts */
+#main.up #hint.all {
   padding: 0 14px;
-  border: 1px solid var(--ink);
-  border-top: 0;
   background: var(--desk);
+}
+#main.up :is(#opts, #dock) {
+  flex-wrap: nowrap;
+}
+#main.up #opts > .inhand {
   color: var(--ink);
+  font-weight: 700;
+}
+#main.up #opts > .inhand:hover {
+  color: var(--red);
+}
+/* typing in the bar */
+#main.up #find.top {
+  width: 380px;
+  z-index: 12;
+}
+#main.up #find.top #bar {
+  border-width: 0 1px;
+  height: 29px;
+}
+#main.up #find.top #bar::placeholder {
+  color: var(--mute);
+}
+#main.up:has(#find.top:focus-within) :is(#hint, #idle_, #dock, #selbar) {
+  visibility: hidden;
+}
+
+/* ---------- the tools ---------- */
+#tools {
+  position: absolute;
+  inset: 30px 0 auto;
+  z-index: 10;
+  max-height: calc(100% - 70px);
+  overflow: hidden auto;
+  border-bottom: 1px solid var(--ink);
+  background: var(--bg);
+  font-size: 12px;
+}
+#tabT {
+  left: calc(50% - 46px);
+  z-index: 10;
+  width: 92px;
+  height: 26px;
+  writing-mode: horizontal-tb;
+}
+.th {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--hair);
+}
+.th[hidden] {
+  display: none;
+}
+.th .btn {
+  min-height: 0;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  line-height: 26px;
+}
+.th > .btn.on {
+  font-weight: 700;
+}
+.th .seg {
+  display: inline-flex;
+}
+.th .seg button {
+  height: 23px;
+  min-height: 0;
+  margin-left: -1px;
+  padding: 0 8px;
+  border: 1px solid var(--ink);
+  font-size: 11.5px;
+}
+.th .seg button.on {
+  background: var(--ink);
+  color: var(--bg);
+}
+.th select {
+  width: auto;
+  height: 26px;
+}
+.th .sz {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--mute);
+}
+.th .sz input {
+  width: 7ch;
+  height: 22px;
+}
+.tg {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
+  gap: 6px 22px;
+  padding: 14px 16px 6px;
+}
+.tg h4 {
+  margin: 0 0 4px;
+  padding: 0 6px;
+}
+.tr_ + h4 {
+  margin-top: 14px;
+}
+.tr_ {
+  display: block;
+  width: 100%;
+  padding: 4px 6px;
+  text-align: left;
+}
+.tr_.no {
+  opacity: 0.22;
+}
+.tr_:is(:hover, .on) {
+  background: var(--ink);
+  color: var(--bg);
+}
+.tr_:is(:hover, .on) :is(kbd, .tw) {
+  color: inherit;
+}
+.tn {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tr_ kbd,
+.tk kbd {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.tr_ kbd {
+  color: var(--mute);
+}
+.tw {
+  display: block;
+  color: var(--mute);
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+.tk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  margin: 0 16px;
+  padding: 10px 6px 12px;
+  border-top: 1px solid var(--hair);
+  color: var(--mute);
+  font-size: 11px;
+}
+.tk kbd {
+  color: var(--ink);
+  font-weight: 700;
+}
+.tm {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 
 /* the magnifier */
@@ -1308,8 +1467,7 @@ button.oc:hover {
   margin-bottom: 4px;
 }
 
-/* ---------- shortcuts ---------- */
-#keys,
+/* ---------- the list of add-ons ---------- */
 #adds {
   position: fixed;
   inset: 0;
@@ -1339,32 +1497,6 @@ button.oc:hover {
 .kh > .btn {
   margin-left: auto;
 }
-.kg {
-  columns: 2 260px;
-  column-gap: 28px;
-  margin-top: 14px;
-}
-.kg section {
-  margin: 0 0 18px;
-  break-inside: avoid;
-}
-.kg h4 {
-  margin: 0 0 6px;
-}
-.kr {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 4px 0;
-  line-height: 1.35;
-}
-.ks {
-  flex: none;
-  display: flex;
-  gap: 4px;
-  min-width: 88px;
-}
-
 /* the list of add-ons */
 #adds .kc {
   max-width: 560px;
