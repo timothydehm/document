@@ -10,6 +10,7 @@ function seat() {
   mainE.classList.toggle('up', ONTOP());
   roomFor();
   seatDrawers();
+  seatTools();
   litRows();
   $('#lead').innerHTML = home_ ? '' : listWash();
   selE.hidden = !held || tool;
@@ -51,27 +52,25 @@ function roomFor() {
   stE.style.setProperty('--tr', stE.clientWidth - at.offsetLeft - at.offsetWidth + 'px');
   seatHint();
 }
-// a word of help goes in the empty part of the bar, or just under it when the bar is full
+// what to do next is said in the bar, after the name of the tool. With a selection it goes after the sizes, or over them for a moment when they fill the bar
 function seatHint() {
   const h = $('#hint');
-  if (!ONTOP() || !h.classList.contains('on')) return;
+  if (!ONTOP()) return;
   const b = [idleE, selE, $('#dock')].find(e => e.offsetParent),
     r = stE.getBoundingClientRect(),
-    kids = b ? [...(b.id === 'dock' ? $('#opts') : b).children].filter(e => e.offsetWidth) : [],
-    last_ = kids[kids.length - 1],
-    rows_ = last_ && last_.getBoundingClientRect().top >= kids[0].getBoundingClientRect().bottom, // the bar took two lines
-    x = last_ ? last_.getBoundingClientRect().right - r.left + 22 : 0,
-    end = r.width - parseFloat(stE.style.getPropertyValue('--tr') || 0) - 12;
-  h.classList.remove('under');
+    tl = parseFloat(stE.style.getPropertyValue('--tl')) || 0,
+    tr = parseFloat(stE.style.getPropertyValue('--tr')) || 0,
+    kids =
+      b && b !== idleE
+        ? [...(b.id === 'dock' ? $('#opts') : b).querySelectorAll(':scope > *, .fb, .ab')].filter(e => e.offsetWidth)
+        : [],
+    x = kids.length ? Math.max(...kids.map(e => e.getBoundingClientRect().right)) - r.left + 16 : tl;
   h.style.top = '';
+  h.style.right = tr + 'px';
   h.style.left = x + 'px';
-  h.style.right = r.width - end + 'px';
-  if (rows_ || h.scrollWidth > h.clientWidth || x > end - 60) {
-    h.classList.add('under');
-    h.style.left = lpE.hidden ? '0px' : lpE.offsetWidth + TABW + 'px';
-    h.style.right = '';
-    h.style.top = b.offsetHeight + 'px';
-  }
+  const full = x > tl && (h.scrollWidth > h.clientWidth + 1 || x > r.width - tr - 60);
+  if (full) h.style.left = tl + 'px';
+  h.classList.toggle('all', full || x === tl);
 }
 
 /* the bar and the card, redrawn after every change */

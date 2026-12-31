@@ -181,7 +181,7 @@ function drSay() {
     const s = { a, b: c, k: b };
     return fmt(slen(s)) + ', R ' + fmt(arc(s).r) + (BOWS ? ', ' + BOWS : '');
   }
-  const v = AS.R(V.sub(c, a)),
+  const v = AX.R(V.sub(c, a)),
     g = Math.round((Math.atan2(-v[1], v[0]) * 1800) / Math.PI) / 10;
   return (
     fmt(dist(a, c)) +
@@ -384,7 +384,7 @@ function overMain() {
       q = G(cur),
       dn_ = dimNow(xy(cur));
     if (dn_) h += svg(itemPrims({ ...dn_, tr: AS.t }, siteA(), RED), S, Z, false, RED, 0.5);
-    else if (dr.length && !['rotate', 'label', 'guide', 'align', 'straight', 'overlaps'].includes(T.k)) {
+    else if (dr.length && !['rotate', 'label', 'guide', 'axis', 'align', 'straight', 'overlaps'].includes(T.k)) {
       let pts = [...dr];
       const box = T.k === 'view' || (T.k === 'draw' && opt.shape === 'box' && shp());
       if (box) pts = pbox(dr[0], cur);
@@ -424,12 +424,14 @@ function overMain() {
         : `<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="none" stroke="${RED}"/>`;
   }
   if (T.box) h += boxSvg(T.box);
-  $('#over').innerHTML = h;
+  $('#over').innerHTML = axCross() + h;
   if (REFV) matchLook();
 }
-const pbox = (a, b) => corners(bbox([AS.R(a), AS.R(b)])).map(AS.I),
+// an enlarged plan stays square to its sheet
+const boxBy = () => (T.k === 'view' ? AS : AX);
+const pbox = (a, b) => corners(bbox([boxBy().R(a), boxBy().R(b)])).map(boxBy().I),
   psize = (a, b) => {
-    const q = bbox([AS.R(a), AS.R(b)]);
+    const q = bbox([boxBy().R(a), boxBy().R(b)]);
     return [q[2] - q[0], q[3] - q[1]];
   },
   fine = () => (ds ? (Z > 14 ? 0.25 : Z > 6 ? 0.5 : 1) : 3);

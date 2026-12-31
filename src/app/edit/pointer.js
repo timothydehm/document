@@ -13,9 +13,9 @@ function lineUp(d, free) {
   if (!mv.length) return d;
   const bx = o =>
     o.k === 'point'
-      ? [...AS.R([o.x, o.y]), ...AS.R([o.x, o.y])]
+      ? [...AX.R([o.x, o.y]), ...AX.R([o.x, o.y])]
       : o.pts
-        ? bbox(flat(o.pts, closed(o)).map(AS.R))
+        ? bbox(flat(o.pts, closed(o)).map(AX.R))
         : null;
   if (!drag.bb) {
     const l = mv.map(bx).filter(Boolean);
@@ -25,7 +25,7 @@ function lineUp(d, free) {
         [b[0], b[1]],
         [b[2], b[3]]
       ])
-    ).map((n, i) => n - AS.R(drag.done)[i % 2]);
+    ).map((n, i) => n - AX.R(drag.done)[i % 2]);
     drag.nb = [
       ...real().filter(
         o => !sel.has(o.id) && !unseen(o) && !isG(o) && o.k !== 'dim' && (ds ? o.only === ds : !o.only)
@@ -35,7 +35,7 @@ function lineUp(d, free) {
       .map(bx)
       .filter(Boolean);
   }
-  const D_ = AS.R(d),
+  const D_ = AX.R(d),
     me = drag.bb.map((n, i) => n + D_[i % 2]),
     lim = 6 / Z,
     ks = (b, i) => (b[i] === b[i + 2] ? [b[i]] : [b[i], (b[i] + b[i + 2]) / 2, b[i + 2]]),
@@ -62,10 +62,10 @@ function lineUp(d, free) {
     if (!x) return;
     const lo = Math.min(x.b[1 - i], my[1 - i]),
       hi = Math.max(x.b[3 - i], my[3 - i]),
-      pt = v => AS.I(i ? [v, x.n] : [x.n, v]);
+      pt = v => AX.I(i ? [v, x.n] : [x.n, v]);
     guide.push([pt(lo), pt(hi)]);
   });
-  return AS.I(out);
+  return AX.I(out);
 }
 function nudge(x, y, far) {
   const l = picked().filter(o => o.k !== 'site' && !isF(o) && o.k !== 'dim');
@@ -78,7 +78,7 @@ function nudge(x, y, far) {
       0,
       () => {
         const q = carry(l);
-        q.forEach(o => shiftItem(o, AS.I([x * k, y * k])));
+        q.forEach(o => shiftItem(o, AX.I([x * k, y * k])));
         unmove(q);
       }
     )
@@ -411,8 +411,8 @@ cv.onpointermove = e => {
         PULL = PULL || { at: xy(aim(drag.s)), h: [1, 0] };
         PULL.h = V.sub(M(s), PULL.at);
         if (shift || ortho) {
-          const v = AS.R(PULL.h);
-          PULL.h = AS.I(Math.abs(v[0]) > Math.abs(v[1]) ? [v[0], 0] : [0, v[1]]);
+          const v = AX.R(PULL.h);
+          PULL.h = AX.I(Math.abs(v[0]) > Math.abs(v[1]) ? [v[0], 0] : [0, v[1]]);
         }
         snapAt = null;
         GL = [];
@@ -617,7 +617,7 @@ cv.onpointermove = e => {
         m_ = N_.length,
         i_ = N_.indexOf(i),
         nb = [c || i_ ? N_[(i_ + m_ - 1) % m_] : -1, c || i_ < m_ - 1 ? N_[(i_ + 1) % m_] : -1].filter(j => j >= 0);
-      VP = o.pts.map((q, j) => ({ q: xy(q), r: AS.R(xy(q)), j })).filter(q => q.j !== i);
+      VP = o.pts.map((q, j) => ({ q: xy(q), r: AX.R(xy(q)), j })).filter(q => q.j !== i);
       let w = snap(p, t);
       VP = [];
       drag.say = snapAt && snapAt !== 'in line' ? snapAt : '';
@@ -637,11 +637,11 @@ cv.onpointermove = e => {
           drag.say = 'Stays square';
         } else {
           const f = xy(o.pts[i]),
-            d = AS.R(V.sub(p, f)),
+            d = AX.R(V.sub(p, f)),
             g = fine();
           w = V.add(
             f,
-            AS.I(Math.abs(d[0]) > Math.abs(d[1]) ? [Math.round(d[0] / g) * g, 0] : [0, Math.round(d[1] / g) * g])
+            AX.I(Math.abs(d[0]) > Math.abs(d[1]) ? [Math.round(d[0] / g) * g, 0] : [0, Math.round(d[1] / g) * g])
           );
           GL = [[f, w]];
         }

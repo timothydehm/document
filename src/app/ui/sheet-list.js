@@ -4,17 +4,36 @@ let COVER = '';
 const coverOf = () => plans().find(p => p.when === 'after') || sheets()[0];
 let coverTimer = 0,
   dragP = 0;
+let LSIG = '';
+const listSig = l =>
+  JSON.stringify([
+    [ap, REFV, phone(), D.name, D.tb, D.sites.map(s => [s.id, s.name]), [...SEEN]],
+    l.map(s => [
+      s.id,
+      s.title,
+      s.paper,
+      s.kind === 'plan'
+        ? [layOf(s).auto, layOf(s).scale, layOf(s).par]
+        : [scalesOf(s), s.cover, drawingsOn(s).map(f => f.title)]
+    ])
+  ]);
 function strip() {
   const l = sheets(),
     list = $('#pages');
   document.title = D.name + ' · Document';
-  const at = list.scrollTop;
-  list.replaceChildren(...l.map(pageRow), addPageRow());
-  list.scrollTop = at;
+  const sg = listSig(l);
+  // it is drawn again only when something in it is different
+  if (sg !== LSIG) {
+    LSIG = sg;
+    const at = list.scrollTop;
+    list.replaceChildren(...(phone() ? [] : [projectFacts()]), ...l.map(pageRow), addPageRow());
+    list.scrollTop = at;
+  }
   if (STAT !== ap) seeSheet();
   drawTable();
   deskBar();
   under();
+  axChip();
   stripRefs();
   later();
 }
@@ -33,12 +52,14 @@ function seeSheet() {
   else if (b.bottom > low) list.scrollTop += b.bottom - low;
 }
 function pageRow(s) {
-  const name = E('button', {
+  // not a button, so that the name inside it can be typed over
+  const name = E('div', {
       className: 'pgb' + (s.id === ap ? ' on' : ''),
-      type: 'button',
+      role: 'button',
+      tabIndex: 0,
       ariaLabel: s.title,
       draggable: !phone(),
-      onclick: () => goPage(s)
+      onclick: e => (s.id === ap && !REFV && !phone() && e.target.closest('.nm') ? nameSheet(name, s) : goPage(s))
     }),
     row = E('div', { className: 'pw' }, name);
   name.append(
@@ -50,6 +71,11 @@ function pageRow(s) {
       E('span', { textContent: phone() ? chip(s) : s.title })
     )
   );
+  name.onkeydown = e => {
+    if (e.key !== 'Enter' || e.target !== name) return;
+    e.stopPropagation();
+    goPage(s);
+  };
   // drag a sheet to move it in the order
   name.ondragstart = e => {
     dragP = s.id;
@@ -76,7 +102,95 @@ function pageRow(s) {
         strip();
       })
     );
+  if (!phone()) row.append(sheetFactsE(s));
   return row;
+}
+const nameSheet = (b, s) =>
+  scrib(
+    b.querySelector('.nm span'),
+    s.title,
+    v => (v.trim() ? commit(() => (s.title = v.trim())) : seat()),
+    false,
+    'Sheet name'
+  );
+// what every title block says, once, at the head of the list
+function projectFacts() {
+  const line = (l, v, say_, f, type) => {
+    const b = E('button', { type: 'button', textContent: say_, className: v || type ? '' : 'mute' });
+    b.onclick = () => scrib(b, String(v), f, type, l);
+    return lineS(l, b);
+  };
+  return E(
+    'div',
+    { className: 'pf' },
+    line('Project', D.name, D.name, v => commit(() => (D.name = v.trim() || 'Project'))),
+    line('Address', D.tb.address, D.tb.address || 'None', v => commit(() => (D.tb.address = v.trim()))),
+    line('Date', D.tb.date, niceDate(D.tb.date), v => v && commit(() => (D.tb.date = v)), 'date'),
+    lineS(
+      'Numbers',
+      pickList(
+        [
+          ['n', '1, 2, 3'],
+          ['L', 'L1, L2, L3'],
+          ['std', 'L-101, L-102']
+        ],
+        D.tb.num,
+        v => commit(() => (D.tb.num = v))
+      )
+    )
+  );
+}
+/* a sheet's own facts, under its name: scale, paper and what it shows. Pick one to change it */
+function sheetFactsE(s) {
+  const here_ = (l, v, f, n) => {
+      const e = pickList(
+        l,
+        v,
+        x => {
+          if (s.id !== ap || REFV) goPage(s);
+          f(x);
+        },
+        n + ' of ' + s.title
+      );
+      return e;
+    },
+    say_ = t => E('span', { textContent: t, title: t }),
+    out = [];
+  if (s.kind === 'plan') {
+    const l = layOf(s);
+    out.push(
+      here_(
+        [['auto', l.auto ? scaleName(l.scale) + ', fitted' : 'Fit to sheet'], ...scaleList()],
+        l.auto ? 'auto' : l.scale,
+        setScale,
+        'Scale'
+      )
+    );
+  } else {
+    const z = scalesOf(s);
+    if (z.length) out.push(say_(z.length === 1 ? scaleName(z[0]) : z.length + ' scales'));
+  }
+  out.push(paperPick(s));
+  if (s.kind === 'plan') {
+    if (D.sites.length > 1)
+      out.push(
+        here_(
+          [['', 'All sites'], ...D.sites.map(q => [q.id, q.name || 'Site'])],
+          layOf(s).par ?? '',
+          v => {
+            setLay(l => cover(l, v === '' ? null : +v));
+            jump(ap);
+          },
+          'Site'
+        )
+      );
+  } else {
+    const l = drawingsOn(s)
+      .map(f => f.title)
+      .filter(Boolean);
+    out.push(say_(l.length ? l.join(', ') : s.cover ? 'Cover' : 'Empty'));
+  }
+  return E('div', { className: 'sf' }, ...out);
 }
 // the eye at the end of a row. The same one as beside the table
 function seeBtn(on, name, f) {

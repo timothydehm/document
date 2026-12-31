@@ -1,6 +1,7 @@
 {
   "name": "document",
   "private": true,
+  "license": "MIT",
   "description": "A 2D drafting tool for landscape architecture",
   "scripts": {
     "build": "node dev/build.js",

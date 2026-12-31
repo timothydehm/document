@@ -66,7 +66,7 @@ function hold(fn) {
 function howTo(p) {
   if (p.kind === 'detail') {
     if (p.cover || drawingsOn(p).length) return '';
-    return p.secs ? 'Empty. Draw a section on a plan.' : 'Empty. Pick a detail under Add.';
+    return p.secs ? 'Empty. Draw a section on a plan.' : 'Empty. Pick a detail under Add to this sheet.';
   }
   if (p.when !== 'remove') return '';
   const was = D.items.filter(o => !o.in && !o.only && canGo(o));

@@ -79,6 +79,7 @@
   "commands/keys",
   "edit/tools",
   "edit/eye-lock",
+  "edit/axis",
   "edit/picking",
   "edit/pointer",
   "edit/click",

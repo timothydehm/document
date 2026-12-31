@@ -133,10 +133,10 @@ function findSnap(p, skip) {
   if (T.k === 'fall' || T.k === 'label' || T.k === 'knit' || T.k === 'addpt') return p;
   const a = dr[dr.length - 1];
   if ((ortho || shift) && a && !arcOn && T.k !== 'view' && !(T.k === 'draw' && opt.shape === 'box' && shp())) {
-    const v = AS.R(V.sub(p, a));
-    p = V.add(a, AS.I(Math.abs(v[0]) > Math.abs(v[1]) ? [v[0], 0] : [0, v[1]]));
+    const v = AX.R(V.sub(p, a));
+    p = V.add(a, AX.I(Math.abs(v[0]) > Math.abs(v[1]) ? [v[0], 0] : [0, v[1]]));
   }
-  const lk_ = T.dir && a && !dimNow(p) && AS.I(T.dir),
+  const lk_ = T.dir && a && !dimNow(p) && AX.I(T.dir),
     onto = q => V.add(xy(a), lk_, Math.max(0, V.dot(V.sub(q, a), lk_)));
   if (lk_) p = onto(p);
   if (free_ || noSnap) return p;
@@ -246,13 +246,13 @@ function findSnap(p, skip) {
     ['draw', 'measure', 'move', 'copy', 'section', 'split', 'guide'].includes(T.k) &&
     !(T.k === 'draw' && shp())
   ) {
-    const v = AS.R(V.sub(p, a)),
+    const v = AX.R(V.sub(p, a)),
       L = Math.hypot(...v),
-      pr = dr.length > 1 && V.unit(AS.R(V.sub(a, dr[dr.length - 2]))),
+      pr = dr.length > 1 && V.unit(AX.R(V.sub(a, dr[dr.length - 2]))),
       q2 = Math.SQRT1_2,
       dirs = [
-        [[1, 0], 'level'],
-        [[0, 1], 'upright'],
+        [[1, 0], axNow() ? 'on axis' : 'level'],
+        [[0, 1], axNow() ? 'on axis' : 'upright'],
         ...(pr
           ? [
               [V.n(pr), 'square'],
@@ -271,7 +271,7 @@ function findSnap(p, skip) {
         const w = V.dot(v, u),
           o_ = Math.abs(V.dot(v, V.n(u)));
         if (o_ < Math.max(0.035 * L, 3 / Z) && o_ * Z < 14) {
-          const U = AS.I(u);
+          const U = AX.I(u);
 
           if (close[0] && close[0].d < 7 / Z && !close[0].s.k) {
             const x = segX(xy(a), V.add(xy(a), U, w * 1.4), close[0].s.a, close[0].s.b);
@@ -283,10 +283,10 @@ function findSnap(p, skip) {
           }
           {
             let bt = null;
-            [...lineP(), ...dr.slice(0, -1).map(q => ({ r: AS.R(xy(q)), q: xy(q) }))].forEach(x => {
-              const m = V.dot(V.sub(x.r, AS.R(xy(a))), u),
+            [...lineP(), ...dr.slice(0, -1).map(q => ({ r: AX.R(xy(q)), q: xy(q) }))].forEach(x => {
+              const m = V.dot(V.sub(x.r, AX.R(xy(a))), u),
                 e = Math.abs(m - w),
-                f = Math.abs(V.dot(V.sub(x.r, AS.R(xy(a))), V.n(u)));
+                f = Math.abs(V.dot(V.sub(x.r, AX.R(xy(a))), V.n(u)));
               if (e * Z < 7 && m * Math.sign(w) > 0 && f * Z > 3 && (!bt || e * Z * 40 + f * Z < bt.c))
                 bt = { c: e * Z * 40 + f * Z, m, x };
             });
@@ -310,32 +310,36 @@ function findSnap(p, skip) {
   }
   const g = ds ? fine() : Z > 2.5 ? 1 : Z > 0.9 ? 3 : 6;
   if (!arcOn && !['view', 'section', 'fall', 'adjust'].includes(T.k)) {
-    const P = AS.R(p),
+    const P = AX.R(p),
       bx = lineTo(P, 0, skip),
       by = lineTo(P, 1, skip);
     if (bx || by) {
-      const q = [bx ? bx.r[0] : Math.round(P[0] / g) * g, by ? by.r[1] : Math.round(P[1] / g) * g],
-        w = AS.I(q);
+      const P0 = AX.R(roundTo(p, g, a)),
+        q = [
+          bx ? bx.r[0] : axNow() ? P0[0] : Math.round(P[0] / g) * g,
+          by ? by.r[1] : axNow() ? P0[1] : Math.round(P[1] / g) * g
+        ],
+        w = AX.I(q);
       GL = [bx && [bx.q, w], by && [by.q, w]].filter(Boolean);
       snapAt = 'in line';
       return w;
     }
   }
-  return p.map(n => Math.round(n / g) * g);
+  return roundTo(p, g, a);
 }
 /* lining up: anything you place looks for a corner it is level with */
 let GL = [];
 const lineP = () =>
-  cached('lp' + cs + '|' + (ds || 0) + '|' + AS.t, () => {
+  cached('lp' + cs + '|' + (ds || 0) + '|' + AX.t, () => {
     const out = [];
     base()
       .filter(o => !o.id || !unseen(o))
       .forEach(o => {
         if (isG(o)) return;
-        if (o.k === 'point') out.push({ q: [o.x, o.y], r: AS.R([o.x, o.y]), id: o.id });
+        if (o.k === 'point') out.push({ q: [o.x, o.y], r: AX.R([o.x, o.y]), id: o.id });
         else if (o.pts)
           flat(o.pts, closed(o)).length < 200 &&
-            o.pts.forEach(p => !isMid(p) && out.push({ q: xy(p), r: AS.R(xy(p)), id: o.id }));
+            o.pts.forEach(p => !isMid(p) && out.push({ q: xy(p), r: AX.R(xy(p)), id: o.id }));
       });
     return out;
   });
@@ -343,7 +347,7 @@ const lineP = () =>
 function lineTo(P, ax, skip) {
   let b = null;
   const lim = 6 / Z;
-  [...lineP(), ...GPT(), ...VP, ...dr.map(p => ({ q: xy(p), r: AS.R(xy(p)) }))].forEach(x => {
+  [...lineP(), ...GPT(), ...VP, ...dr.map(p => ({ q: xy(p), r: AX.R(xy(p)) }))].forEach(x => {
     if (skip && x.id === skip.id) return;
     const e = Math.abs(x.r[ax] - P[ax]);
     if (e > lim) return;

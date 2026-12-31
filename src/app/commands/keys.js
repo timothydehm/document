@@ -253,7 +253,7 @@ addEventListener('keydown', e => {
     !e.ctrlKey &&
     !e.altKey &&
     !e.metaKey &&
-    !$('#keys, #adds') &&
+    !$('#adds') &&
     !e.target.matches?.('input,select,textarea,button:focus-visible')
   ) {
     e.preventDefault();
@@ -330,7 +330,7 @@ addEventListener('keydown', e => {
     e.preventDefault();
     const same = T.dir && T.dir.join() === ar_.join();
     T.dir = same ? null : ar_;
-    if (T.dir) cur = V.add(xy(dr[dr.length - 1]), AS.I(ar_), Math.max(60 / Z, dist(dr[dr.length - 1], cur)));
+    if (T.dir) cur = V.add(xy(dr[dr.length - 1]), AX.I(ar_), Math.max(60 / Z, dist(dr[dr.length - 1], cur)));
     snapAt = T.dir ? 'locked' : null;
     say(T.dir ? 'Locked ' + k.slice(5) + '.' : 'Unlocked.');
     return over();
@@ -353,6 +353,7 @@ addEventListener('keydown', e => {
     return nextSheet(k === 'pageup' ? -1 : 1);
   }
   if (k === 'escape') {
+    if (toolsOn()) return toolDrawer(false);
     if (buf) return dropBuf();
     return esc_();
   }
@@ -407,15 +408,18 @@ addEventListener('keydown', e => {
   }
   if (e.key === '?') {
     e.preventDefault();
-    return toggleShortcuts();
+    return toolDrawer();
   }
   if (k === '/') {
     e.preventDefault();
     return tellOf().length ? sayIt(buf) : bar.focus();
   }
   if (e.key.length !== 1 || e.altKey) return;
-  if (e.shiftKey && 'ozrfpat'.includes(k)) {
+  // with the tools pulled down, letters look for one
+  if (toolsOn() && !e.shiftKey && k !== ' ') return bar.focus();
+  if (e.shiftKey && 'ozrfpatx'.includes(k) && !(k === 'x' && buf)) {
     e.preventDefault();
+    if (k === 'x') return flipAxis();
     if (k === 'a') return airGo();
     if (k === 't') return toRow();
     if (k === 'o') {
@@ -437,15 +441,15 @@ addEventListener('keydown', e => {
     if (k === 'r') return CM.find(c => c.n === 'Rotate').run('90');
     const l = need();
     if (!l.length) return;
-    const b = bbox(l.flatMap(o => corners(bounds(o)).map(AS.R))),
+    const b = bbox(l.flatMap(o => corners(bounds(o)).map(AX.R))),
       x = (b[0] + b[2]) / 2;
     return commit(() =>
       carry(l).forEach(o =>
         mapItem(
           o,
           p => {
-            const q = AS.R(p);
-            return AS.I([2 * x - q[0], q[1]]);
+            const q = AX.R(p);
+            return AX.I([2 * x - q[0], q[1]]);
           },
           true
         )
@@ -492,6 +496,12 @@ addEventListener('resize', () => {
 // typing follows the hand
 const seatBar = () => {
   if (COARSE || !PTR) return;
+  if (atTop()) {
+    findE.classList.remove('up');
+    findE.style.left = stE.style.getPropertyValue('--tl');
+    findE.style.top = '0px';
+    return;
+  }
   const r = stE.getBoundingClientRect(),
     up = PTR[1] + 288 > r.height;
   findE.classList.toggle('up', up);

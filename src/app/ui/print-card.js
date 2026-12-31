@@ -1,5 +1,6 @@
 // The Print card: files out, and where the work is saved
 const openPrint = on => {
+  toolDrawer(false);
   sel.clear();
   lk = LV = null;
   printing = on;
@@ -18,6 +19,16 @@ function printCard() {
       E('b', { textContent: 'Print' }),
       B('Close', () => openPrint(false))
     ),
+    ...(nCk && ONTOP()
+      ? [
+          row(
+            B('Check ' + nCk + (nCk > 1 ? ' issues' : ' issue') + ' first', () => {
+              openPrint(false);
+              nextCheck();
+            })
+          )
+        ]
+      : []),
     ...(clash
       ? [
           note('A file in the folder changed while you were drawing. Which version do you want?'),

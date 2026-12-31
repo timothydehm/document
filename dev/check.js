@@ -1339,6 +1339,109 @@ async function edits(browser, url) {
     (await p.evaluate(() => D.items.find(o => o.type === 'meadow')?.note)) === 'last'
   );
 }
+// drawing square to an angled site without turning the view, the quiet bar, and what each sheet says about itself
+async function axis(browser, url) {
+  const p = await open(await browser.newContext({ viewport: { width: 1400, height: 860 } }), url);
+  await sampleLot(p);
+  const r = await p.evaluate(() => {
+    goPage(plans().find(q => q.when === 'after'));
+    const out = {},
+      side = D.sites.find(s => s.name === 'Side Lot'),
+      e = longest(side.pts),
+      run = V.sub(e.b, e.a),
+      turned = o => {
+        const s = segs(o.pts, true)[0];
+        return Math.abs(fold(degOf(V.sub(s.b, s.a)) - degOf(run))) < 0.01;
+      },
+      box = () => {
+        shape('area', 'box', 'lawn');
+        dr = [[1000, 700]];
+        cur = [1100, 800];
+        typed('10x20');
+        return D.items[D.items.length - 1];
+      };
+    out.quiet = axE.classList.contains('on') === false && !axNow();
+    const flat_ = box();
+    out.level = !turned(flat_);
+    flipAxis();
+    out.on = axNow()?.n === 'Side Lot' && axE.classList.contains('on');
+    const b = box();
+    out.box =
+      turned(b) &&
+      isRect(b) &&
+      segs(b.pts, true)
+        .map(s => Math.round(slen(s)))
+        .sort((x, y) => x - y)
+        .join() === '120,120,240,240';
+    out.bench = Math.abs(fold(axRot().rot - degOf(run))) < 0.01;
+    out.dim =
+      axFor([1000, 700], V.add([1000, 700], AX.I([100, 0])), V.add([1000, 700], AX.I([50, 40]))) === axRot().rot;
+    flipAxis();
+    out.off = !axNow() && !axRot().rot;
+    askAxis();
+    axisClick([-900, -900]);
+    axisClick([-700, -800]);
+    out.set = D.axes.length === 1 && axNow()?.r.toFixed(1) === '26.6';
+    out.kept = JSON.stringify(D.axes);
+    hist(undo, redo);
+    out.undone = !(D.axes || []).length && !axNow();
+    hist(redo, undo);
+    // where the side lot is already level it is the page, and the main lot is at an angle
+    goPage(sheets().find(s => s.title === 'Side Lot Layout'));
+    out.other = axList()[0].n === 'Main Lot';
+    useAxis('');
+    return out;
+  });
+  Object.keys(r).forEach(k => k !== 'kept' && ok('axis: ' + k, r[k], r[k]));
+  const tools = await p.evaluate(() => {
+    const out = [],
+      type = v => {
+        bar.value = v;
+        bar.oninput();
+        return sug[0]?.t;
+      };
+    esc_();
+    esc_();
+    toolDrawer(true);
+    const gone = TOOLS.flatMap(g => g[1]).filter(([n]) => !comOf(n));
+    if (gone.length) out.push('no command: ' + gone.map(g => g[0]));
+    [
+      ['parallel', 'Offset'],
+      ['round corner', 'Fillet'],
+      ['flip', 'Mirror'],
+      ['oo', 'Offset'],
+      ['fence', 'Draw fence']
+    ].forEach(([v, n]) => type(v) === n || out.push(v + ' finds ' + type(v)));
+    type('');
+    TOOLR.find(t => t.t === 'Circle').e.click();
+    if (toolsOn() || opt.shape !== 'circle') out.push('a click does not start it');
+    // one line, whatever is in hand, with what to do next beside its name
+    const h = $('#hint');
+    for (const [k, v] of Object.entries(HINT)) {
+      if (!v) continue;
+      drawT(D.types.find(t => t.name === 'Paving'));
+      say(v);
+      if (h.scrollWidth > h.clientWidth + 1 || h.getBoundingClientRect().top > 2) out.push('no room: ' + k);
+    }
+    if ($('#opts').children.length !== 1 || !handE.querySelector('.seg')) out.push('settings are in the bar');
+    esc_();
+    esc_();
+    return out.join(', ');
+  });
+  ok('the tools drawer has them all, finds them by other names, and the bar keeps to one line', !tools, tools);
+  const back = await p.evaluate(async () => {
+    const s = sheets()[1];
+    goPage(sheets()[0]);
+    const row = i => document.querySelectorAll('#pages .sf')[i];
+    const t = [...row(1).querySelectorAll('select')].find(
+      x => /Paper|sheet/i.test(x.ariaLabel || '') || [...x.options].some(o => o.text === 'Tabloid')
+    );
+    t.value = '111x17';
+    t.onchange();
+    return [page() === s, String(paperOf(s)), document.querySelectorAll('#idle_ button').length].join('|');
+  });
+  ok('a sheet’s paper is changed from its row, and the bar has one line', back === 'true|11,17|1', back);
+}
 // what an add-on may do, and what it may not
 async function addons(browser, url) {
   let calls = 0;
@@ -1456,6 +1559,7 @@ async function tabs(browser, url) {
     [s, url] = await serve(here);
   ok('index.html is what src/ makes', fs.readFileSync(here, 'utf8') === build(), 'Run: npm run build');
   await edits(browser, url);
+  await axis(browser, url);
   await addons(browser, url);
   await tabs(browser, url);
   const made = await exportsOf(browser, here);

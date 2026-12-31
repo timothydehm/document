@@ -126,6 +126,7 @@ function files() {
         sheets: sheets().map(s => sheetNo(s) + ' ' + s.title),
         layouts: D.lays,
         ...((D.guides || []).length ? { guides: D.guides } : {}),
+        ...((D.axes || []).length ? { axes: D.axes } : {}),
         paper: D.frames.map(({ x, y, ...v }) => ({
           ...v,
           ...(v.t === 'sheet' ? { scale: undefined } : {}),
@@ -341,6 +342,9 @@ function load(f) {
   items.forEach(o => (n = Math.max(n, (o.id || 0) + 1)));
   paper.forEach(o => (n = Math.max(n, o.id + 1)));
   (J.layouts || []).forEach(o => (n = Math.max(n, o.id + 1)));
+  const AX_ = (Array.isArray(J.axes) ? J.axes : [])
+    .filter(x => x && isFinite(x.a) && x.id)
+    .map(x => ({ id: String(x.id), n: String(x.n || ''), a: +x.a }));
   const GD_ = (Array.isArray(J.guides) ? J.guides : []).filter(
     g =>
       g &&
@@ -367,6 +371,7 @@ function load(f) {
     frames: paper,
     ...(J.layouts ? { lays: J.layouts } : {}),
     ...(GD_.length ? { guides: GD_ } : {}),
+    ...(AX_.length ? { axes: AX_ } : {}),
     types,
     field: J.field ? { ...J.field, pts: J.field.pts.map(p => ({ id: p.id, 0: p.at[0], 1: p.at[1] })) } : null,
     ...(Array.isArray(J.underneath)

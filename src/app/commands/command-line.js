@@ -14,8 +14,9 @@ const OTHERS = [
   ['plugin, plugins, plug-in, addons, extension, extensions', 'Add-ons'],
   ['layer, layers, visibility', 'Hide'],
   ['north', 'Rotate view'],
+  ['ucs, axes, angle, custom axis, set axis, square to', 'Axis'],
   ['scale, settings, units, paper size, sheet size', 'Settings', () => openSet()],
-  ['help, keys', 'Shortcuts'],
+  ['help, keys, shortcuts, menu, commands', 'Tools'],
   ['demolish, demo', 'Remove'],
   ['ungroup, explode', 'Break apart'],
   ['duplicate', 'Copy'],
@@ -80,10 +81,7 @@ function matching(q) {
   q = q.trim();
   const l = q.toLowerCase(),
     out = [];
-  if (!q)
-    return ['Note', 'Dimension', 'Section', 'Offset', 'Trim', 'Rotate', 'Measure', 'Aerial']
-      .map(n => CM.find(c => c.n === n))
-      .map(c => ({ s: 0, t: c.n, h: c.h, c: c.a, go: () => c.run('') }));
+  if (!q) return offered();
   CM.forEach(c => {
     const n = c.n.toLowerCase();
     let s = 0,
@@ -198,7 +196,21 @@ function listSug(on = true) {
   const b = $('#sug'),
     q = $('#bar').value;
   const num_ = isNum(q) && !SAYING;
-  bar.placeholder = SAYING ? 'What it is, or its height' : 'Type a command';
+  bar.placeholder = SAYING
+    ? 'What it is, or its height'
+    : toolsOn()
+      ? 'Type what you want to do'
+      : 'Type what to draw or do';
+  if (toolsOn() && on && !SAYING) {
+    sug = num_ ? [] : findTool(q);
+    // a material or a plant of that name is for drawing, not a tool
+    const named = q.trim() && !num_ && (!sug.length || matching(q).some(s => s.s >= 90 && s.t.startsWith('Draw ')));
+    if (!named) {
+      b.hidden = true;
+      si = q.trim() ? 0 : -1;
+      return lightTools(si);
+    }
+  }
   findE.classList.toggle('say_', SAYING);
   sug = on && !num_ ? suggest(q) : [];
   const head = on ? factHead() : '';
@@ -235,6 +247,7 @@ function listSug(on = true) {
 // the row the arrows are on
 function pointSug(i) {
   si = i;
+  if (sug[i]?.e) return lightTools(i);
   const l = [...$('#sug').querySelectorAll('button')];
   l.forEach((c, j) => (c.className = j === i ? 'on' : ''));
   if (l[i]) l[i].scrollIntoView({ block: 'nearest' });
@@ -254,6 +267,7 @@ function runSug(s) {
   b.value = '';
   b.blur();
   listSug(false);
+  toolDrawer(false);
   s.go();
 }
 function typed(v) {
@@ -297,13 +311,13 @@ function typedMain(v) {
       k = opt.shape;
     opt.shape = 'box';
     dr = [o];
-    click(V.add(o, AS.I(d)));
+    click(V.add(o, AX.I(d)));
     opt.shape = k;
     return opts();
   }
   if (['move', 'copy'].includes(T.k) && !dr.length && v.includes(',')) {
     const d = v.split(',').map(parseLen);
-    if (d.every(isFinite)) return shiftBy(AS.I(d), T.k === 'copy');
+    if (d.every(isFinite)) return shiftBy(AX.I(d), T.k === 'copy');
   }
   if (T.k === 'draw' && /^r-?\s*[\d.]/i.test(v)) {
     T.r = parseLen(v.replace(/^r/i, ''));
@@ -317,16 +331,16 @@ function typedMain(v) {
   let p;
   if (v.includes(',')) {
     const d = v.split(',').map(parseLen);
-    p = V.add(xy(a), AS.I(d));
+    p = V.add(xy(a), AX.I(d));
   } else {
     const [l, g] = v.split(/[@<]/),
       L = parseLen(l);
     if (g !== undefined) {
       const t = (-parseFloat(g) * Math.PI) / 180;
-      p = V.add(xy(a), AS.I([L * Math.cos(t), L * Math.sin(t)]));
+      p = V.add(xy(a), AX.I([L * Math.cos(t), L * Math.sin(t)]));
     } else {
       const d = dist(a, cur);
-      p = T.dir ? V.add(xy(a), AS.I(T.dir), L) : d > 0.01 ? V.add(xy(a), V.sub(cur, a), L / d) : [a[0] + L, a[1]];
+      p = T.dir ? V.add(xy(a), AX.I(T.dir), L) : d > 0.01 ? V.add(xy(a), V.sub(cur, a), L / d) : [a[0] + L, a[1]];
     }
   }
   if (!p.every(isFinite)) return say('Invalid length.');
@@ -363,7 +377,9 @@ bar.onblur = () =>
     if (document.activeElement !== bar && !buf) {
       if (SAYING) closeFacts();
       listSug(false);
-      $('#find').classList.remove('open');
+      findE.classList.remove('open', 'top');
+      seatBar();
+      seatHint();
     }
   }, 120);
 bar.oninput = () => {
@@ -385,7 +401,7 @@ bar.onkeydown = e => {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
     if (sug.length) {
-      pointSug((si + (e.key === 'ArrowDown' ? 1 : -1) + sug.length) % sug.length);
+      pointSug(si < 0 ? 0 : (si + (e.key === 'ArrowDown' ? 1 : -1) + sug.length) % sug.length);
       SAY.moved = true;
     }
     return;
@@ -393,9 +409,18 @@ bar.onkeydown = e => {
   if (SAYING && tellOf().length && factKey(e)) return;
   if (e.key === 'Escape') {
     if (SAYING) return closeFacts();
+    if (toolsOn()) {
+      if (!bar.value) return toolDrawer(false);
+      bar.value = '';
+      return listSug();
+    }
     bar.value = '';
     bar.blur();
     return esc_();
+  }
+  if (e.key === '?' && toolsOn() && !bar.value) {
+    e.preventDefault();
+    return toolDrawer(false);
   }
   if (e.key === ' ' && !SAYING) {
     const v = bar.value.trim().toLowerCase(),
@@ -417,9 +442,11 @@ bar.onkeydown = e => {
     bar.value = '';
     bar.blur();
     listSug(false);
+    toolDrawer(false);
     return typed(v);
   }
   if (!v) {
+    if (toolsOn()) return sug[si] ? runSug(sug[si]) : undefined;
     bar.blur();
     return dr.length ? finish(false) : undefined;
   }

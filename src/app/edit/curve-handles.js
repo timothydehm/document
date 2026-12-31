@@ -74,7 +74,7 @@ function pullHandle(t, o, h, p, alt) {
         ...[
           [1, 0, 'level'],
           [0, 1, 'upright']
-        ].map(([a, b, m]) => [AS.I([a, b]), m])
+        ].map(([a, b, m]) => [AX.I([a, b]), m])
       ],
       hit = l
         .map(([u, m]) => ({ u, m, d: Math.abs(V.x(u, v)), f: V.dot(u, v) }))
