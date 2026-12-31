@@ -123,6 +123,12 @@ You need [Node](https://nodejs.org). Run `npm install` once, and `npx playwright
 | `npm run check -- older.html` | Also compares every sample sheet, the PDF, the DXF and the project files with an older version |
 | `npm run format` | Lays the code out and builds |
 
+## License
+
+[MIT](LICENSE): anyone may use, change and share it, including in paid work, as long as the notice stays with it. What you contribute, add-ons included, is shared under the same license. The software below keeps its own.
+
+It comes with no warranty. The details, sizes and checks are typical starting points, not engineering or legal advice. Confirm them for each site.
+
 ## Included software
 
 - [Clipper](http://www.angusj.com) 6.4.2, Angus Johnson, Boost Software License 1.0
