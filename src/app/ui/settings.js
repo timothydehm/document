@@ -49,6 +49,7 @@ function under() {
   setE.hidden = !!REFV;
   if (REFV) return;
   setE.replaceChildren(
+    ...(ONTOP() ? [E('label', { className: 'addp to_' }, ADDS)] : []),
     headL((MSET ? '\u2212' : '+') + ' Settings', MSET, () => {
       MSET = !MSET;
       try {
@@ -63,11 +64,24 @@ function openSet() {
   drawer('L', 1);
   if (!MSET) setE.querySelector('.hd_').click();
 }
+// what a sheet can be given: its list, opened where it is
+function addTo() {
+  drawer('L', 1);
+  ADDS.focus();
+  try {
+    ADDS.showPicker();
+  } catch (e) {
+    say('Choose under Add to this sheet, below the sheets.');
+  }
+}
 function sheetFacts() {
   const x = page(),
     rows = x.kind === 'plan' ? planSettings(x) : [];
-  if (x.kind === 'plan') rows.unshift(lineS('Scale', scalePick()));
-  rows.unshift(lineS('Paper', paperPick(x)));
+  // the scale, the paper and the site are in the list, under each sheet's name
+  if (phone()) {
+    if (x.kind === 'plan') rows.unshift(lineS('Scale', scalePick()));
+    rows.unshift(lineS('Paper', paperPick(x)));
+  }
   rows.push(...sheetActs(x));
   return { add: addMenu(x), rows };
 }
@@ -82,6 +96,7 @@ function paperPick(p) {
     const v = s.value.slice(1),
       one_ = s.value[0] === '1';
     s.blur();
+    if (one_ && p.id !== ap) goPage(p);
     if (one_) return setPaper(p, v);
     commit(() =>
       onPaperOf(sheets(), () => {
@@ -131,7 +146,7 @@ function planSettings(x) {
       say(v ? 'Layouts linked.' : 'Layout unlinked.');
     }
   );
-  if (D.sites.length > 1)
+  if (D.sites.length > 1 && phone())
     pick('Site', [['', 'All'], ...D.sites.map(s => [s.id, s.name || 'Site'])], l.par ?? '', v => {
       setLay(l => cover(l, v === '' ? null : +v));
       jump(ap);

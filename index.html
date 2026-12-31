@@ -349,7 +349,7 @@ button.bx.on:hover {
 }
 #lp {
   left: 0;
-  width: 212px;
+  width: 272px;
   border-right: 1px solid var(--ink);
 }
 .dtab {
@@ -435,6 +435,7 @@ button.bx.on:hover {
 }
 .addp {
   position: sticky;
+  z-index: 2;
   bottom: -10px;
   margin: 0 -12px -10px;
   padding: 0 12px 4px;
@@ -487,11 +488,11 @@ button.bx.on:hover {
   color: var(--mute);
   text-align: left;
 }
-#sets > .hd_:first-child {
+#sets > .hd_:first-of-type {
   color: var(--ink);
 }
 #hid .hd_,
-#sets > .hd_:not(:first-child) {
+#sets > .hd_:not(:first-of-type) {
   margin-top: 4px;
   border-bottom: 1px solid var(--hair);
   line-height: 19px;
@@ -525,7 +526,7 @@ button.bx.on:hover {
   text-overflow: ellipsis;
   cursor: pointer;
 }
-#sets > .hd_:first-child:hover,
+#sets > .hd_:first-of-type:hover,
 .ln_ > button:not(.bx):hover,
 .ln_ select:hover,
 .ac_:hover {
@@ -905,7 +906,7 @@ button.bx.on:hover {
   position: absolute;
   inset: 27px 0 auto;
   z-index: 9;
-  max-height: 236px;
+  max-height: 300px;
   border: 1px solid var(--ink);
   overflow: auto;
   background: var(--card);
@@ -1675,6 +1676,180 @@ button.ho:hover,
     width: auto;
     padding: 4px 12px 12px;
   }
+}
+
+/* ---------- which way straight runs: the mark at the foot of the page, and its short list ---------- */
+#axis {
+  position: absolute;
+  left: calc(var(--dl, 0px) + 10px);
+  bottom: 10px;
+  z-index: 5;
+  color: var(--mute);
+  font-size: 11.5px;
+}
+#axis.on {
+  color: var(--red);
+}
+.axb {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 4px;
+}
+#axis.on .axb {
+  padding-right: 10px;
+  border: 1px solid var(--red);
+  background: var(--card);
+  font-weight: 700;
+}
+.axb:hover {
+  color: var(--red);
+}
+.axb svg {
+  width: 30px;
+  height: 30px;
+}
+.axb path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+.axm {
+  width: 224px;
+  margin-bottom: 6px;
+  border: 1px solid var(--ink);
+  background: var(--card);
+  color: var(--ink);
+}
+.axm > div {
+  display: flex;
+}
+.axm > div + div {
+  border-top: 1px solid var(--line);
+}
+.axm button:first-child {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  min-height: 28px;
+  padding: 0 9px;
+  text-align: left;
+}
+.axm .mute {
+  margin-left: auto;
+}
+.axm button:is(:hover, .on) {
+  background: var(--ink);
+  color: var(--bg);
+}
+.axm button:is(:hover, .on) .mute {
+  color: inherit;
+}
+.axm .axx {
+  width: 28px;
+  border-left: 1px solid var(--line);
+}
+
+/* ---------- the bar at rest ---------- */
+#idle_ .ask {
+  color: var(--mute);
+}
+
+/* ---------- the sheets, each with its facts ---------- */
+#main:not(.touch) .pf {
+  margin: -2px 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hair);
+}
+.pf .ln_ > button:not(.bx) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (min-width: 821px) {
+  .pw {
+    display: grid;
+    grid-template-columns: 1fr 22px;
+    gap: 0;
+    min-height: 92px;
+    padding-bottom: 12px;
+  }
+  .pgb {
+    grid-area: 1 / 1 / 3 / 2;
+    align-self: start;
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+  .thumb {
+    justify-self: center;
+    width: auto;
+    max-width: 64px;
+    height: auto;
+    max-height: 80px;
+  }
+  .pgb .nm {
+    line-height: 18px;
+    overflow: hidden;
+  }
+  .pw .see {
+    grid-area: 1 / 2;
+    align-self: start;
+    margin: 0;
+  }
+  .sf {
+    grid-area: 1 / 1 / 3 / 3;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin: 20px 0 0 76px;
+    color: var(--mute);
+    pointer-events: none;
+  }
+  .sf > * {
+    max-width: 100%;
+    overflow: hidden;
+    line-height: 18px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: auto;
+  }
+  .sf select {
+    -webkit-appearance: none;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    field-sizing: content;
+  }
+  .sf select:hover {
+    color: var(--red);
+  }
+}
+/* what can be added to the sheet in hand */
+.addp.to_ {
+  position: relative;
+  bottom: 0;
+  margin: 0;
+  padding: 0;
+  height: 22px;
+}
+.addp.to_::before {
+  content: '+ Add to this sheet';
+}
+#sets {
+  flex-shrink: 0;
 }
 </style>
 </head>
@@ -20577,7 +20752,7 @@ function hold(fn) {
 function howTo(p) {
   if (p.kind === 'detail') {
     if (p.cover || drawingsOn(p).length) return '';
-    return p.secs ? 'Empty. Draw a section on a plan.' : 'Empty. Pick a detail under Add.';
+    return p.secs ? 'Empty. Draw a section on a plan.' : 'Empty. Pick a detail under Add to this sheet.';
   }
   if (p.when !== 'remove') return '';
   const was = D.items.filter(o => !o.in && !o.only && canGo(o));
@@ -23991,7 +24166,7 @@ function drSay() {
     const s = { a, b: c, k: b };
     return fmt(slen(s)) + ', R ' + fmt(arc(s).r) + (BOWS ? ', ' + BOWS : '');
   }
-  const v = AS.R(V.sub(c, a)),
+  const v = AX.R(V.sub(c, a)),
     g = Math.round((Math.atan2(-v[1], v[0]) * 1800) / Math.PI) / 10;
   return (
     fmt(dist(a, c)) +
@@ -24194,7 +24369,7 @@ function overMain() {
       q = G(cur),
       dn_ = dimNow(xy(cur));
     if (dn_) h += svg(itemPrims({ ...dn_, tr: AS.t }, siteA(), RED), S, Z, false, RED, 0.5);
-    else if (dr.length && !['rotate', 'label', 'guide', 'align', 'straight', 'overlaps'].includes(T.k)) {
+    else if (dr.length && !['rotate', 'label', 'guide', 'axis', 'align', 'straight', 'overlaps'].includes(T.k)) {
       let pts = [...dr];
       const box = T.k === 'view' || (T.k === 'draw' && opt.shape === 'box' && shp());
       if (box) pts = pbox(dr[0], cur);
@@ -24234,12 +24409,14 @@ function overMain() {
         : `<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="none" stroke="${RED}"/>`;
   }
   if (T.box) h += boxSvg(T.box);
-  $('#over').innerHTML = h;
+  $('#over').innerHTML = axCross() + h;
   if (REFV) matchLook();
 }
-const pbox = (a, b) => corners(bbox([AS.R(a), AS.R(b)])).map(AS.I),
+// an enlarged plan stays square to its sheet
+const boxBy = () => (T.k === 'view' ? AS : AX);
+const pbox = (a, b) => corners(bbox([boxBy().R(a), boxBy().R(b)])).map(boxBy().I),
   psize = (a, b) => {
-    const q = bbox([AS.R(a), AS.R(b)]);
+    const q = bbox([boxBy().R(a), boxBy().R(b)]);
     return [q[2] - q[0], q[3] - q[1]];
   },
   fine = () => (ds ? (Z > 14 ? 0.25 : Z > 6 ? 0.5 : 1) : 3);
@@ -25180,15 +25357,17 @@ const pickRow_ = id => {
   panel();
 };
 /* write on the desk */
-function scrib(e, val, done, area) {
+function scrib(e, val, done, area, name) {
   if (dragging_) return;
   dragging_ = true;
-  const i = E(area ? 'textarea' : 'input', {
-    className: 'sc',
-    value: val,
-    ariaLabel: area ? 'Note to yourself' : 'Price'
-  });
-  if (area) i.rows = Math.max(2, val.split('\n').length);
+  const date = area === 'date',
+    i = E(area && !date ? 'textarea' : 'input', {
+      className: 'sc',
+      value: val,
+      ariaLabel: name || (area ? 'Note to yourself' : 'Price')
+    });
+  if (date) i.type = 'date';
+  else if (area) i.rows = Math.max(2, val.split('\n').length);
   let over_ = false;
   const end = ok => {
     if (over_) return;
@@ -25268,9 +25447,6 @@ function deskBar() {
       : '',
     ...(!phone() && REFV ? [E('span', { className: 'm refsay', textContent: 'Site outline only' })] : []),
     E('i'),
-    ...(COARSE || phone()
-      ? []
-      : [top_('Type a command', () => bar.focus(), 'cmd'), top_('?', toggleShortcuts, 'cmd')]),
     ...(COARSE
       ? [
           Object.assign(
@@ -26463,17 +26639,36 @@ let COVER = '';
 const coverOf = () => plans().find(p => p.when === 'after') || sheets()[0];
 let coverTimer = 0,
   dragP = 0;
+let LSIG = '';
+const listSig = l =>
+  JSON.stringify([
+    [ap, REFV, phone(), D.name, D.tb, D.sites.map(s => [s.id, s.name]), [...SEEN]],
+    l.map(s => [
+      s.id,
+      s.title,
+      s.paper,
+      s.kind === 'plan'
+        ? [layOf(s).auto, layOf(s).scale, layOf(s).par]
+        : [scalesOf(s), s.cover, drawingsOn(s).map(f => f.title)]
+    ])
+  ]);
 function strip() {
   const l = sheets(),
     list = $('#pages');
   document.title = D.name + ' · Document';
-  const at = list.scrollTop;
-  list.replaceChildren(...l.map(pageRow), addPageRow());
-  list.scrollTop = at;
+  const sg = listSig(l);
+  // it is drawn again only when something in it is different
+  if (sg !== LSIG) {
+    LSIG = sg;
+    const at = list.scrollTop;
+    list.replaceChildren(...(phone() ? [] : [projectFacts()]), ...l.map(pageRow), addPageRow());
+    list.scrollTop = at;
+  }
   if (STAT !== ap) seeSheet();
   drawTable();
   deskBar();
   under();
+  axChip();
   stripRefs();
   later();
 }
@@ -26492,12 +26687,14 @@ function seeSheet() {
   else if (b.bottom > low) list.scrollTop += b.bottom - low;
 }
 function pageRow(s) {
-  const name = E('button', {
+  // not a button, so that the name inside it can be typed over
+  const name = E('div', {
       className: 'pgb' + (s.id === ap ? ' on' : ''),
-      type: 'button',
+      role: 'button',
+      tabIndex: 0,
       ariaLabel: s.title,
       draggable: !phone(),
-      onclick: () => goPage(s)
+      onclick: e => (s.id === ap && !REFV && !phone() && e.target.closest('.nm') ? nameSheet(name, s) : goPage(s))
     }),
     row = E('div', { className: 'pw' }, name);
   name.append(
@@ -26509,6 +26706,11 @@ function pageRow(s) {
       E('span', { textContent: phone() ? chip(s) : s.title })
     )
   );
+  name.onkeydown = e => {
+    if (e.key !== 'Enter' || e.target !== name) return;
+    e.stopPropagation();
+    goPage(s);
+  };
   // drag a sheet to move it in the order
   name.ondragstart = e => {
     dragP = s.id;
@@ -26535,7 +26737,95 @@ function pageRow(s) {
         strip();
       })
     );
+  if (!phone()) row.append(sheetFactsE(s));
   return row;
+}
+const nameSheet = (b, s) =>
+  scrib(
+    b.querySelector('.nm span'),
+    s.title,
+    v => (v.trim() ? commit(() => (s.title = v.trim())) : seat()),
+    false,
+    'Sheet name'
+  );
+// what every title block says, once, at the head of the list
+function projectFacts() {
+  const line = (l, v, say_, f, type) => {
+    const b = E('button', { type: 'button', textContent: say_, className: v || type ? '' : 'mute' });
+    b.onclick = () => scrib(b, String(v), f, type, l);
+    return lineS(l, b);
+  };
+  return E(
+    'div',
+    { className: 'pf' },
+    line('Project', D.name, D.name, v => commit(() => (D.name = v.trim() || 'Project'))),
+    line('Address', D.tb.address, D.tb.address || 'None', v => commit(() => (D.tb.address = v.trim()))),
+    line('Date', D.tb.date, niceDate(D.tb.date), v => v && commit(() => (D.tb.date = v)), 'date'),
+    lineS(
+      'Numbers',
+      pickList(
+        [
+          ['n', '1, 2, 3'],
+          ['L', 'L1, L2, L3'],
+          ['std', 'L-101, L-102']
+        ],
+        D.tb.num,
+        v => commit(() => (D.tb.num = v))
+      )
+    )
+  );
+}
+/* a sheet's own facts, under its name: scale, paper and what it shows. Pick one to change it */
+function sheetFactsE(s) {
+  const here_ = (l, v, f, n) => {
+      const e = pickList(
+        l,
+        v,
+        x => {
+          if (s.id !== ap || REFV) goPage(s);
+          f(x);
+        },
+        n + ' of ' + s.title
+      );
+      return e;
+    },
+    say_ = t => E('span', { textContent: t, title: t }),
+    out = [];
+  if (s.kind === 'plan') {
+    const l = layOf(s);
+    out.push(
+      here_(
+        [['auto', l.auto ? scaleName(l.scale) + ', fitted' : 'Fit to sheet'], ...scaleList()],
+        l.auto ? 'auto' : l.scale,
+        setScale,
+        'Scale'
+      )
+    );
+  } else {
+    const z = scalesOf(s);
+    if (z.length) out.push(say_(z.length === 1 ? scaleName(z[0]) : z.length + ' scales'));
+  }
+  out.push(paperPick(s));
+  if (s.kind === 'plan') {
+    if (D.sites.length > 1)
+      out.push(
+        here_(
+          [['', 'All sites'], ...D.sites.map(q => [q.id, q.name || 'Site'])],
+          layOf(s).par ?? '',
+          v => {
+            setLay(l => cover(l, v === '' ? null : +v));
+            jump(ap);
+          },
+          'Site'
+        )
+      );
+  } else {
+    const l = drawingsOn(s)
+      .map(f => f.title)
+      .filter(Boolean);
+    out.push(say_(l.length ? l.join(', ') : s.cover ? 'Cover' : 'Empty'));
+  }
+  return E('div', { className: 'sf' }, ...out);
 }
 // the eye at the end of a row. The same one as beside the table
 function seeBtn(on, name, f) {
@@ -26719,6 +27009,7 @@ function under() {
   setE.hidden = !!REFV;
   if (REFV) return;
   setE.replaceChildren(
+    ...(ONTOP() ? [E('label', { className: 'addp to_' }, ADDS)] : []),
     headL((MSET ? '\u2212' : '+') + ' Settings', MSET, () => {
       MSET = !MSET;
       try {
@@ -26733,11 +27024,24 @@ function openSet() {
   drawer('L', 1);
   if (!MSET) setE.querySelector('.hd_').click();
 }
+// what a sheet can be given: its list, opened where it is
+function addTo() {
+  drawer('L', 1);
+  ADDS.focus();
+  try {
+    ADDS.showPicker();
+  } catch (e) {
+    say('Choose under Add to this sheet, below the sheets.');
+  }
+}
 function sheetFacts() {
   const x = page(),
     rows = x.kind === 'plan' ? planSettings(x) : [];
-  if (x.kind === 'plan') rows.unshift(lineS('Scale', scalePick()));
-  rows.unshift(lineS('Paper', paperPick(x)));
+  // the scale, the paper and the site are in the list, under each sheet's name
+  if (phone()) {
+    if (x.kind === 'plan') rows.unshift(lineS('Scale', scalePick()));
+    rows.unshift(lineS('Paper', paperPick(x)));
+  }
   rows.push(...sheetActs(x));
   return { add: addMenu(x), rows };
 }
@@ -26752,6 +27056,7 @@ function paperPick(p) {
     const v = s.value.slice(1),
       one_ = s.value[0] === '1';
     s.blur();
+    if (one_ && p.id !== ap) goPage(p);
     if (one_) return setPaper(p, v);
     commit(() =>
       onPaperOf(sheets(), () => {
@@ -26801,7 +27106,7 @@ function planSettings(x) {
       say(v ? 'Layouts linked.' : 'Layout unlinked.');
     }
   );
-  if (D.sites.length > 1)
+  if (D.sites.length > 1 && phone())
     pick('Site', [['', 'All'], ...D.sites.map(s => [s.id, s.name || 'Site'])], l.par ?? '', v => {
       setLay(l => cover(l, v === '' ? null : +v));
       jump(ap);
@@ -27112,29 +27417,31 @@ Object.values(DRE).forEach(e =>
   e.addEventListener('wheel', v => (v.ctrlKey || v.metaKey) && v.preventDefault(), { passive: false })
 );
 
-// What can be drawn, when nothing is selected
+// The bar when nothing is in hand: one line that says how to start. Everything that can be drawn is in the list it opens
 const idleE = E('div', { id: 'idle_' });
 stE.append(idleE);
 let idSig = '';
 function idleBar() {
   const p = page(),
     sg = JSON.stringify([p.id, p.title, p.kind, REFV, COARSE, phone()]);
-  if (sg !== idSig || (!REFV && !idleE.contains(ADDS))) {
+  if (sg !== idSig || (!ONTOP() && !REFV && !idleE.contains(ADDS))) {
     idSig = sg;
     const w = (t, f) => Object.assign(E('button', { type: 'button', textContent: t }), { onclick: f });
     idleE.replaceChildren(
       ...(REFV
         ? [w('Draw on ' + p.title, drawOn)]
-        : [
-            w('Draw', () => (onDetail() ? setTool('draw') : shape('line', 'path', 'sketch', 'dobj'))),
-            w('Label', () => setTool('label')),
-            w('Note', () => setTool('text')),
-            w('Dimension', () => setTool('dim')),
-            w('Section', () => setTool('section')),
-            w('Enlarge', () => needPlan('view')),
-            w('Guide', () => setTool('guide')),
-            ...(ADDS ? [ADDS] : [])
-          ]),
+        : ONTOP()
+          ? [Object.assign(w('Type what to draw, or click for tools', openTools), { className: 'ask' })]
+          : [
+              w('Draw', () => (onDetail() ? setTool('draw') : shape('line', 'path', 'sketch', 'dobj'))),
+              w('Label', () => setTool('label')),
+              w('Note', () => setTool('text')),
+              w('Dimension', () => setTool('dim')),
+              w('Section', () => setTool('section')),
+              w('Enlarge', () => needPlan('view')),
+              w('Guide', () => setTool('guide')),
+              ...(ADDS ? [ADDS] : [])
+            ]),
       ...(phone()
         ? [
             w('Sheet', () => {
@@ -27145,6 +27452,38 @@ function idleBar() {
     );
   }
 }
+// the list opens where the line is, as if the bar itself had become the place to type
+function openTools() {
+  bar.value = '';
+  bar.focus();
+  const r = stE.getBoundingClientRect(),
+    b = idleE.getBoundingClientRect();
+  findE.classList.remove('up');
+  findE.style.left = b.left - r.left + 'px';
+  findE.style.top = '1px';
+}
+// what the empty line offers: the last thing done, then the tools in the order of a drawing
+const TOOLS = [
+    ['Draw', 'L', () => (onDetail() ? setTool('draw') : shape('line', 'path', 'sketch', 'dobj'))],
+    ['Label', 'LA', () => setTool('label')],
+    ['Note', 'TT', () => setTool('text')],
+    ['Dimension', 'DI', () => setTool('dim')],
+    ['Section', 'SE', () => setTool('section')],
+    ['Enlarge', 'V', () => needPlan('view')],
+    ['Guide', 'G', () => setTool('guide')],
+    ['Axis', 'Shift X', () => askAxis()],
+    ['Add to this sheet', '', () => addTo()],
+    ['All shortcuts', '?', () => toggleShortcuts()]
+  ],
+  // with something selected, what can be done to it
+  EDITS = ['Move', 'Copy', 'Rotate', 'Offset', 'Trim', 'Match', 'Label', 'Dimension'];
+const offered = () =>
+  sel.size
+    ? EDITS.map(n => CM.find(c => c.n === n)).map(c => ({ s: 0, t: c.n, h: c.a.toUpperCase(), go: () => c.run('') }))
+    : [
+        ...(last && last.t ? [{ ...last, t: last.t.replace(/^(Again: )?/, 'Again: '), h: 'Space' }] : []),
+        ...TOOLS.map(([t, h, go]) => ({ s: 0, t, h, go }))
+      ];
 
 // The bar for the tool in hand
 function opts() {
@@ -28528,6 +28867,7 @@ const SHORTCUTS = [
       ['Tab', 'Last sheet, and back again'],
       [['3', 'Space'], 'Go to sheet 3'],
       ['Shift', 'Hold to keep it straight'],
+      [['Shift', 'X'], 'Draw square to an angled site, and back'],
       ['AV', 'Adjust view: move the plan on its sheet, or set its scale'],
       ['Drag right', 'Select what is fully inside'],
       ['Drag left', 'Select everything it touches'],
@@ -29970,6 +30310,8 @@ const CM = [
       setTool('straight');
     }
   ],
+  ['Add to this sheet', '', 'a detail, a picture, a site', () => addTo()],
+  ['Axis', '', 'which way straight runs', () => askAxis()],
   ['Add-ons', '', 'turn them on, or make one', () => addonCard()],
   ['Magnifier', '', 'on or off, where lines meet', () => lensGo()],
   ['Aerial on or off', '', 'Shift+A', () => airGo()],
@@ -30291,6 +30633,7 @@ const OTHERS = [
   ['plugin, plugins, plug-in, addons, extension, extensions', 'Add-ons'],
   ['layer, layers, visibility', 'Hide'],
   ['north', 'Rotate view'],
+  ['ucs, axes, angle, custom axis, set axis, square to', 'Axis'],
   ['scale, settings, units, paper size, sheet size', 'Settings', () => openSet()],
   ['help, keys', 'Shortcuts'],
   ['demolish, demo', 'Remove'],
@@ -30357,10 +30700,7 @@ function matching(q) {
   q = q.trim();
   const l = q.toLowerCase(),
     out = [];
-  if (!q)
-    return ['Note', 'Dimension', 'Section', 'Offset', 'Trim', 'Rotate', 'Measure', 'Aerial']
-      .map(n => CM.find(c => c.n === n))
-      .map(c => ({ s: 0, t: c.n, h: c.h, c: c.a, go: () => c.run('') }));
+  if (!q) return offered();
   CM.forEach(c => {
     const n = c.n.toLowerCase();
     let s = 0,
@@ -30574,13 +30914,13 @@ function typedMain(v) {
       k = opt.shape;
     opt.shape = 'box';
     dr = [o];
-    click(V.add(o, AS.I(d)));
+    click(V.add(o, AX.I(d)));
     opt.shape = k;
     return opts();
   }
   if (['move', 'copy'].includes(T.k) && !dr.length && v.includes(',')) {
     const d = v.split(',').map(parseLen);
-    if (d.every(isFinite)) return shiftBy(AS.I(d), T.k === 'copy');
+    if (d.every(isFinite)) return shiftBy(AX.I(d), T.k === 'copy');
   }
   if (T.k === 'draw' && /^r-?\s*[\d.]/i.test(v)) {
     T.r = parseLen(v.replace(/^r/i, ''));
@@ -30594,16 +30934,16 @@ function typedMain(v) {
   let p;
   if (v.includes(',')) {
     const d = v.split(',').map(parseLen);
-    p = V.add(xy(a), AS.I(d));
+    p = V.add(xy(a), AX.I(d));
   } else {
     const [l, g] = v.split(/[@<]/),
       L = parseLen(l);
     if (g !== undefined) {
       const t = (-parseFloat(g) * Math.PI) / 180;
-      p = V.add(xy(a), AS.I([L * Math.cos(t), L * Math.sin(t)]));
+      p = V.add(xy(a), AX.I([L * Math.cos(t), L * Math.sin(t)]));
     } else {
       const d = dist(a, cur);
-      p = T.dir ? V.add(xy(a), AS.I(T.dir), L) : d > 0.01 ? V.add(xy(a), V.sub(cur, a), L / d) : [a[0] + L, a[1]];
+      p = T.dir ? V.add(xy(a), AX.I(T.dir), L) : d > 0.01 ? V.add(xy(a), V.sub(cur, a), L / d) : [a[0] + L, a[1]];
     }
   }
   if (!p.every(isFinite)) return say('Invalid length.');
@@ -31628,7 +31968,7 @@ addEventListener('keydown', e => {
     e.preventDefault();
     const same = T.dir && T.dir.join() === ar_.join();
     T.dir = same ? null : ar_;
-    if (T.dir) cur = V.add(xy(dr[dr.length - 1]), AS.I(ar_), Math.max(60 / Z, dist(dr[dr.length - 1], cur)));
+    if (T.dir) cur = V.add(xy(dr[dr.length - 1]), AX.I(ar_), Math.max(60 / Z, dist(dr[dr.length - 1], cur)));
     snapAt = T.dir ? 'locked' : null;
     say(T.dir ? 'Locked ' + k.slice(5) + '.' : 'Unlocked.');
     return over();
@@ -31712,8 +32052,9 @@ addEventListener('keydown', e => {
     return tellOf().length ? sayIt(buf) : bar.focus();
   }
   if (e.key.length !== 1 || e.altKey) return;
-  if (e.shiftKey && 'ozrfpat'.includes(k)) {
+  if (e.shiftKey && 'ozrfpatx'.includes(k) && !(k === 'x' && buf)) {
     e.preventDefault();
+    if (k === 'x') return flipAxis();
     if (k === 'a') return airGo();
     if (k === 't') return toRow();
     if (k === 'o') {
@@ -31735,15 +32076,15 @@ addEventListener('keydown', e => {
     if (k === 'r') return CM.find(c => c.n === 'Rotate').run('90');
     const l = need();
     if (!l.length) return;
-    const b = bbox(l.flatMap(o => corners(bounds(o)).map(AS.R))),
+    const b = bbox(l.flatMap(o => corners(bounds(o)).map(AX.R))),
       x = (b[0] + b[2]) / 2;
     return commit(() =>
       carry(l).forEach(o =>
         mapItem(
           o,
           p => {
-            const q = AS.R(p);
-            return AS.I([2 * x - q[0], q[1]]);
+            const q = AX.R(p);
+            return AX.I([2 * x - q[0], q[1]]);
           },
           true
         )
@@ -31944,6 +32285,7 @@ const HINT = {
   tilt: 'Pick one side, then how deep.',
   free: 'Press and drag to draw by hand.',
   cell: 'Click a space between guides to fill it. Drag across several to make one shape.',
+  axis: 'Click an edge that runs the way you want, or two points.',
   guide: 'Click an edge to go off it, or a point to start. To turn one, select it and drag a dot.',
   knit: '',
   split: 'Pick two points across the shape.',
@@ -32224,6 +32566,233 @@ function eyeBtns(keys, name) {
   return E('div', { className: 'eks' }, b('eye', eOn), b('lock', !lOn));
 }
 
+// The axis: which way "straight" runs. It is the page's own until another is chosen, such as square to an angled site.
+// Lines, boxes, typed sizes, dimensions, lining up and the arrow keys all follow it, and the view stays as it is
+let AXU = '', // the one in use
+  AXP = 0, // and the project it belongs to
+  AXWAS = ''; // the one to come back to
+const fold = d => {
+    const a = ((d % 90) + 90) % 90;
+    return a > 45 ? a - 90 : a;
+  },
+  degOf = u => (Math.atan2(u[1], u[0]) * 180) / Math.PI,
+  // the longest straight edge says which way a site runs
+  longest = pts =>
+    segs(pts, true)
+      .filter(s => !s.k && !s.cv)
+      .sort((a, b) => slen(b) - slen(a))[0];
+// each site that is not square to the page is here without being asked for, then the ones that were set
+const axList = () =>
+    cached('ax' + AS.t, () => {
+      const out = [],
+        add = (id, n, a, own) => {
+          const r = fold(a + (AS.t * 180) / Math.PI);
+          if (Math.abs(r) < 0.05 || out.some(x => Math.abs(fold(x.r - r)) < 0.05)) return;
+          out.push({ id, n, r, own, t: AS.t - rad(r) });
+        };
+      D.sites.forEach(s => {
+        const e = s.pts && s.pts.length > 2 && longest(s.pts);
+        if (e) add('s' + s.id, s.name || 'Site', degOf(V.sub(e.b, e.a)));
+      });
+      (D.axes || []).forEach(x => add(x.id, x.n || 'Axis', x.a, true));
+      return out;
+    }),
+  axCan = () => !!AS && !ds && !REFV && !onDetail(),
+  axNow = () => (AXU && AXP === PID && axCan() && axList().find(x => x.id === AXU)) || null,
+  axDeg = r => +Math.abs(r).toFixed(1) + '°',
+  axName = x => (x.n === 'Axis' ? 'Axis ' : x.n + ' ') + axDeg(x.r);
+// the sheet's turn, or the axis in its place
+const AX = {
+  get t() {
+    return (axNow() || AS).t;
+  },
+  R: p => {
+    const x = axNow();
+    return x ? V.rot(p, x.t) : AS.R(p);
+  },
+  I: p => {
+    const x = axNow();
+    return x ? V.rot(p, -x.t) : AS.I(p);
+  }
+};
+// a round number of inches, counted along the axis from the last point
+const roundTo = (p, g, a) => {
+    if (!axNow()) return p.map(n => Math.round(n / g) * g);
+    const o = a ? xy(a) : [0, 0];
+    return V.add(o, AX.I(AX.R(V.sub(p, o)).map(n => Math.round(n / g) * g)));
+  },
+  // a bench or a stall is set down square to it
+  axRot = () => (axNow() && !PLANTS.includes(ty(opt.type).look) ? { rot: r2((-AX.t * 180) / Math.PI) } : {});
+function useAxis(id) {
+  if (AXU && AXP === PID && AXU !== id) AXWAS = AXU;
+  AXU = id;
+  AXP = PID;
+  if (id) AXWAS = id;
+  const x = axNow();
+  T.dir = null;
+  axChip();
+  over();
+  say(x ? 'Square to ' + axName(x) + '. Shift+X goes back.' : 'Square to the page.');
+}
+// back and forth between the page and the last one. With none yet, it asks for one
+function flipAxis() {
+  if (!axCan()) return say('An axis is for plans.');
+  if (axNow()) return useAxis('');
+  const l = axList(),
+    x = l.find(x => x.id === AXWAS && AXP === PID) || l[0];
+  return x ? useAxis(x.id) : askAxis();
+}
+const askAxis = () => (axCan() ? setTool('axis') : say('An axis is for plans.'));
+function setAxis(u, n) {
+  const a = degOf(u),
+    r = fold(a + (AS.t * 180) / Math.PI);
+  setTool('select');
+  if (Math.abs(r) < 0.05) {
+    useAxis('');
+    return say('That is square to the page already.');
+  }
+  let x = axList().find(x => Math.abs(fold(x.r - r)) < 0.05);
+  if (!x) {
+    const id = 'a' + D.next;
+    commit(() => {
+      D.next++;
+      (D.axes = D.axes || []).push({ id, n, a: Math.round(fold(a) * 1e4) / 1e4 });
+    });
+    x = { id };
+  }
+  useAxis(x.id);
+}
+const dropAxis = id => {
+  if (AXU === id) AXU = '';
+  if (AXWAS === id) AXWAS = '';
+  commit(() => (D.axes = D.axes.filter(x => x.id !== id)));
+};
+/* setting one: click an edge that runs that way, or two points */
+const axEdge = p => {
+  if (['end', 'corner', 'center', 'crossing'].includes(snapAt)) return null;
+  let b = null;
+  [...base().filter(o => o.pts && (!o.id || !unseen(o))), ...gdSegs()].forEach(o =>
+    segs(o.pts, closed(o)).forEach(s => {
+      if (s.k || s.cv || slen(s) < 6) return;
+      const d = segD(p, s.a, s.b);
+      if (d < 9 / Z && (!b || d < b.d)) b = { d, s, o };
+    })
+  );
+  return b;
+};
+function axisClick(p) {
+  if (dr.length) {
+    if (dist(xy(dr[0]), xy(p)) * Z < 8) return;
+    return setAxis(V.sub(xy(p), xy(dr[0])), '');
+  }
+  const e = axEdge(p);
+  if (e) return setAxis(V.sub(e.s.b, e.s.a), e.o.k === 'site' ? e.o.name : (e.o.type && ty(e.o.type).name) || '');
+  dr = [p];
+  over();
+  say('Click a second point along it.');
+}
+// two lines across the whole window, square to each other
+const axLines = (c, u, x) =>
+  [u, V.n(u)]
+    .map(v => {
+      const a = V.add(c, v, -9e3),
+        b = V.add(c, v, 9e3);
+      return `<path d="M${r1(a[0])} ${r1(a[1])}L${r1(b[0])} ${r1(b[1])}" fill="none" stroke="${RED}" ${x}/>`;
+    })
+    .join('');
+function axGhost() {
+  const c = S(dr.length ? xy(dr[0]) : cur),
+    e = dr.length ? null : axEdge(cur),
+    v = e ? V.sub(e.s.b, e.s.a) : dr.length && dist(xy(dr[0]), xy(cur)) * Z > 8 ? V.sub(xy(cur), xy(dr[0])) : null;
+  if (!v) return dr.length ? `<circle cx="${c[0]}" cy="${c[1]}" r="4" fill="${RED}"/>` : '';
+  const u = V.unit(AS.R(v)),
+    at_ = S(cur);
+  return (
+    axLines(c, u, 'stroke-width="1" stroke-dasharray="7 4"') +
+    (e ? `<path d="M${S(e.s.a)}L${S(e.s.b)}" stroke="${RED}" stroke-width="3" fill="none"/>` : '') +
+    `<text x="${r1(at_[0] + 14)}" y="${r1(at_[1] - 12)}" font-size="13" fill="${RED}" stroke="#fff" stroke-width="3" paint-order="stroke">${axDeg(fold(degOf(u)))}</text>`
+  );
+}
+// while one is on, whatever is drawn has it crossing at the pointer
+const axCross = () =>
+  axNow() && T.k !== 'select' && T.k !== 'axis' && !touch && PTR
+    ? axLines(S(cur), V.unit(AS.R(AX.I([1, 0]))), 'stroke-width="1" opacity=".45"')
+    : '';
+/* the mark at the foot of the page: which way it runs, and the short list to change it */
+const axE = E('div', { id: 'axis' });
+stE.append(axE);
+let axSig = '',
+  axOpen = false;
+function axChip() {
+  const can = axCan() && ONTOP() && $('#home').hidden,
+    l = can ? axList() : [],
+    x = can ? axNow() : null,
+    sg = JSON.stringify([can, x && x.id, l.map(q => [q.id, q.n, q.r]), axOpen]);
+  if (sg === axSig) return;
+  axSig = sg;
+  axE.hidden = !can;
+  if (!can) return;
+  axE.classList.toggle('on', !!x);
+  const b = E('button', {
+      type: 'button',
+      className: 'axb',
+      title: 'Axis: which way straight runs. Shift+X switches',
+      ariaLabel: 'Axis: ' + (x ? axName(x) : 'the page'),
+      ariaExpanded: axOpen
+    }),
+    row = (t, h, on, f, cut) => {
+      const r = E(
+        'button',
+        { type: 'button', className: on ? 'on' : '' },
+        E('span', { textContent: t }),
+        E('span', { className: 'mute', textContent: h })
+      );
+      r.onclick = () => {
+        axOpen = false;
+        axSig = '';
+        f();
+        axChip();
+      };
+      return E(
+        'div',
+        {},
+        r,
+        ...(cut ? [Object.assign(B('×', cut), { ariaLabel: 'Remove ' + t, className: 'axx' })] : [])
+      );
+    };
+  b.innerHTML = `<svg viewBox="0 0 30 30"><g transform="rotate(${x ? r1(x.r) : 0} 15 15)"><path d="M8 5V22H25M5.5 8 8 4.5 10.5 8M22 19.5 25.5 22 22 24.5"/></g></svg>`;
+  if (x) b.append(E('span', { textContent: axName(x) }));
+  b.onclick = () => {
+    axOpen = !axOpen;
+    axChip();
+  };
+  axE.replaceChildren(
+    ...(axOpen
+      ? [
+          E(
+            'div',
+            { className: 'axm' },
+            row('Page', 'level', !x, () => useAxis('')),
+            ...l.map(q =>
+              row(q.n, axDeg(q.r), x && q.id === x.id, () => useAxis(q.id), q.own && (() => dropAxis(q.id)))
+            ),
+            row('Set another', 'click an edge', false, askAxis)
+          )
+        ]
+      : []),
+    b
+  );
+}
+addEventListener(
+  'pointerdown',
+  e => {
+    if (!axOpen || axE.contains(e.target)) return;
+    axOpen = false;
+    axChip();
+  },
+  true
+);
+
 // What is under the pointer, and what it snaps to
 function pickIn(l, p, tol) {
   l = [...l].reverse();
@@ -32359,10 +32928,10 @@ function findSnap(p, skip) {
   if (T.k === 'fall' || T.k === 'label' || T.k === 'knit' || T.k === 'addpt') return p;
   const a = dr[dr.length - 1];
   if ((ortho || shift) && a && !arcOn && T.k !== 'view' && !(T.k === 'draw' && opt.shape === 'box' && shp())) {
-    const v = AS.R(V.sub(p, a));
-    p = V.add(a, AS.I(Math.abs(v[0]) > Math.abs(v[1]) ? [v[0], 0] : [0, v[1]]));
+    const v = AX.R(V.sub(p, a));
+    p = V.add(a, AX.I(Math.abs(v[0]) > Math.abs(v[1]) ? [v[0], 0] : [0, v[1]]));
   }
-  const lk_ = T.dir && a && !dimNow(p) && AS.I(T.dir),
+  const lk_ = T.dir && a && !dimNow(p) && AX.I(T.dir),
     onto = q => V.add(xy(a), lk_, Math.max(0, V.dot(V.sub(q, a), lk_)));
   if (lk_) p = onto(p);
   if (free_ || noSnap) return p;
@@ -32472,13 +33041,13 @@ function findSnap(p, skip) {
     ['draw', 'measure', 'move', 'copy', 'section', 'split', 'guide'].includes(T.k) &&
     !(T.k === 'draw' && shp())
   ) {
-    const v = AS.R(V.sub(p, a)),
+    const v = AX.R(V.sub(p, a)),
       L = Math.hypot(...v),
-      pr = dr.length > 1 && V.unit(AS.R(V.sub(a, dr[dr.length - 2]))),
+      pr = dr.length > 1 && V.unit(AX.R(V.sub(a, dr[dr.length - 2]))),
       q2 = Math.SQRT1_2,
       dirs = [
-        [[1, 0], 'level'],
-        [[0, 1], 'upright'],
+        [[1, 0], axNow() ? 'on axis' : 'level'],
+        [[0, 1], axNow() ? 'on axis' : 'upright'],
         ...(pr
           ? [
               [V.n(pr), 'square'],
@@ -32497,7 +33066,7 @@ function findSnap(p, skip) {
         const w = V.dot(v, u),
           o_ = Math.abs(V.dot(v, V.n(u)));
         if (o_ < Math.max(0.035 * L, 3 / Z) && o_ * Z < 14) {
-          const U = AS.I(u);
+          const U = AX.I(u);
 
           if (close[0] && close[0].d < 7 / Z && !close[0].s.k) {
             const x = segX(xy(a), V.add(xy(a), U, w * 1.4), close[0].s.a, close[0].s.b);
@@ -32509,10 +33078,10 @@ function findSnap(p, skip) {
           }
           {
             let bt = null;
-            [...lineP(), ...dr.slice(0, -1).map(q => ({ r: AS.R(xy(q)), q: xy(q) }))].forEach(x => {
-              const m = V.dot(V.sub(x.r, AS.R(xy(a))), u),
+            [...lineP(), ...dr.slice(0, -1).map(q => ({ r: AX.R(xy(q)), q: xy(q) }))].forEach(x => {
+              const m = V.dot(V.sub(x.r, AX.R(xy(a))), u),
                 e = Math.abs(m - w),
-                f = Math.abs(V.dot(V.sub(x.r, AS.R(xy(a))), V.n(u)));
+                f = Math.abs(V.dot(V.sub(x.r, AX.R(xy(a))), V.n(u)));
               if (e * Z < 7 && m * Math.sign(w) > 0 && f * Z > 3 && (!bt || e * Z * 40 + f * Z < bt.c))
                 bt = { c: e * Z * 40 + f * Z, m, x };
             });
@@ -32536,32 +33105,36 @@ function findSnap(p, skip) {
   }
   const g = ds ? fine() : Z > 2.5 ? 1 : Z > 0.9 ? 3 : 6;
   if (!arcOn && !['view', 'section', 'fall', 'adjust'].includes(T.k)) {
-    const P = AS.R(p),
+    const P = AX.R(p),
       bx = lineTo(P, 0, skip),
       by = lineTo(P, 1, skip);
     if (bx || by) {
-      const q = [bx ? bx.r[0] : Math.round(P[0] / g) * g, by ? by.r[1] : Math.round(P[1] / g) * g],
-        w = AS.I(q);
+      const P0 = AX.R(roundTo(p, g, a)),
+        q = [
+          bx ? bx.r[0] : axNow() ? P0[0] : Math.round(P[0] / g) * g,
+          by ? by.r[1] : axNow() ? P0[1] : Math.round(P[1] / g) * g
+        ],
+        w = AX.I(q);
       GL = [bx && [bx.q, w], by && [by.q, w]].filter(Boolean);
       snapAt = 'in line';
       return w;
     }
   }
-  return p.map(n => Math.round(n / g) * g);
+  return roundTo(p, g, a);
 }
 /* lining up: anything you place looks for a corner it is level with */
 let GL = [];
 const lineP = () =>
-  cached('lp' + cs + '|' + (ds || 0) + '|' + AS.t, () => {
+  cached('lp' + cs + '|' + (ds || 0) + '|' + AX.t, () => {
     const out = [];
     base()
       .filter(o => !o.id || !unseen(o))
       .forEach(o => {
         if (isG(o)) return;
-        if (o.k === 'point') out.push({ q: [o.x, o.y], r: AS.R([o.x, o.y]), id: o.id });
+        if (o.k === 'point') out.push({ q: [o.x, o.y], r: AX.R([o.x, o.y]), id: o.id });
         else if (o.pts)
           flat(o.pts, closed(o)).length < 200 &&
-            o.pts.forEach(p => !isMid(p) && out.push({ q: xy(p), r: AS.R(xy(p)), id: o.id }));
+            o.pts.forEach(p => !isMid(p) && out.push({ q: xy(p), r: AX.R(xy(p)), id: o.id }));
       });
     return out;
   });
@@ -32569,7 +33142,7 @@ const lineP = () =>
 function lineTo(P, ax, skip) {
   let b = null;
   const lim = 6 / Z;
-  [...lineP(), ...GPT(), ...VP, ...dr.map(p => ({ q: xy(p), r: AS.R(xy(p)) }))].forEach(x => {
+  [...lineP(), ...GPT(), ...VP, ...dr.map(p => ({ q: xy(p), r: AX.R(xy(p)) }))].forEach(x => {
     if (skip && x.id === skip.id) return;
     const e = Math.abs(x.r[ax] - P[ax]);
     if (e > lim) return;
@@ -32596,9 +33169,9 @@ function lineUp(d, free) {
   if (!mv.length) return d;
   const bx = o =>
     o.k === 'point'
-      ? [...AS.R([o.x, o.y]), ...AS.R([o.x, o.y])]
+      ? [...AX.R([o.x, o.y]), ...AX.R([o.x, o.y])]
       : o.pts
-        ? bbox(flat(o.pts, closed(o)).map(AS.R))
+        ? bbox(flat(o.pts, closed(o)).map(AX.R))
         : null;
   if (!drag.bb) {
     const l = mv.map(bx).filter(Boolean);
@@ -32608,7 +33181,7 @@ function lineUp(d, free) {
         [b[0], b[1]],
         [b[2], b[3]]
       ])
-    ).map((n, i) => n - AS.R(drag.done)[i % 2]);
+    ).map((n, i) => n - AX.R(drag.done)[i % 2]);
     drag.nb = [
       ...real().filter(
         o => !sel.has(o.id) && !unseen(o) && !isG(o) && o.k !== 'dim' && (ds ? o.only === ds : !o.only)
@@ -32618,7 +33191,7 @@ function lineUp(d, free) {
       .map(bx)
       .filter(Boolean);
   }
-  const D_ = AS.R(d),
+  const D_ = AX.R(d),
     me = drag.bb.map((n, i) => n + D_[i % 2]),
     lim = 6 / Z,
     ks = (b, i) => (b[i] === b[i + 2] ? [b[i]] : [b[i], (b[i] + b[i + 2]) / 2, b[i + 2]]),
@@ -32645,10 +33218,10 @@ function lineUp(d, free) {
     if (!x) return;
     const lo = Math.min(x.b[1 - i], my[1 - i]),
       hi = Math.max(x.b[3 - i], my[3 - i]),
-      pt = v => AS.I(i ? [v, x.n] : [x.n, v]);
+      pt = v => AX.I(i ? [v, x.n] : [x.n, v]);
     guide.push([pt(lo), pt(hi)]);
   });
-  return AS.I(out);
+  return AX.I(out);
 }
 function nudge(x, y, far) {
   const l = picked().filter(o => o.k !== 'site' && !isF(o) && o.k !== 'dim');
@@ -32661,7 +33234,7 @@ function nudge(x, y, far) {
       0,
       () => {
         const q = carry(l);
-        q.forEach(o => shiftItem(o, AS.I([x * k, y * k])));
+        q.forEach(o => shiftItem(o, AX.I([x * k, y * k])));
         unmove(q);
       }
     )
@@ -32994,8 +33567,8 @@ cv.onpointermove = e => {
         PULL = PULL || { at: xy(aim(drag.s)), h: [1, 0] };
         PULL.h = V.sub(M(s), PULL.at);
         if (shift || ortho) {
-          const v = AS.R(PULL.h);
-          PULL.h = AS.I(Math.abs(v[0]) > Math.abs(v[1]) ? [v[0], 0] : [0, v[1]]);
+          const v = AX.R(PULL.h);
+          PULL.h = AX.I(Math.abs(v[0]) > Math.abs(v[1]) ? [v[0], 0] : [0, v[1]]);
         }
         snapAt = null;
         GL = [];
@@ -33200,7 +33773,7 @@ cv.onpointermove = e => {
         m_ = N_.length,
         i_ = N_.indexOf(i),
         nb = [c || i_ ? N_[(i_ + m_ - 1) % m_] : -1, c || i_ < m_ - 1 ? N_[(i_ + 1) % m_] : -1].filter(j => j >= 0);
-      VP = o.pts.map((q, j) => ({ q: xy(q), r: AS.R(xy(q)), j })).filter(q => q.j !== i);
+      VP = o.pts.map((q, j) => ({ q: xy(q), r: AX.R(xy(q)), j })).filter(q => q.j !== i);
       let w = snap(p, t);
       VP = [];
       drag.say = snapAt && snapAt !== 'in line' ? snapAt : '';
@@ -33220,11 +33793,11 @@ cv.onpointermove = e => {
           drag.say = 'Stays square';
         } else {
           const f = xy(o.pts[i]),
-            d = AS.R(V.sub(p, f)),
+            d = AX.R(V.sub(p, f)),
             g = fine();
           w = V.add(
             f,
-            AS.I(Math.abs(d[0]) > Math.abs(d[1]) ? [Math.round(d[0] / g) * g, 0] : [0, Math.round(d[1] / g) * g])
+            AX.I(Math.abs(d[0]) > Math.abs(d[1]) ? [Math.round(d[0] / g) * g, 0] : [0, Math.round(d[1] / g) * g])
           );
           GL = [[f, w]];
         }
@@ -33544,10 +34117,10 @@ function addDetail(f, sec_) {
 }
 // pull the line straight up or down for a level dimension, straight out to the side for an upright one, or keep it close to follow the slope
 const axFor = (a, b, c) => {
-  const [A, B_, C] = [a, b, c].map(AS.R),
+  const [A, B_, C] = [a, b, c].map(AX.R),
     dx = Math.abs(B_[0] - A[0]),
     dy = Math.abs(B_[1] - A[1]),
-    td = r2((-AS.t * 180) / Math.PI),
+    td = r2((-AX.t * 180) / Math.PI),
     x0 = Math.min(A[0], B_[0]),
     x1 = Math.max(A[0], B_[0]),
     y0 = Math.min(A[1], B_[1]),
@@ -33663,6 +34236,7 @@ function click_(p) {
     });
   }
   if (k === 'fall') return drainClick(p);
+  if (k === 'axis') return axisClick(p);
   if (k === 'addon') return addonClick(p);
   if (k === 'offset') return doOffset(p);
   if (k === 'rotate') {
@@ -35207,7 +35781,7 @@ cv.addEventListener('pointerup', e => {
 });
 
 // What a tool is about to do, shown before the click
-const SZ = () => (opt.w ? { w: opt.w } : {});
+const SZ = () => ({ ...(opt.w ? { w: opt.w } : {}), ...axRot() });
 let GH = {};
 // what is being carried, from where it was picked up to the pointer
 const carried_ = from => {
@@ -35291,6 +35865,7 @@ const arrayDir = (l, p) => {
 function ghostTool() {
   if (T.k === 'label') return labClick(null);
   if (T.k === 'align') return matchGhost();
+  if (T.k === 'axis') return axGhost();
   if (T.k === 'addon') return addonGhost();
   if (T.k === 'fall') {
     if (!dr.length) return '';
@@ -36296,7 +36871,7 @@ function pullHandle(t, o, h, p, alt) {
         ...[
           [1, 0, 'level'],
           [0, 1, 'upright']
-        ].map(([a, b, m]) => [AS.I([a, b]), m])
+        ].map(([a, b, m]) => [AX.I([a, b]), m])
       ],
       hit = l
         .map(([u, m]) => ({ u, m, d: Math.abs(V.x(u, v)), f: V.dot(u, v) }))
@@ -37159,7 +37734,7 @@ addEventListener(
       const o = p || d,
         i = p ? PT.i : EDG.i,
         g = ds ? 0.25 : e.shiftKey ? 12 : 1,
-        v = AS.I(mv.map(x => x * g));
+        v = AX.I(mv.map(x => x * g));
       let was = null;
       const u = edits;
       if (NUD && NUD.o === o.id + (p ? 'p' : 'e') + i && NUD.u === u && performance.now() - NUD.t < 800) was = 1;
@@ -37376,7 +37951,7 @@ const typedG = v => {
   if (dr.length) {
     const a = parseFloat(String(v).replace('<', ''));
     if (!isFinite(a)) return say('Type an angle, like 45.');
-    return addG([{ a: xy(dr[0]), u: AS.I(V.rot([1, 0], (-a * Math.PI) / 180)) }]);
+    return addG([{ a: xy(dr[0]), u: AX.I(V.rot([1, 0], (-a * Math.PI) / 180)) }]);
   }
   if (!T.base) return say('Click an edge or a guide first.');
   const L = String(v)
@@ -37582,12 +38157,12 @@ const gdHold = (g, p) => {
   return at_ ? xy(q) : V.add(p, V.n(g.u), -off_(g, p));
 };
 const gdDeg = u => {
-  const v = AS.R(u),
+  const v = AX.R(u),
     a = (Math.atan2(-v[1], v[0]) * 180) / Math.PI;
   return +((Math.round(a * 10) / 10 + 360) % 180).toFixed(1);
 };
 const gdTurnTo = (g, a) => {
-  g.u = V.unit(AS.I(V.rot([1, 0], (-a * Math.PI) / 180)));
+  g.u = V.unit(AX.I(V.rot([1, 0], (-a * Math.PI) / 180)));
   g.a = xy(GP);
   delete g.was;
   const w = alongIt(g);
@@ -37823,7 +38398,7 @@ function overGuides() {
 }
 
 const bbSay = r => {
-  const b = bbox(flat(r, true).map(AS.R)),
+  const b = bbox(flat(r, true).map(AX.R)),
     A = Math.abs(areaR(r)) / 144;
   return (
     fmt(b[2] - b[0]) +
@@ -37852,7 +38427,7 @@ function ghostSvg() {
       `<path d="M${q.map(r1)}L${e.map(r1)}" stroke="${RED}" stroke-dasharray="2 3"/>` +
       tag_(q, Math.abs(x.d) < 0.01 ? 'on it' : fmt(Math.abs(x.d)));
   } else if (x.k === 'dir') {
-    const v = AS.R(x.g.u),
+    const v = AX.R(x.g.u),
       a = (((Math.round((Math.atan2(-v[1], v[0]) * 1800) / Math.PI) / 10) % 180) + 180) % 180;
     h += gdDraw(x.g, RED, 1.6) + tag_(q, +a.toFixed(1) + '°');
   } else if (x.k === 'edge') {
@@ -40316,6 +40891,7 @@ function files() {
         sheets: sheets().map(s => sheetNo(s) + ' ' + s.title),
         layouts: D.lays,
         ...((D.guides || []).length ? { guides: D.guides } : {}),
+        ...((D.axes || []).length ? { axes: D.axes } : {}),
         paper: D.frames.map(({ x, y, ...v }) => ({
           ...v,
           ...(v.t === 'sheet' ? { scale: undefined } : {}),
@@ -40531,6 +41107,9 @@ function load(f) {
   items.forEach(o => (n = Math.max(n, (o.id || 0) + 1)));
   paper.forEach(o => (n = Math.max(n, o.id + 1)));
   (J.layouts || []).forEach(o => (n = Math.max(n, o.id + 1)));
+  const AX_ = (Array.isArray(J.axes) ? J.axes : [])
+    .filter(x => x && isFinite(x.a) && x.id)
+    .map(x => ({ id: String(x.id), n: String(x.n || ''), a: +x.a }));
   const GD_ = (Array.isArray(J.guides) ? J.guides : []).filter(
     g =>
       g &&
@@ -40557,6 +41136,7 @@ function load(f) {
     frames: paper,
     ...(J.layouts ? { lays: J.layouts } : {}),
     ...(GD_.length ? { guides: GD_ } : {}),
+    ...(AX_.length ? { axes: AX_ } : {}),
     types,
     field: J.field ? { ...J.field, pts: J.field.pts.map(p => ({ id: p.id, 0: p.at[0], 1: p.at[1] })) } : null,
     ...(Array.isArray(J.underneath)

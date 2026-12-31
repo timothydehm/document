@@ -131,7 +131,7 @@ addEventListener(
       const o = p || d,
         i = p ? PT.i : EDG.i,
         g = ds ? 0.25 : e.shiftKey ? 12 : 1,
-        v = AS.I(mv.map(x => x * g));
+        v = AX.I(mv.map(x => x * g));
       let was = null;
       const u = edits;
       if (NUD && NUD.o === o.id + (p ? 'p' : 'e') + i && NUD.u === u && performance.now() - NUD.t < 800) was = 1;

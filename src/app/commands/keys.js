@@ -330,7 +330,7 @@ addEventListener('keydown', e => {
     e.preventDefault();
     const same = T.dir && T.dir.join() === ar_.join();
     T.dir = same ? null : ar_;
-    if (T.dir) cur = V.add(xy(dr[dr.length - 1]), AS.I(ar_), Math.max(60 / Z, dist(dr[dr.length - 1], cur)));
+    if (T.dir) cur = V.add(xy(dr[dr.length - 1]), AX.I(ar_), Math.max(60 / Z, dist(dr[dr.length - 1], cur)));
     snapAt = T.dir ? 'locked' : null;
     say(T.dir ? 'Locked ' + k.slice(5) + '.' : 'Unlocked.');
     return over();
@@ -414,8 +414,9 @@ addEventListener('keydown', e => {
     return tellOf().length ? sayIt(buf) : bar.focus();
   }
   if (e.key.length !== 1 || e.altKey) return;
-  if (e.shiftKey && 'ozrfpat'.includes(k)) {
+  if (e.shiftKey && 'ozrfpatx'.includes(k) && !(k === 'x' && buf)) {
     e.preventDefault();
+    if (k === 'x') return flipAxis();
     if (k === 'a') return airGo();
     if (k === 't') return toRow();
     if (k === 'o') {
@@ -437,15 +438,15 @@ addEventListener('keydown', e => {
     if (k === 'r') return CM.find(c => c.n === 'Rotate').run('90');
     const l = need();
     if (!l.length) return;
-    const b = bbox(l.flatMap(o => corners(bounds(o)).map(AS.R))),
+    const b = bbox(l.flatMap(o => corners(bounds(o)).map(AX.R))),
       x = (b[0] + b[2]) / 2;
     return commit(() =>
       carry(l).forEach(o =>
         mapItem(
           o,
           p => {
-            const q = AS.R(p);
-            return AS.I([2 * x - q[0], q[1]]);
+            const q = AX.R(p);
+            return AX.I([2 * x - q[0], q[1]]);
           },
           true
         )

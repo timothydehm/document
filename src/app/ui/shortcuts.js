@@ -66,6 +66,7 @@ const SHORTCUTS = [
       ['Tab', 'Last sheet, and back again'],
       [['3', 'Space'], 'Go to sheet 3'],
       ['Shift', 'Hold to keep it straight'],
+      [['Shift', 'X'], 'Draw square to an angled site, and back'],
       ['AV', 'Adjust view: move the plan on its sheet, or set its scale'],
       ['Drag right', 'Select what is fully inside'],
       ['Drag left', 'Select everything it touches'],

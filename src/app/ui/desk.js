@@ -195,15 +195,17 @@ const pickRow_ = id => {
   panel();
 };
 /* write on the desk */
-function scrib(e, val, done, area) {
+function scrib(e, val, done, area, name) {
   if (dragging_) return;
   dragging_ = true;
-  const i = E(area ? 'textarea' : 'input', {
-    className: 'sc',
-    value: val,
-    ariaLabel: area ? 'Note to yourself' : 'Price'
-  });
-  if (area) i.rows = Math.max(2, val.split('\n').length);
+  const date = area === 'date',
+    i = E(area && !date ? 'textarea' : 'input', {
+      className: 'sc',
+      value: val,
+      ariaLabel: name || (area ? 'Note to yourself' : 'Price')
+    });
+  if (date) i.type = 'date';
+  else if (area) i.rows = Math.max(2, val.split('\n').length);
   let over_ = false;
   const end = ok => {
     if (over_) return;
@@ -283,9 +285,6 @@ function deskBar() {
       : '',
     ...(!phone() && REFV ? [E('span', { className: 'm refsay', textContent: 'Site outline only' })] : []),
     E('i'),
-    ...(COARSE || phone()
-      ? []
-      : [top_('Type a command', () => bar.focus(), 'cmd'), top_('?', toggleShortcuts, 'cmd')]),
     ...(COARSE
       ? [
           Object.assign(

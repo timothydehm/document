@@ -113,6 +113,7 @@ const HINT = {
   tilt: 'Pick one side, then how deep.',
   free: 'Press and drag to draw by hand.',
   cell: 'Click a space between guides to fill it. Drag across several to make one shape.',
+  axis: 'Click an edge that runs the way you want, or two points.',
   guide: 'Click an edge to go off it, or a point to start. To turn one, select it and drag a dot.',
   knit: '',
   split: 'Pick two points across the shape.',

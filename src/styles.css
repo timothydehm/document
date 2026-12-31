@@ -341,7 +341,7 @@ button.bx.on:hover {
 }
 #lp {
   left: 0;
-  width: 212px;
+  width: 272px;
   border-right: 1px solid var(--ink);
 }
 .dtab {
@@ -427,6 +427,7 @@ button.bx.on:hover {
 }
 .addp {
   position: sticky;
+  z-index: 2;
   bottom: -10px;
   margin: 0 -12px -10px;
   padding: 0 12px 4px;
@@ -479,11 +480,11 @@ button.bx.on:hover {
   color: var(--mute);
   text-align: left;
 }
-#sets > .hd_:first-child {
+#sets > .hd_:first-of-type {
   color: var(--ink);
 }
 #hid .hd_,
-#sets > .hd_:not(:first-child) {
+#sets > .hd_:not(:first-of-type) {
   margin-top: 4px;
   border-bottom: 1px solid var(--hair);
   line-height: 19px;
@@ -517,7 +518,7 @@ button.bx.on:hover {
   text-overflow: ellipsis;
   cursor: pointer;
 }
-#sets > .hd_:first-child:hover,
+#sets > .hd_:first-of-type:hover,
 .ln_ > button:not(.bx):hover,
 .ln_ select:hover,
 .ac_:hover {
@@ -897,7 +898,7 @@ button.bx.on:hover {
   position: absolute;
   inset: 27px 0 auto;
   z-index: 9;
-  max-height: 236px;
+  max-height: 300px;
   border: 1px solid var(--ink);
   overflow: auto;
   background: var(--card);
@@ -1667,4 +1668,178 @@ button.ho:hover,
     width: auto;
     padding: 4px 12px 12px;
   }
+}
+
+/* ---------- which way straight runs: the mark at the foot of the page, and its short list ---------- */
+#axis {
+  position: absolute;
+  left: calc(var(--dl, 0px) + 10px);
+  bottom: 10px;
+  z-index: 5;
+  color: var(--mute);
+  font-size: 11.5px;
+}
+#axis.on {
+  color: var(--red);
+}
+.axb {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 4px;
+}
+#axis.on .axb {
+  padding-right: 10px;
+  border: 1px solid var(--red);
+  background: var(--card);
+  font-weight: 700;
+}
+.axb:hover {
+  color: var(--red);
+}
+.axb svg {
+  width: 30px;
+  height: 30px;
+}
+.axb path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+.axm {
+  width: 224px;
+  margin-bottom: 6px;
+  border: 1px solid var(--ink);
+  background: var(--card);
+  color: var(--ink);
+}
+.axm > div {
+  display: flex;
+}
+.axm > div + div {
+  border-top: 1px solid var(--line);
+}
+.axm button:first-child {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  min-height: 28px;
+  padding: 0 9px;
+  text-align: left;
+}
+.axm .mute {
+  margin-left: auto;
+}
+.axm button:is(:hover, .on) {
+  background: var(--ink);
+  color: var(--bg);
+}
+.axm button:is(:hover, .on) .mute {
+  color: inherit;
+}
+.axm .axx {
+  width: 28px;
+  border-left: 1px solid var(--line);
+}
+
+/* ---------- the bar at rest ---------- */
+#idle_ .ask {
+  color: var(--mute);
+}
+
+/* ---------- the sheets, each with its facts ---------- */
+#main:not(.touch) .pf {
+  margin: -2px 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hair);
+}
+.pf .ln_ > button:not(.bx) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (min-width: 821px) {
+  .pw {
+    display: grid;
+    grid-template-columns: 1fr 22px;
+    gap: 0;
+    min-height: 92px;
+    padding-bottom: 12px;
+  }
+  .pgb {
+    grid-area: 1 / 1 / 3 / 2;
+    align-self: start;
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+  .thumb {
+    justify-self: center;
+    width: auto;
+    max-width: 64px;
+    height: auto;
+    max-height: 80px;
+  }
+  .pgb .nm {
+    line-height: 18px;
+    overflow: hidden;
+  }
+  .pw .see {
+    grid-area: 1 / 2;
+    align-self: start;
+    margin: 0;
+  }
+  .sf {
+    grid-area: 1 / 1 / 3 / 3;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin: 20px 0 0 76px;
+    color: var(--mute);
+    pointer-events: none;
+  }
+  .sf > * {
+    max-width: 100%;
+    overflow: hidden;
+    line-height: 18px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: auto;
+  }
+  .sf select {
+    -webkit-appearance: none;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    field-sizing: content;
+  }
+  .sf select:hover {
+    color: var(--red);
+  }
+}
+/* what can be added to the sheet in hand */
+.addp.to_ {
+  position: relative;
+  bottom: 0;
+  margin: 0;
+  padding: 0;
+  height: 22px;
+}
+.addp.to_::before {
+  content: '+ Add to this sheet';
+}
+#sets {
+  flex-shrink: 0;
 }

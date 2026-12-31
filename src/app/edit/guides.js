@@ -175,7 +175,7 @@ const typedG = v => {
   if (dr.length) {
     const a = parseFloat(String(v).replace('<', ''));
     if (!isFinite(a)) return say('Type an angle, like 45.');
-    return addG([{ a: xy(dr[0]), u: AS.I(V.rot([1, 0], (-a * Math.PI) / 180)) }]);
+    return addG([{ a: xy(dr[0]), u: AX.I(V.rot([1, 0], (-a * Math.PI) / 180)) }]);
   }
   if (!T.base) return say('Click an edge or a guide first.');
   const L = String(v)
@@ -381,12 +381,12 @@ const gdHold = (g, p) => {
   return at_ ? xy(q) : V.add(p, V.n(g.u), -off_(g, p));
 };
 const gdDeg = u => {
-  const v = AS.R(u),
+  const v = AX.R(u),
     a = (Math.atan2(-v[1], v[0]) * 180) / Math.PI;
   return +((Math.round(a * 10) / 10 + 360) % 180).toFixed(1);
 };
 const gdTurnTo = (g, a) => {
-  g.u = V.unit(AS.I(V.rot([1, 0], (-a * Math.PI) / 180)));
+  g.u = V.unit(AX.I(V.rot([1, 0], (-a * Math.PI) / 180)));
   g.a = xy(GP);
   delete g.was;
   const w = alongIt(g);
@@ -622,7 +622,7 @@ function overGuides() {
 }
 
 const bbSay = r => {
-  const b = bbox(flat(r, true).map(AS.R)),
+  const b = bbox(flat(r, true).map(AX.R)),
     A = Math.abs(areaR(r)) / 144;
   return (
     fmt(b[2] - b[0]) +
@@ -651,7 +651,7 @@ function ghostSvg() {
       `<path d="M${q.map(r1)}L${e.map(r1)}" stroke="${RED}" stroke-dasharray="2 3"/>` +
       tag_(q, Math.abs(x.d) < 0.01 ? 'on it' : fmt(Math.abs(x.d)));
   } else if (x.k === 'dir') {
-    const v = AS.R(x.g.u),
+    const v = AX.R(x.g.u),
       a = (((Math.round((Math.atan2(-v[1], v[0]) * 1800) / Math.PI) / 10) % 180) + 180) % 180;
     h += gdDraw(x.g, RED, 1.6) + tag_(q, +a.toFixed(1) + '°');
   } else if (x.k === 'edge') {

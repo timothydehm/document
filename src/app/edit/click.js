@@ -38,10 +38,10 @@ function addDetail(f, sec_) {
 }
 // pull the line straight up or down for a level dimension, straight out to the side for an upright one, or keep it close to follow the slope
 const axFor = (a, b, c) => {
-  const [A, B_, C] = [a, b, c].map(AS.R),
+  const [A, B_, C] = [a, b, c].map(AX.R),
     dx = Math.abs(B_[0] - A[0]),
     dy = Math.abs(B_[1] - A[1]),
-    td = r2((-AS.t * 180) / Math.PI),
+    td = r2((-AX.t * 180) / Math.PI),
     x0 = Math.min(A[0], B_[0]),
     x1 = Math.max(A[0], B_[0]),
     y0 = Math.min(A[1], B_[1]),
@@ -157,6 +157,7 @@ function click_(p) {
     });
   }
   if (k === 'fall') return drainClick(p);
+  if (k === 'axis') return axisClick(p);
   if (k === 'addon') return addonClick(p);
   if (k === 'offset') return doOffset(p);
   if (k === 'rotate') {

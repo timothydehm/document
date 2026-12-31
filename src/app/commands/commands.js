@@ -234,6 +234,8 @@ const CM = [
       setTool('straight');
     }
   ],
+  ['Add to this sheet', '', 'a detail, a picture, a site', () => addTo()],
+  ['Axis', '', 'which way straight runs', () => askAxis()],
   ['Add-ons', '', 'turn them on, or make one', () => addonCard()],
   ['Magnifier', '', 'on or off, where lines meet', () => lensGo()],
   ['Aerial on or off', '', 'Shift+A', () => airGo()],

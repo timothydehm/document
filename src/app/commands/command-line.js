@@ -14,6 +14,7 @@ const OTHERS = [
   ['plugin, plugins, plug-in, addons, extension, extensions', 'Add-ons'],
   ['layer, layers, visibility', 'Hide'],
   ['north', 'Rotate view'],
+  ['ucs, axes, angle, custom axis, set axis, square to', 'Axis'],
   ['scale, settings, units, paper size, sheet size', 'Settings', () => openSet()],
   ['help, keys', 'Shortcuts'],
   ['demolish, demo', 'Remove'],
@@ -80,10 +81,7 @@ function matching(q) {
   q = q.trim();
   const l = q.toLowerCase(),
     out = [];
-  if (!q)
-    return ['Note', 'Dimension', 'Section', 'Offset', 'Trim', 'Rotate', 'Measure', 'Aerial']
-      .map(n => CM.find(c => c.n === n))
-      .map(c => ({ s: 0, t: c.n, h: c.h, c: c.a, go: () => c.run('') }));
+  if (!q) return offered();
   CM.forEach(c => {
     const n = c.n.toLowerCase();
     let s = 0,
@@ -297,13 +295,13 @@ function typedMain(v) {
       k = opt.shape;
     opt.shape = 'box';
     dr = [o];
-    click(V.add(o, AS.I(d)));
+    click(V.add(o, AX.I(d)));
     opt.shape = k;
     return opts();
   }
   if (['move', 'copy'].includes(T.k) && !dr.length && v.includes(',')) {
     const d = v.split(',').map(parseLen);
-    if (d.every(isFinite)) return shiftBy(AS.I(d), T.k === 'copy');
+    if (d.every(isFinite)) return shiftBy(AX.I(d), T.k === 'copy');
   }
   if (T.k === 'draw' && /^r-?\s*[\d.]/i.test(v)) {
     T.r = parseLen(v.replace(/^r/i, ''));
@@ -317,16 +315,16 @@ function typedMain(v) {
   let p;
   if (v.includes(',')) {
     const d = v.split(',').map(parseLen);
-    p = V.add(xy(a), AS.I(d));
+    p = V.add(xy(a), AX.I(d));
   } else {
     const [l, g] = v.split(/[@<]/),
       L = parseLen(l);
     if (g !== undefined) {
       const t = (-parseFloat(g) * Math.PI) / 180;
-      p = V.add(xy(a), AS.I([L * Math.cos(t), L * Math.sin(t)]));
+      p = V.add(xy(a), AX.I([L * Math.cos(t), L * Math.sin(t)]));
     } else {
       const d = dist(a, cur);
-      p = T.dir ? V.add(xy(a), AS.I(T.dir), L) : d > 0.01 ? V.add(xy(a), V.sub(cur, a), L / d) : [a[0] + L, a[1]];
+      p = T.dir ? V.add(xy(a), AX.I(T.dir), L) : d > 0.01 ? V.add(xy(a), V.sub(cur, a), L / d) : [a[0] + L, a[1]];
     }
   }
   if (!p.every(isFinite)) return say('Invalid length.');

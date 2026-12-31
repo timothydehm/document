@@ -1,5 +1,5 @@
 // What a tool is about to do, shown before the click
-const SZ = () => (opt.w ? { w: opt.w } : {});
+const SZ = () => ({ ...(opt.w ? { w: opt.w } : {}), ...axRot() });
 let GH = {};
 // what is being carried, from where it was picked up to the pointer
 const carried_ = from => {
@@ -83,6 +83,7 @@ const arrayDir = (l, p) => {
 function ghostTool() {
   if (T.k === 'label') return labClick(null);
   if (T.k === 'align') return matchGhost();
+  if (T.k === 'axis') return axGhost();
   if (T.k === 'addon') return addonGhost();
   if (T.k === 'fall') {
     if (!dr.length) return '';
