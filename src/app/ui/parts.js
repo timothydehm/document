@@ -207,3 +207,20 @@ async function copyT(t) {
     return false;
   }
 }
+// the rows of a drawer: a box to tick, a name with its field, a heading
+const lineB = (t, on, f) =>
+    E(
+      'div',
+      { className: 'ln_' },
+      boxE(on, t, f),
+      Object.assign(E('button', { type: 'button', textContent: t }), { onclick: () => f(!on) })
+    ),
+  lineS = (l, e) => {
+    e.ariaLabel = l;
+    return E('label', { className: 'ln_' }, E('span', { textContent: l }), e);
+  },
+  headL = (t, on, f) =>
+    Object.assign(
+      E('button', { type: 'button', className: 'hd_', textContent: t }),
+      f ? { onclick: f, ariaExpanded: !!on } : {}
+    );

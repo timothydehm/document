@@ -25,7 +25,6 @@ function seat() {
   idleE.hidden = held || tool || home_;
   if (!idleE.hidden) idleBar();
   seatHint();
-  mainE.classList.toggle('ref', !!REFV);
   mainE.classList.toggle('lit', !!REFV || lit_());
   if (REFV && !D.field) {
     outRef();

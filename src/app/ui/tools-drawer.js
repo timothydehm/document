@@ -135,7 +135,7 @@ function fillTools() {
       const c = comOf(n),
         e = E(
           'button',
-          { type: 'button', className: 'tr_' },
+          { type: 'button', className: 'tool_' },
           E(
             'span',
             { className: 'tn' },
@@ -201,7 +201,6 @@ function toolDrawer(on = !toolsOn()) {
     handOver();
   }
   toolE.hidden = !on;
-  mainE.classList.toggle('tools', on);
   toolTab.classList.toggle('on', on);
   toolTab.ariaExpanded = on;
   if (!on) {

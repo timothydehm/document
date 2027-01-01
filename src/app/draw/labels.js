@@ -467,6 +467,29 @@ const segX = (a, b, c, d) => {
     u = ((c[0] - a[0]) * r1 - (c[1] - a[1]) * r0) / D_;
   return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [a[0] + r0 * t, a[1] + r1 * t] : null;
 };
+// each in turn takes the place that costs least beside where the others are, until nothing moves. least(k) is below what k can cost
+const settleOn = (order, cand, pick, least, cost) => {
+  for (let pass = 0; pass < 6; pass++) {
+    let ch = false;
+    order.forEach(i => {
+      let b = null,
+        bc = 1e9;
+      cand[i].forEach(k => {
+        if (least(k) >= bc) return;
+        const c = cost(k, i);
+        if (c < bc - 1e-6) {
+          bc = c;
+          b = k;
+        }
+      });
+      if (b !== pick[i]) {
+        pick[i] = b;
+        ch = true;
+      }
+    });
+    if (!ch) break;
+  }
+};
 function settle(L, A, wb, set, t_, spots_, P) {
   const R = p => V.rot(p, t_),
     seg = [],
@@ -728,26 +751,7 @@ function settle(L, A, wb, set, t_, spots_, P) {
       return c - 0.55 * Math.min(3, mates) + 0.35 * Math.min(3, near_);
     };
   const order = todo.map((_, i) => i).sort((a, b) => cand[a].length - cand[b].length || todo[a].u[1] - todo[b].u[1]);
-  for (let pass = 0; pass < 6; pass++) {
-    let ch = false;
-    order.forEach(i => {
-      let b = null,
-        bc = 1e9;
-      cand[i].forEach(k => {
-        if (k.c - 3.2 >= bc) return;
-        const c = cost(k, i);
-        if (c < bc - 1e-6) {
-          bc = c;
-          b = k;
-        }
-      });
-      if (b !== pick[i]) {
-        pick[i] = b;
-        ch = true;
-      }
-    });
-    if (!ch) break;
-  }
+  settleOn(order, cand, pick, k => k.c - 3.2, cost);
   if (!drag) todo.forEach((l, i) => pick[i] && LASTL.set(l.key, [pick[i].s, pick[i].x]));
   return [
     ...done,

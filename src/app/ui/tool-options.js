@@ -16,7 +16,6 @@ const quiet = () =>
 function handOver() {
   const b = $('#opts'),
     on = quiet();
-  mainE.classList.toggle('quiet', on);
   if (!on) {
     handE.replaceChildren();
     handE.hidden = true;

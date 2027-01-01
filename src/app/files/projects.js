@@ -76,18 +76,10 @@ const SIBS = new Set(),
       return null;
     }
   })();
-const markOf = pid => {
-    try {
-      const v = +localStorage.getItem('trace-at:' + pid);
-      if (v) return v;
-    } catch (e) {}
-    return MARKS.get(pid) || 0;
-  },
+const markOf = pid => +recall('trace-at:' + pid) || MARKS.get(pid) || 0,
   mark = (pid, at) => {
     MARKS.set(pid, at);
-    try {
-      localStorage.setItem('trace-at:' + pid, at);
-    } catch (e) {}
+    remember('trace-at:' + pid, at);
   },
   tell = (pid, at) => {
     if (at) mark(pid, at);
@@ -133,9 +125,7 @@ function split() {
   wasD = '';
   dirtyP = true;
   IX.set(n, { ...o, dir: undefined, mt: undefined, dk: undefined, disk: undefined, pid: n, name, up: 0 });
-  try {
-    localStorage.setItem('trace-last', n);
-  } catch (e) {}
+  remember('trace-last', n);
   setTimeout(async () => {
     const nm = l => l.map(x => JSON.stringify({ ...JSON.parse(x), name }));
     undo = nm(undo);
@@ -356,9 +346,7 @@ async function loadProject(pid, d, img, o = {}) {
   if (o.same && byId(was)) goPage(byId(was));
   wasD = gist(lean(D));
   if (o.fresh) save();
-  try {
-    localStorage.setItem('trace-last', pid);
-  } catch (e) {}
+  remember('trace-last', pid);
   home(false);
 }
 function regrid() {
@@ -440,16 +428,12 @@ async function dropP(pid) {
     clearTimeout(saveT);
     dirtyP = false;
     PID = '';
-    try {
-      localStorage.removeItem('trace-last');
-    } catch (e) {}
+    remember('trace-last', null);
   }
   await saveP;
   await drop_('pr:' + pid);
   await drop_('im:' + pid);
-  try {
-    localStorage.removeItem('trace-at:' + pid);
-  } catch (e) {}
+  remember('trace-at:' + pid, null);
   MARKS.delete(pid);
   IX.delete(pid);
   await drop_('ix:' + pid);
@@ -707,11 +691,7 @@ async function boot() {
   const v = !IX.size && !ks.includes('lib') && ks.includes('v7') ? await db_('v7').catch(() => null) : null;
   if (v?.D?.sites || v?.D?.site) await openUp(newId(), v.D, v.IMG || {}, { fresh: 1 });
   else {
-    let last = '';
-    try {
-      last = localStorage.getItem('trace-last') || '';
-    } catch (e) {}
-    const l = IX.get(last) || [...IX.values()].sort((a, b) => b.at - a.at)[0],
+    const l = IX.get(recall('trace-last')) || [...IX.values()].sort((a, b) => b.at - a.at)[0],
       r = l && (await db_('pr:' + l.pid).catch(() => null));
     if (r) await openUp(l.pid, r.D, (await db_('im:' + l.pid).catch(() => null)) || {}, { at: r.at });
     else if (IX.size) home(true);

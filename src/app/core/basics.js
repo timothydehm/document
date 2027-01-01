@@ -126,3 +126,23 @@ const script = u =>
     s.onerror = () => no(Error('Library did not load'));
     document.head.append(s);
   });
+// small choices kept in this browser, such as which drawers are open. It may refuse, and then they last until the page closes
+const recall = k => {
+    try {
+      return localStorage.getItem(k) || '';
+    } catch (e) {
+      return '';
+    }
+  },
+  recallAll = k => {
+    try {
+      return JSON.parse(recall(k) || 'null');
+    } catch (e) {
+      return null;
+    }
+  },
+  remember = (k, v) => {
+    try {
+      v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v);
+    } catch (e) {}
+  };

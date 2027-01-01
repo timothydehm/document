@@ -227,18 +227,13 @@ const copyTab = () => {
   const t = outRows()
     .map(r => r.map(c => String(c).replace(/[\t\n]+/g, ' ')).join('\t'))
     .join('\n');
-  try {
-    localStorage.setItem('desk-table', JSON.stringify({ k: norm_(t), d: defs() }));
-  } catch (e) {}
+  remember('desk-table', JSON.stringify({ k: norm_(t), d: defs() }));
   copyT(t);
   say('Table copied.');
 };
 /* a table copied from here comes back whole. Any other table comes in by its column names */
 function pasteTab(txt) {
-  let st = null;
-  try {
-    st = JSON.parse(localStorage.getItem('desk-table') || 'null');
-  } catch (e) {}
+  const st = recallAll('desk-table');
   if (st && norm_(txt) === st.k) return addRows(st.d);
   const R = readRows(txt),
     hs = R.length ? Object.keys(R[0]).map(k => k.trim().toLowerCase()) : [];

@@ -37,6 +37,11 @@ const sampleLot = p =>
     document.querySelectorAll('.ed').forEach(e => e.remove());
     document.activeElement.blur();
   });
+const lot = async (browser, url, how) => {
+  const p = await open(await browser.newContext(how), url);
+  await sampleLot(p);
+  return p;
+};
 const note = (p, type, v) =>
   p.evaluate(([type, v]) => commit(() => (D.items.find(o => o.type === type).note = v)), [type, v]);
 
@@ -82,9 +87,9 @@ async function exportsOf(browser, file) {
   s.close();
   return made;
 }
-async function edits(browser, url) {
-  const p = await open(await browser.newContext(), url);
-  await sampleLot(p);
+// undo, and shapes of one's own
+async function undoing(browser, url) {
+  const p = await lot(browser, url);
   const r = await p.evaluate(() => {
     const m = () => D.items.find(o => o.type === 'meadow'),
       r = {};
@@ -153,6 +158,10 @@ async function edits(browser, url) {
         .every(fill => toneOf({ ...ty('paving'), fill, tone: '4' }) === '#ffffff')
     )
   );
+}
+// shadows, hatches and how lines meet
+async function hatches(browser, url) {
+  const p = await lot(browser, url);
   const w = await p.evaluate(() => {
     const was = JSON.stringify(D.items),
       sheet = page(),
@@ -367,6 +376,46 @@ async function edits(browser, url) {
     Object.values(g).every(Boolean),
     JSON.stringify(g)
   );
+  const bricks = await p.evaluate(() => {
+    const at = A => {
+      const o = {
+          k: 'area',
+          type: 'paving',
+          pts: [
+            [0, 0],
+            [2 * A, 0],
+            [2 * A, 2 * A],
+            [0, 2 * A]
+          ]
+        },
+        l = [];
+      paint(l, [o.pts], { ...ty('paving'), fill: 'pavers', piece: '4x8' }, A, o.pts, o);
+      return l.find(p => p.k === 'hatch').S;
+    };
+    const long = S => {
+      // the length of one brick along its course: how far apart the short joints of a course are
+      const v = S.filter(s => Math.abs(s[0][0] - s[1][0]) < 0.01 && Math.abs(Math.abs(s[0][1] - s[1][1]) - 4) < 0.01);
+      const by = {};
+      v.forEach(s => (by[Math.round(Math.min(s[0][1], s[1][1]))] ||= []).push(s[0][0]));
+      const gaps = Object.values(by).flatMap(x =>
+        x
+          .sort((a, b) => a - b)
+          .slice(1)
+          .map((n, i) => n - x[i])
+      );
+      return gaps.filter(g => g > 0.1).sort((a, b) => a - b)[Math.floor(gaps.length / 4)];
+    };
+    return [120, 240, 480].map(A => long(at(A)));
+  });
+  ok(
+    'a 4 by 8 brick is 4 by 8 at every scale',
+    bricks.every(v => Math.abs(v - 8) < 0.05),
+    JSON.stringify(bricks)
+  );
+}
+// demolition, eye and lock, drawing once or repeating, and the materials there are
+async function marking(browser, url) {
+  const p = await lot(browser, url);
   const dm = await p.evaluate(() => {
     const r = {},
       was = JSON.stringify(D.items),
@@ -599,6 +648,10 @@ async function edits(browser, url) {
     Object.values(st).every(x => x === true),
     JSON.stringify(st)
   );
+}
+// the side drawers and the magnifier
+async function drawers(browser, url) {
+  const p = await lot(browser, url);
   const dw = await p.evaluate(async () => {
     const r = {},
       press = (key, x = {}) =>
@@ -659,6 +712,15 @@ async function edits(browser, url) {
     return r;
   });
   ok('the sheets and the table are drawers', Object.values(dw).every(Boolean), JSON.stringify(dw));
+  const cols = await p.evaluate(() => {
+    drawer('R', true);
+    const at = r => [...r.children].map(c => Math.round(c.getBoundingClientRect().left)).join(),
+      rows = [...document.querySelectorAll('#tabl tr.tr_')].filter(r => !r.querySelector('[colspan]')),
+      r = { rows: rows.length > 5, same: new Set(rows.map(at)).size === 1 };
+    drawer('R', false);
+    return r;
+  });
+  ok('the columns of the table line up', cols.rows && cols.same, JSON.stringify(cols));
   const lz = await p.evaluate(() => {
     const w = D.items.find(o => o.type === 'gravel' && o.pts.length === 4),
       go = q => {
@@ -681,6 +743,10 @@ async function edits(browser, url) {
     return r;
   });
   ok('the magnifier shows where lines meet', Object.values(lz).every(Boolean), JSON.stringify(lz));
+}
+// a picture on its own page
+async function pictures(browser, url) {
+  const p = await lot(browser, url);
   const pic = await p.evaluate(async () => {
     const r = {},
       n0 = undo.length,
@@ -802,6 +868,10 @@ async function edits(browser, url) {
     Object.values(pic).every(x => x === true),
     JSON.stringify(pic)
   );
+}
+// shapes that share edges, and trimming overlaps
+async function edges(browser, url) {
+  const p = await lot(browser, url);
   const se = await p.evaluate(() => {
     const r = {},
       was = JSON.stringify(D),
@@ -958,6 +1028,10 @@ async function edits(browser, url) {
     Object.values(se).every(x => x === true),
     JSON.stringify(se)
   );
+}
+// saying what things are, by typing and from the keyboard
+async function naming(browser, url) {
+  const p = await lot(browser, url);
   const nm = await p.evaluate(() => {
     const was = JSON.stringify(D),
       wall = D.items.find(o => o.type === 'wall'),
@@ -1105,6 +1179,10 @@ async function edits(browser, url) {
       alone.join() === '60,45,45,45,45',
     JSON.stringify([like, filled, alone])
   );
+}
+// plants, their sizes and tags
+async function planting(browser, url) {
+  const p = await lot(browser, url);
   const plants = await p.evaluate(() => {
     const r = {},
       n0 = undo.length,
@@ -1161,6 +1239,10 @@ async function edits(browser, url) {
     Object.values(plants).every(x => x === true),
     JSON.stringify(plants)
   );
+}
+// views of a plan, messages and selecting with a box
+async function views(browser, url) {
+  const p = await lot(browser, url);
   const looks = await p.evaluate(() => {
     const r = {},
       n0 = undo.length,
@@ -1294,42 +1376,10 @@ async function edits(browser, url) {
       .filter(k => !boxes[k])
       .join(', ')
   );
-  const bricks = await p.evaluate(() => {
-    const at = A => {
-      const o = {
-          k: 'area',
-          type: 'paving',
-          pts: [
-            [0, 0],
-            [2 * A, 0],
-            [2 * A, 2 * A],
-            [0, 2 * A]
-          ]
-        },
-        l = [];
-      paint(l, [o.pts], { ...ty('paving'), fill: 'pavers', piece: '4x8' }, A, o.pts, o);
-      return l.find(p => p.k === 'hatch').S;
-    };
-    const long = S => {
-      // the length of one brick along its course: how far apart the short joints of a course are
-      const v = S.filter(s => Math.abs(s[0][0] - s[1][0]) < 0.01 && Math.abs(Math.abs(s[0][1] - s[1][1]) - 4) < 0.01);
-      const by = {};
-      v.forEach(s => (by[Math.round(Math.min(s[0][1], s[1][1]))] ||= []).push(s[0][0]));
-      const gaps = Object.values(by).flatMap(x =>
-        x
-          .sort((a, b) => a - b)
-          .slice(1)
-          .map((n, i) => n - x[i])
-      );
-      return gaps.filter(g => g > 0.1).sort((a, b) => a - b)[Math.floor(gaps.length / 4)];
-    };
-    return [120, 240, 480].map(A => long(at(A)));
-  });
-  ok(
-    'a 4 by 8 brick is 4 by 8 at every scale',
-    bricks.every(v => Math.abs(v - 8) < 0.05),
-    JSON.stringify(bricks)
-  );
+}
+// the last edit before the page closes
+async function closing(browser, url) {
+  const p = await lot(browser, url);
   await p.evaluate(() => stow());
   await note(p, 'meadow', 'last');
   await p.reload();
@@ -1341,8 +1391,7 @@ async function edits(browser, url) {
 }
 // drawing square to an angled site without turning the view, the quiet bar, and what each sheet says about itself
 async function axis(browser, url) {
-  const p = await open(await browser.newContext({ viewport: { width: 1400, height: 860 } }), url);
-  await sampleLot(p);
+  const p = await lot(browser, url, { viewport: { width: 1400, height: 860 } });
   const r = await p.evaluate(() => {
     goPage(plans().find(q => q.when === 'after'));
     const out = {},
@@ -1558,10 +1607,27 @@ async function tabs(browser, url) {
   const browser = await chromium.launch(),
     [s, url] = await serve(here);
   ok('index.html is what src/ makes', fs.readFileSync(here, 'utf8') === build(), 'Run: npm run build');
-  await edits(browser, url);
-  await axis(browser, url);
-  await addons(browser, url);
-  await tabs(browser, url);
+  // each has a page of its own, so they run side by side, a few at a time
+  const groups = [
+    undoing,
+    hatches,
+    marking,
+    drawers,
+    pictures,
+    edges,
+    naming,
+    planting,
+    views,
+    closing,
+    axis,
+    addons,
+    tabs
+  ];
+  await Promise.all(
+    [1, 2, 3].map(async () => {
+      for (let g; (g = groups.shift());) await g(browser, url);
+    })
+  );
   const made = await exportsOf(browser, here);
   ok('PDF', made.pdf.startsWith('%PDF') && made.pdf.length > 1e5, made.pdf.length);
   ok('DXF', made.dxf.includes('ENTITIES') && made.dxf.trim().endsWith('EOF'));

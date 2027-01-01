@@ -472,9 +472,6 @@ button.bx.on:hover {
   overflow: hidden auto;
   scrollbar-width: thin;
 }
-.ln_ {
-  height: 22px;
-}
 #hid:empty {
   display: none;
 }
@@ -487,6 +484,9 @@ button.bx.on:hover {
   width: 100%;
   color: var(--mute);
   text-align: left;
+}
+#sets {
+  flex-shrink: 0;
 }
 #sets > .hd_:first-of-type {
   color: var(--ink);
@@ -502,6 +502,7 @@ button.bx.on:hover {
   display: flex;
   align-items: center;
   gap: 9px;
+  height: 22px;
   white-space: nowrap;
 }
 .ln_ > span {
@@ -917,23 +918,23 @@ button.bx.on:hover {
   margin: 0 0 4px;
   padding: 0 6px;
 }
-.tr_ + h4 {
+.tool_ + h4 {
   margin-top: 14px;
 }
-.tr_ {
+.tool_ {
   display: block;
   width: 100%;
   padding: 4px 6px;
   text-align: left;
 }
-.tr_.no {
+.tool_.no {
   opacity: 0.22;
 }
-.tr_:is(:hover, .on) {
+.tool_:is(:hover, .on) {
   background: var(--ink);
   color: var(--bg);
 }
-.tr_:is(:hover, .on) :is(kbd, .tw) {
+.tool_:is(:hover, .on) :is(kbd, .tw) {
   color: inherit;
 }
 .tn {
@@ -941,13 +942,13 @@ button.bx.on:hover {
   justify-content: space-between;
   gap: 8px;
 }
-.tr_ kbd,
+.tool_ kbd,
 .tk kbd {
   padding: 0;
   border: 0;
   background: none;
 }
-.tr_ kbd {
+.tool_ kbd {
   color: var(--mute);
 }
 .tw {
@@ -1234,6 +1235,7 @@ button.bx.on:hover {
   color: var(--red);
 }
 .spg {
+  columns: 190px auto;
   margin-top: 0.7em;
   column-gap: 1.6em;
 }
@@ -1253,6 +1255,7 @@ button.bx.on:hover {
   width: 100%;
   margin-top: 0.25em;
   text-align: left;
+  line-height: 24px;
   white-space: nowrap;
   color: #8f8f8f;
 }
@@ -1264,12 +1267,6 @@ button.bx.on:hover {
 }
 .spi:is(:hover, :focus-visible) {
   color: var(--ink);
-}
-.spg {
-  columns: 190px auto;
-}
-.spi {
-  line-height: 24px;
 }
 @media (pointer: coarse) {
   .ek {
@@ -1980,13 +1977,10 @@ button.ho:hover,
 .addp.to_::before {
   content: '+ Add to this sheet';
 }
-#sets {
-  flex-shrink: 0;
-}
 </style>
 </head>
 <body>
-<div id="top"><button id="homeb" title="All your projects">Projects</button><div id="find"><input id="bar" placeholder="Type what to draw, or a command: driveway, fence, trim, note" aria-label="Type what to draw, or a command" autocomplete="off" autocapitalize="off" spellcheck="false"><div id="sug" hidden></div></div></div>
+<div id="top"><button id="homeb" title="All your projects">Projects</button><div id="find"><input id="bar" placeholder="Type what to draw or do" aria-label="Type what to draw or do" autocomplete="off" autocapitalize="off" spellcheck="false"><div id="sug" hidden></div></div></div>
 <div id="main"><nav id="pages" aria-label="Pages"></nav><div id="stage"><svg id="cv" aria-label="Drawing"><g id="stat"></g><g id="over"></g></svg><div id="dock"><div id="hint" role="status"></div><div id="opts"></div></div></div><div id="home" hidden></div></div>
 <!-- Clipper 6.4.2, Angus Johnson, Boost Software License 1.0 -->
 <script>/*******************************************************************************
@@ -10164,6 +10158,26 @@ const script = u =>
     s.onerror = () => no(Error('Library did not load'));
     document.head.append(s);
   });
+// small choices kept in this browser, such as which drawers are open. It may refuse, and then they last until the page closes
+const recall = k => {
+    try {
+      return localStorage.getItem(k) || '';
+    } catch (e) {
+      return '';
+    }
+  },
+  recallAll = k => {
+    try {
+      return JSON.parse(recall(k) || 'null');
+    } catch (e) {
+      return null;
+    }
+  },
+  remember = (k, v) => {
+    try {
+      v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v);
+    } catch (e) {}
+  };
 
 // What a new project starts with: line weights, text sizes, materials, plants and sheet types
 const LOOK = {
@@ -11391,7 +11405,7 @@ function sample() {
         [40, 0],
         [40, 80]
       ]),
-      e = T2([31, 33]).map(v => v * F);
+      e = at(segs(seat.pts, true)[1], 0.8);
     items.push(
       o({
         k: 'dim',
@@ -19027,6 +19041,29 @@ const segX = (a, b, c, d) => {
     u = ((c[0] - a[0]) * r1 - (c[1] - a[1]) * r0) / D_;
   return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [a[0] + r0 * t, a[1] + r1 * t] : null;
 };
+// each in turn takes the place that costs least beside where the others are, until nothing moves. least(k) is below what k can cost
+const settleOn = (order, cand, pick, least, cost) => {
+  for (let pass = 0; pass < 6; pass++) {
+    let ch = false;
+    order.forEach(i => {
+      let b = null,
+        bc = 1e9;
+      cand[i].forEach(k => {
+        if (least(k) >= bc) return;
+        const c = cost(k, i);
+        if (c < bc - 1e-6) {
+          bc = c;
+          b = k;
+        }
+      });
+      if (b !== pick[i]) {
+        pick[i] = b;
+        ch = true;
+      }
+    });
+    if (!ch) break;
+  }
+};
 function settle(L, A, wb, set, t_, spots_, P) {
   const R = p => V.rot(p, t_),
     seg = [],
@@ -19288,26 +19325,7 @@ function settle(L, A, wb, set, t_, spots_, P) {
       return c - 0.55 * Math.min(3, mates) + 0.35 * Math.min(3, near_);
     };
   const order = todo.map((_, i) => i).sort((a, b) => cand[a].length - cand[b].length || todo[a].u[1] - todo[b].u[1]);
-  for (let pass = 0; pass < 6; pass++) {
-    let ch = false;
-    order.forEach(i => {
-      let b = null,
-        bc = 1e9;
-      cand[i].forEach(k => {
-        if (k.c - 3.2 >= bc) return;
-        const c = cost(k, i);
-        if (c < bc - 1e-6) {
-          bc = c;
-          b = k;
-        }
-      });
-      if (b !== pick[i]) {
-        pick[i] = b;
-        ch = true;
-      }
-    });
-    if (!ch) break;
-  }
+  settleOn(order, cand, pick, k => k.c - 3.2, cost);
   if (!drag) todo.forEach((l, i) => pick[i] && LASTL.set(l.key, [pick[i].s, pick[i].x]));
   return [
     ...done,
@@ -19638,27 +19656,13 @@ function tagsFor(set, A, t_, wb, busy) {
     if (w && dist(w, k.c) < 0.02 * A) s -= 1.5;
     return s - 0.5 * Math.min(2, m) - 0.4 * Math.min(2, r) + 0.25 * Math.min(2, near_);
   };
-  for (let n = 0; n < 6; n++) {
-    let ch = false;
-    T_.forEach((q, i) => {
-      if (!cand[i].length) return;
-      let b = null,
-        bc = 1e9;
-      cand[i].forEach(k => {
-        if (k.s - 3.4 >= bc) return;
-        const c = cost(k, i);
-        if (c < bc - 1e-6) {
-          bc = c;
-          b = k;
-        }
-      });
-      if (b !== pick[i]) {
-        pick[i] = b;
-        ch = true;
-      }
-    });
-    if (!ch) break;
-  }
+  settleOn(
+    T_.map((_, i) => i).filter(i => cand[i].length),
+    cand,
+    pick,
+    k => k.s - 3.4,
+    cost
+  );
   return T_.map((q, i) => {
     const k = pick[i],
       e = q.ends[0],
@@ -20944,20 +20948,21 @@ function goto(s, f) {
   render();
   panel();
 }
-// find open paper for a new drawing
-function openSpot(w, h, s, self) {
-  const g = GR(),
-    o = onPg(s)
-      .filter(f => f !== self && f.px !== undefined)
-      .map(seeBox);
+// find open paper for a new drawing: the first place on the grid clear of the boxes o
+const openSpotIn = (w, h, o, right) => {
+  const g = GR();
   for (let y = g.y0; y + h <= g.B + 0.17; y += g.r)
     for (let i = 0; i < 2 * g.n; i++) {
       const x = g.x0 + i * g.h;
-      if (x + w > g.R - sideW(s) + 0.02) break;
+      if (x + w > right + 0.02) break;
       if (!o.some(q => x < q[0] + q[2] + 0.28 && x + w > q[0] - 0.28 && y < q[1] + q[3] + 0.2 && y + h > q[1] - 0.2))
         return [x, y];
     }
   return null;
+};
+function openSpot(w, h, s, self) {
+  const o = onPg(s).filter(f => f !== self && f.px !== undefined);
+  return openSpotIn(w, h, o.map(seeBox), GR().R - sideW(s));
 }
 function place(f) {
   const g = GR(),
@@ -21094,7 +21099,7 @@ function reflow(s, W0) {
       const b = seeBox(f),
         done = l.slice(0, l.indexOf(f)).filter(x => x.on === p.id);
       f.on = p.id;
-      const at_ = openIn(b[2], b[3], p, done);
+      const at_ = openSpotIn(b[2], b[3], done.map(seeBox), g.R);
       if (at_) return putBox(f, ...at_);
       const c = { ...clone(s), id: D.next++, title: s.title.replace(/ \d+$/, '') + ' ' + n++ };
       delete c.cover;
@@ -21106,18 +21111,6 @@ function reflow(s, W0) {
     memo = new Map();
   });
 }
-const openIn = (w, h, s, done) => {
-  const g = GR(),
-    o = done.map(seeBox);
-  for (let y = g.y0; y + h <= g.B + 0.17; y += g.r)
-    for (let i = 0; i < 2 * g.n; i++) {
-      const x = g.x0 + i * g.h;
-      if (x + w > g.R + 0.02) break;
-      if (!o.some(q => x < q[0] + q[2] + 0.28 && x + w > q[0] - 0.28 && y < q[1] + q[3] + 0.2 && y + h > q[1] - 0.2))
-        return [x, y];
-    }
-  return null;
-};
 // a sheet that changes size gets its own layout, so its scale is free to follow
 function setPaper(s, v) {
   commit(() => {
@@ -21530,7 +21523,6 @@ function viewNames(f) {
   const p = pg(f.set),
     ph_ = phOf(f.set),
     R = q => V.rot(q, rad(f.turn)),
-    I = q => V.rot(q, -rad(f.turn)),
     wp = [toC(srcPts(f))],
     m = f.scale * 0.05;
   return inPar(null, () => {
@@ -21626,6 +21618,18 @@ function moveDrawing(x, v) {
   panel();
   say('No room on ' + s.title + '. Make it smaller first, or choose New sheet.');
 }
+// beside the drawing, or at its side when there is no room: the first that fits and leaves the drawing its scale
+const fitsBeside = (x, s, at0, W, keeps) =>
+  [at0, at0 ? undefined : 'side'].some(at => {
+    if (at) s.insAt = at;
+    else delete s.insAt;
+    memo = new Map();
+    const b = seeBox(x);
+    if (b[2] > W + 0.02 || b[3] > (at ? 6 : 3.6) || insRow(s).over) return false;
+    arrange_();
+    memo = new Map();
+    return keeps();
+  });
 function besidePlan(x, s) {
   const l = layOf(s),
     at0 = s.insAt;
@@ -21636,16 +21640,7 @@ function besidePlan(x, s) {
     whole = layFits(l),
     W = on_(s, () => GR().R - GR().x0) - sideW(s);
   Object.assign(x, { on: s.id, labels: false, sp: 1 });
-  const ok = [at0, at0 ? undefined : 'side'].some(at => {
-    if (at) s.insAt = at;
-    else delete s.insAt;
-    memo = new Map();
-    const b = seeBox(x);
-    if (b[2] > W + 0.02 || b[3] > (at ? 6 : 3.6) || insRow(s).over) return false;
-    arrange_();
-    memo = new Map();
-    return l.auto ? l.scale <= z0 : !whole || layFits(l);
-  });
+  const ok = fitsBeside(x, s, at0, W, () => (l.auto ? l.scale <= z0 : !whole || layFits(l)));
   if (ok || !at0) return ok || (delete s.insAt, false);
   s.insAt = at0;
   return false;
@@ -21664,18 +21659,10 @@ function addInset(q, s = page(), name) {
     f = putF({ ...t, on: s.id, scale: z0 / 2, title: inPar(scope(s), () => name || nameIn(q, R)), labels: false });
     const W = on_(s, () => GR().R - GR().x0) - sideW(s),
       at0 = s.insAt,
-      try_ = z =>
-        [at0, at0 ? undefined : 'side'].some(at => {
-          if (at) s.insAt = at;
-          else delete s.insAt;
-          f.scale = z;
-          memo = new Map();
-          const b = seeBox(f);
-          if (b[2] > W + 0.02 || b[3] > (at ? 6 : 3.6) || insRow(s).over) return false;
-          arrange_();
-          memo = new Map();
-          return l.auto ? l.scale <= was[0] : !whole || layFits(l);
-        });
+      try_ = z => {
+        f.scale = z;
+        return fitsBeside(f, s, at0, W, () => (l.auto ? l.scale <= was[0] : !whole || layFits(l)));
+      };
     const c = upTo()
       .filter(x => x[1] <= z0 * 0.55 && x[1] >= 12)
       .map(x => x[1]);
@@ -24502,7 +24489,7 @@ function overMain() {
       dn_ = dimNow(xy(cur));
     if (dn_) h += svg(itemPrims({ ...dn_, tr: AS.t }, siteA(), RED), S, Z, false, RED, 0.5);
     else if (dr.length && !['rotate', 'label', 'guide', 'axis', 'align', 'straight', 'overlaps'].includes(T.k)) {
-      let pts = [...dr];
+      let pts;
       const box = T.k === 'view' || (T.k === 'draw' && opt.shape === 'box' && shp());
       if (box) pts = pbox(dr[0], cur);
       else if (T.k === 'draw' && opt.shape === 'circle' && shp())
@@ -25291,6 +25278,23 @@ async function copyT(t) {
     return false;
   }
 }
+// the rows of a drawer: a box to tick, a name with its field, a heading
+const lineB = (t, on, f) =>
+    E(
+      'div',
+      { className: 'ln_' },
+      boxE(on, t, f),
+      Object.assign(E('button', { type: 'button', textContent: t }), { onclick: () => f(!on) })
+    ),
+  lineS = (l, e) => {
+    e.ariaLabel = l;
+    return E('label', { className: 'ln_' }, E('span', { textContent: l }), e);
+  },
+  headL = (t, on, f) =>
+    Object.assign(
+      E('button', { type: 'button', className: 'hd_', textContent: t }),
+      f ? { onclick: f, ariaExpanded: !!on } : {}
+    );
 
 // The frame around the page: its containers and the top bar
 const mainE = $('#main'),
@@ -25315,7 +25319,6 @@ const barE = mk_('div', 'desk');
 }
 stE.append(selE, printE, findE, $('#hint'));
 mainE.classList.toggle('touch', COARSE);
-bar.placeholder = 'Type a command';
 let PTR = null,
   dragging_ = false;
 const usd = n => '$' + Math.round(n).toLocaleString(),
@@ -25488,18 +25491,11 @@ const pickRow_ = id => {
   over();
   panel();
 };
-/* write on the desk */
-function scrib(e, val, done, area, name) {
+// type over a word where it is. kind is 'date' for a day
+function scrib(e, val, done, name, kind) {
   if (dragging_) return;
   dragging_ = true;
-  const date = area === 'date',
-    i = E(area && !date ? 'textarea' : 'input', {
-      className: 'sc',
-      value: val,
-      ariaLabel: name || (area ? 'Note to yourself' : 'Price')
-    });
-  if (date) i.type = 'date';
-  else if (area) i.rows = Math.max(2, val.split('\n').length);
+  const i = E('input', { className: 'sc', type: kind || 'text', value: val, ariaLabel: name });
   let over_ = false;
   const end = ok => {
     if (over_) return;
@@ -25589,13 +25585,13 @@ function deskBar() {
     ...(COARSE
       ? [
           Object.assign(
-            top_('Undo', () => hist(undo, redo), 'un'),
+            top_('Undo', () => hist(undo, redo)),
             { disabled: !undo.length }
           )
         ]
       : []),
     ...(RWAIT ? [top_('Reconnect folder', relink, 'q')] : []),
-    ...(phone() ? [top_('Table', () => drawer('R'), 'tot')] : []),
+    ...(phone() ? [top_('Table', () => drawer('R'))] : []),
     ...(n && !ONTOP() ? [top_(n + (n > 1 ? ' issues' : ' issue'), nextCheck, 'ck q')] : []),
     top_('Print', () => openPrint(!printing), 'pr')
   );
@@ -25831,18 +25827,13 @@ const copyTab = () => {
   const t = outRows()
     .map(r => r.map(c => String(c).replace(/[\t\n]+/g, ' ')).join('\t'))
     .join('\n');
-  try {
-    localStorage.setItem('desk-table', JSON.stringify({ k: norm_(t), d: defs() }));
-  } catch (e) {}
+  remember('desk-table', JSON.stringify({ k: norm_(t), d: defs() }));
   copyT(t);
   say('Table copied.');
 };
 /* a table copied from here comes back whole. Any other table comes in by its column names */
 function pasteTab(txt) {
-  let st = null;
-  try {
-    st = JSON.parse(localStorage.getItem('desk-table') || 'null');
-  } catch (e) {}
+  const st = recallAll('desk-table');
   if (st && norm_(txt) === st.k) return addRows(st.d);
   const R = readRows(txt),
     hs = R.length ? Object.keys(R[0]).map(k => k.trim().toLowerCase()) : [];
@@ -26884,14 +26875,13 @@ const nameSheet = (b, s) =>
     b.querySelector('.nm span'),
     s.title,
     v => (v.trim() ? commit(() => (s.title = v.trim())) : seat()),
-    false,
     'Sheet name'
   );
 // what every title block says, once, at the head of the list
 function projectFacts() {
-  const line = (l, v, say_, f, type) => {
-    const b = E('button', { type: 'button', textContent: say_, className: v || type ? '' : 'mute' });
-    b.onclick = () => scrib(b, String(v), f, type, l);
+  const line = (l, v, say_, f, kind) => {
+    const b = E('button', { type: 'button', textContent: say_, className: v || kind ? '' : 'mute' });
+    b.onclick = () => scrib(b, String(v), f, l, kind);
     return lineS(l, b);
   };
   return E(
@@ -26917,7 +26907,7 @@ function projectFacts() {
 /* a sheet's own facts, under its name: scale, paper and what it shows. Pick one to change it */
 function sheetFactsE(s) {
   const here_ = (l, v, f, n) => {
-      const e = pickList(
+      return pickList(
         l,
         v,
         x => {
@@ -26926,7 +26916,6 @@ function sheetFactsE(s) {
         },
         n + ' of ' + s.title
       );
-      return e;
     },
     say_ = t => E('span', { textContent: t, title: t }),
     out = [];
@@ -27103,10 +27092,7 @@ const lpE = E('div', { id: 'lp' }),
   setE = E('div', { id: 'sets' });
 stE.append(lpE);
 lpE.append(pagesE, hidE, setE);
-let MSET = false;
-try {
-  MSET = !!localStorage.getItem('desk-more');
-} catch (e) {}
+let MSET = !!recall('desk-more');
 let LT = new Set();
 const LTH = f => LT.has(refKey(f));
 
@@ -27116,22 +27102,6 @@ const FOC = [
   ['plant', 'Planting'],
   ['grade', 'Grading']
 ];
-const lineB = (t, on, f) =>
-    E(
-      'div',
-      { className: 'ln_' },
-      boxE(on, t, f),
-      Object.assign(E('button', { type: 'button', textContent: t }), { onclick: () => f(!on) })
-    ),
-  lineS = (l, e) => {
-    e.ariaLabel = l;
-    return E('label', { className: 'ln_' }, E('span', { textContent: l }), e);
-  },
-  headL = (t, on, f) =>
-    Object.assign(
-      E('button', { type: 'button', className: 'hd_', textContent: t }),
-      f ? { onclick: f, ariaExpanded: !!on } : {}
-    );
 let ADDS = null;
 function under() {
   const p = page();
@@ -27151,9 +27121,7 @@ function under() {
     ...(ONTOP() ? [E('label', { className: 'addp to_' }, ADDS)] : []),
     headL((MSET ? '\u2212' : '+') + ' Settings', MSET, () => {
       MSET = !MSET;
-      try {
-        localStorage.setItem('desk-more', MSET ? 1 : '');
-      } catch (e) {}
+      remember('desk-more', MSET ? 1 : '');
       under();
     }),
     ...(MSET ? f.rows : [])
@@ -27426,12 +27394,9 @@ function addMenu(x) {
   return s;
 }
 
-// The two drawers over the desk: the sheets on the left, the table on the right. A tab or a key opens one, and it stays until it is closed
-let DRW = { L: 1, R: 0 },
+// The two drawers at the sides: the sheets on the left, the table on the right. The one at the top is in tools-drawer.js. A tab or a key opens one, and it stays until it is closed
+let DRW = { L: 1, R: 0, ...recallAll('desk-drawers') },
   PUSH = null; // where the page was before a drawer moved it
-try {
-  DRW = { ...DRW, ...JSON.parse(localStorage.getItem('desk-drawers') || '{}') };
-} catch (e) {}
 const TABW = 26,
   DRE = { L: lpE, R: tabE },
   tabOf = (k, name, key) => {
@@ -27499,9 +27464,7 @@ function drawer(k, on = !DRW[k]) {
   const fits = isFit() && !covers();
   DRW[k] = +!!on;
   if (on && phone()) DRW[k === 'L' ? 'R' : 'L'] = 0;
-  try {
-    localStorage.setItem('desk-drawers', JSON.stringify(DRW));
-  } catch (e) {}
+  remember('desk-drawers', JSON.stringify(DRW));
   if (!on && k === 'R') ROWAT = HR = null;
   if (phone()) return over();
   // a page that filled the room it had fills the room it gets
@@ -27618,7 +27581,6 @@ const quiet = () =>
 function handOver() {
   const b = $('#opts'),
     on = quiet();
-  mainE.classList.toggle('quiet', on);
   if (!on) {
     handE.replaceChildren();
     handE.hidden = true;
@@ -28571,6 +28533,11 @@ function textBar(k, x) {
     v => commit(() => (x.size = v))
   );
 }
+const widthField = (k, x, all) =>
+  k.text('Width', fmt(wide(x) * 12), v => {
+    const n = parseLen(v);
+    if (n > 0) all('w', r2(n / 12));
+  });
 /* the shape of what is selected, and nothing else */
 function shapeBar(k, l, typed) {
   const [x] = typed,
@@ -28583,11 +28550,7 @@ function shapeBar(k, l, typed) {
     k.feet('Diameter', wide(x), v => all('w', Math.max(1, v)));
     if (!oldTree(x)) k.feet('Mulch ring', ringOf(x), v => all('ring', v));
   }
-  if (typed.every(o => o.k === 'line' && ty(o.type).width_ft))
-    k.text('Width', fmt(wide(x) * 12), v => {
-      const n = parseLen(v);
-      if (n > 0) all('w', r2(n / 12));
-    });
+  if (typed.every(o => o.k === 'line' && ty(o.type).width_ft)) widthField(k, x, all);
   if (!one_ || !x.pts) return;
   // a box or a circle, filled or only a line
   if ((x.k === 'area' || (x.closed && !wide(x))) && !boxFields(k, x) && isDisc(x))
@@ -28668,11 +28631,7 @@ function typedBar(k, l, typed) {
     if (!oldTree(x)) k.feet('Mulch ring', ringOf(x), v => all('ring', v));
     k.feet('Diameter', wide(x), v => all('w', Math.max(1, v)));
   }
-  if (!ds && typed.every(o => o.k === 'line' && ty(o.type).width_ft))
-    k.text('Width', fmt(wide(x) * 12), v => {
-      const n = parseLen(v);
-      if (n > 0) all('w', r2(n / 12));
-    });
+  if (!ds && typed.every(o => o.k === 'line' && ty(o.type).width_ft)) widthField(k, x, all);
   if (one_ && x.k === 'area' && !grade) areaBar(k, x, t);
   groupActs(k, l);
   if (same && !ds && !grade && !typed.some(isET) && t.plan !== 'detail' && t.plan !== 'base') materialFields(k, t);
@@ -29097,7 +29056,7 @@ function fillTools() {
       const c = comOf(n),
         e = E(
           'button',
-          { type: 'button', className: 'tr_' },
+          { type: 'button', className: 'tool_' },
           E(
             'span',
             { className: 'tn' },
@@ -29163,7 +29122,6 @@ function toolDrawer(on = !toolsOn()) {
     handOver();
   }
   toolE.hidden = !on;
-  mainE.classList.toggle('tools', on);
   toolTab.classList.toggle('on', on);
   toolTab.ariaExpanded = on;
   if (!on) {
@@ -29265,7 +29223,6 @@ function seat() {
   idleE.hidden = held || tool || home_;
   if (!idleE.hidden) idleBar();
   seatHint();
-  mainE.classList.toggle('ref', !!REFV);
   mainE.classList.toggle('lit', !!REFV || lit_());
   if (REFV && !D.field) {
     outRef();
@@ -29822,7 +29779,6 @@ function turnAll(d) {
 }
 
 /* matching: a spot on the picture, then the same spot on the drawing, puts it in place. A second pair turns and sizes it, and shows it as you go */
-let MATCH = null; // the picture and what it is matched to, together
 const canMatch = () => unders().length > 1 || !dflt() || D.items.some(o => !o.only);
 function matchPic() {
   const o_ = unders()[1],
@@ -29835,7 +29791,6 @@ function matchPic() {
     ].flatMap(b => corners(b).map(AS.out)),
     b = refBox(),
     q = bbox([[b[0], b[1]], [b[2], b[3]], ...pts]);
-  MATCH = q;
   setTool('align');
   fitTo(q);
   say('Click a spot on the picture, then the same spot on ' + (o_ ? 'the other picture' : 'your drawing') + '.');
@@ -29930,10 +29885,15 @@ function under_() {
   refE.replaceChildren(
     E('span', { className: 'hd_', textContent: 'Settings' }),
     row('Name', refName(f), b =>
-      scrib(b, refName(f), v => {
-        if (v.trim()) commit(() => (f.name = v.trim()));
-        strip();
-      })
+      scrib(
+        b,
+        refName(f),
+        v => {
+          if (v.trim()) commit(() => (f.name = v.trim()));
+          strip();
+        },
+        'Name'
+      )
     ),
     row(
       'Scale',
@@ -30455,7 +30415,7 @@ const CM = [
       setTool('text');
     }
   ],
-  ['Block', '', 'from selection', () => makeBlock()],
+  ['Block', '', 'from selection. Ctrl+B', () => makeBlock()],
   [
     'Edit block',
     '',
@@ -30664,7 +30624,6 @@ const CM = [
   ['Edge finish', '', 'a band along a path', () => barAct('Edge finish', 'Select one path first.')],
   ['Convert to shapes', '', 'a section', () => barAct('Convert to shapes', 'Select a section first.')],
   ['Go to plan', '', 'from a section', () => barAct('Go to plan', 'Select a section first.')],
-  ['Make a block', '', 'Ctrl+B', () => makeBlock()],
   ['Group tag', '', 'plants', () => barAct('Group tag', 'Select plants that have separate tags.')],
   ['Separate tag', '', 'one plant', () => barAct('Separate tag', 'Select one plant of a group.')],
   ['Auto tag', '', 'plants', () => barAct('Auto tag', 'These tags are automatic already.')],
@@ -30947,6 +30906,7 @@ const OTHERS = [
   ['demolish, demo', 'Remove'],
   ['ungroup, explode', 'Break apart'],
   ['duplicate', 'Copy'],
+  ['make a block', 'Block'],
   ['erase', 'Delete']
 ].map(([w, t, go]) => ({ w: w.split(', '), t, go: go || (() => runCmd(t)) }));
 /* with something selected, words can be about it. What has no name yet is named by them. For the rest, drawing comes first unless it can only be a fact, and "/" makes every word about it */
@@ -31304,7 +31264,7 @@ bar.onblur = () =>
     if (document.activeElement !== bar && !buf) {
       if (SAYING) closeFacts();
       listSug(false);
-      findE.classList.remove('open', 'top');
+      findE.classList.remove('top');
       seatBar();
       seatHint();
     }
@@ -31974,13 +31934,10 @@ function factKey(e) {
 }
 
 // The keyboard. As in Rayon, a command starts the moment its letters are complete. Words still work, through the search bar
-let keyMode = 'now',
+let keyMode = recall('trace-keys') || 'now',
   buf = '',
   bufT = 0,
   firedAt = 0;
-try {
-  keyMode = localStorage.getItem('trace-keys') || 'now';
-} catch (e) {}
 const NOT_HERE = {
   bb: 'Bucket',
   ac: 'Arc. While drawing a polyline, A turns arcs on',
@@ -32100,9 +32057,7 @@ function keyIn(ch) {
 }
 function setKeys(m) {
   keyMode = m;
-  try {
-    localStorage.setItem('trace-keys', m);
-  } catch (e) {}
+  remember('trace-keys', m);
 }
 // while a tool is going: A switches its mode, S the side of a wall, L once or keep going
 const canMode = k => {
@@ -32211,6 +32166,132 @@ function esc_() {
   bend = false;
   setTool('select');
 }
+// held with Ctrl or Cmd
+function withCtrl(e, k) {
+  if (k === 'z') {
+    e.preventDefault();
+    const go = () => (e.shiftKey ? hist(redo, undo) : hist(undo, redo));
+    adjDone();
+    T.k === 'adjust' ? stay(go) : go();
+  }
+  if (k === 'y') {
+    e.preventDefault();
+    hist(redo, undo);
+  }
+  if (k === 'b') {
+    e.preventDefault();
+    return e.shiftKey ? breakApart() : makeBlock();
+  }
+  if (k === 'u') {
+    e.preventDefault();
+    return makeUnique();
+  }
+  if (k === 'e' && D.edit) {
+    e.preventDefault();
+    return doneEdit();
+  }
+  if (k === 'e' && isBlock(one())) {
+    e.preventDefault();
+    return editBlock(one());
+  }
+  if (k === 'e' && one() && one().type !== undefined) {
+    e.preventDefault();
+    return runCmd('Edit', ty(one().type).name);
+  }
+  if (k === 'k') {
+    e.preventDefault();
+    bar.focus();
+  }
+  if (k === 'p') {
+    e.preventDefault();
+    openPrint(true);
+  }
+  if (k === 'a') {
+    e.preventDefault();
+    if (e.shiftKey) {
+      const h = new Set(here().map(o => o.id));
+      sel = new Set([...h].filter(i => !sel.has(i)));
+      over();
+      panel();
+      return;
+    }
+    runCmd('Select all');
+  }
+  const l = picked().filter(o => !isF(o) && o.k !== 'site');
+  if (k === 'c' && l.length) {
+    clipb = JSON.stringify(l);
+    say(l.length + ' copied.');
+  }
+  if (k === 'v') PASTE_ = setTimeout(paste, 30);
+  if (k === 'd') {
+    e.preventDefault();
+    if (l.length) commit(() => (sel = new Set(l.map(o => shiftItem(dupe(o), AS.I(ds ? [2, 2] : [24, 24])).id))));
+  }
+}
+// held with Shift
+function withShift(k) {
+  if (k === 'x') return flipAxis();
+  if (k === 'a') return airGo();
+  if (k === 't') return toRow();
+  if (k === 'o') return runCmd('Ortho');
+  if (k === 'p') return runCmd('Snapping');
+  if (k === 'z') {
+    const l = picked();
+    // the page first. Once it fills the window, what is selected
+    if (!l.length || !isFit()) return jump('all');
+    const b = bbox(l.flatMap(o => corners(bounds(o)).map(isF(o) ? xy : AS.out))),
+      m = 0.5 * D.scale;
+    return fitTo([b[0] - m, b[1] - m, b[2] + m, b[3] + m]);
+  }
+  if (k === 'r') return runCmd('Rotate', '90');
+  const l = need();
+  if (!l.length) return;
+  const b = bbox(l.flatMap(o => corners(bounds(o)).map(AX.R))),
+    x = (b[0] + b[2]) / 2;
+  return commit(() =>
+    carry(l).forEach(o =>
+      mapItem(
+        o,
+        p => {
+          const q = AX.R(p);
+          return AX.I([2 * x - q[0], q[1]]);
+        },
+        true
+      )
+    )
+  );
+}
+// Enter or Space: run what is typed, open what is selected, or finish
+function enterKey(k) {
+  if (buf) {
+    const v = buf,
+      g = /^\d+$/.test(v) && sheets()[+v - 1],
+      // Enter takes the first of the list, once the arrows have been used
+      s = si && sug[si];
+    dropBuf();
+    if (s) return runSug(s);
+    if (codes_().includes(v) || canMode(v) || byKey(v)) return fire(v);
+    if (g) return goPage(g);
+    return toBar(v + (k === ' ' ? ' ' : ''));
+  }
+  if (k === ' ' && performance.now() - firedAt < 450) return;
+  if (k === 'enter' && T.k === 'select' && ROWAT && !tabE.hidden && ROWAT.id === (heldO() || {}).id) {
+    const { id } = ROWAT;
+    ROWAT = null;
+    return openCell('', id, 'name');
+  }
+  if (
+    k === 'enter' &&
+    T.k === 'select' &&
+    !phone() &&
+    (sel.size || lk || lvOn() || gsOn()) &&
+    !(!ds && one() && isD(one()) && (one().on === ap || one().t === 'view'))
+  ) {
+    const l = barFields();
+    if (l.length) return toField(l[0]);
+  }
+  return done_();
+}
 addEventListener('keydown', e => {
   if (!$('#home').hidden) {
     if (e.key === 'Escape') home(false);
@@ -32237,68 +32318,7 @@ addEventListener('keydown', e => {
   }
   if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
   const k = e.key.toLowerCase();
-  if (e.ctrlKey || e.metaKey) {
-    if (k === 'z') {
-      e.preventDefault();
-      const go = () => (e.shiftKey ? hist(redo, undo) : hist(undo, redo));
-      adjDone();
-      T.k === 'adjust' ? stay(go) : go();
-    }
-    if (k === 'y') {
-      e.preventDefault();
-      hist(redo, undo);
-    }
-    if (k === 'b') {
-      e.preventDefault();
-      return e.shiftKey ? breakApart() : makeBlock();
-    }
-    if (k === 'u') {
-      e.preventDefault();
-      return makeUnique();
-    }
-    if (k === 'e' && D.edit) {
-      e.preventDefault();
-      return doneEdit();
-    }
-    if (k === 'e' && isBlock(one())) {
-      e.preventDefault();
-      return editBlock(one());
-    }
-    if (k === 'e' && one() && one().type !== undefined) {
-      e.preventDefault();
-      return CM.find(c => c.n === 'Edit').run(ty(one().type).name);
-    }
-    if (k === 'k') {
-      e.preventDefault();
-      bar.focus();
-    }
-    if (k === 'p') {
-      e.preventDefault();
-      openPrint(true);
-    }
-    if (k === 'a') {
-      e.preventDefault();
-      if (e.shiftKey) {
-        const h = new Set(here().map(o => o.id));
-        sel = new Set([...h].filter(i => !sel.has(i)));
-        over();
-        panel();
-        return;
-      }
-      CM.find(c => c.n === 'Select all').run('');
-    }
-    const l = picked().filter(o => !isF(o) && o.k !== 'site');
-    if (k === 'c' && l.length) {
-      clipb = JSON.stringify(l);
-      say(l.length + ' copied.');
-    }
-    if (k === 'v') PASTE_ = setTimeout(paste, 30);
-    if (k === 'd') {
-      e.preventDefault();
-      if (l.length) commit(() => (sel = new Set(l.map(o => shiftItem(dupe(o), AS.I(ds ? [2, 2] : [24, 24])).id))));
-    }
-    return;
-  }
+  if (e.ctrlKey || e.metaKey) return withCtrl(e, k);
   if (T.k === 'adjust' && !buf && adjKey(k, e.shiftKey)) return e.preventDefault();
   const ar_ = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
   if (ar_ && dr.length && T.k !== 'select') {
@@ -32334,34 +32354,7 @@ addEventListener('keydown', e => {
   }
   if ((k === 'enter' || k === ' ') && e.target.tagName !== 'BUTTON') {
     e.preventDefault();
-    if (buf) {
-      const v = buf,
-        g = /^\d+$/.test(v) && sheets()[+v - 1],
-        // Enter takes the first of the list, once the arrows have been used
-        s = si && sug[si];
-      dropBuf();
-      if (s) return runSug(s);
-      if (codes_().includes(v) || canMode(v) || byKey(v)) return fire(v);
-      if (g) return goPage(g);
-      return toBar(v + (k === ' ' ? ' ' : ''));
-    }
-    if (k === ' ' && performance.now() - firedAt < 450) return;
-    if (k === 'enter' && T.k === 'select' && ROWAT && !tabE.hidden && ROWAT.id === (heldO() || {}).id) {
-      const { id } = ROWAT;
-      ROWAT = null;
-      return openCell('', id, 'name');
-    }
-    if (
-      k === 'enter' &&
-      T.k === 'select' &&
-      !phone() &&
-      (sel.size || lk || lvOn() || gsOn()) &&
-      !(!ds && one() && isD(one()) && (one().on === ap || one().t === 'view'))
-    ) {
-      const l = barFields();
-      if (l.length) return toField(l[0]);
-    }
-    return done_();
+    return enterKey(k);
   }
   if (k === 'delete' || k === 'backspace') {
     e.preventDefault();
@@ -32394,42 +32387,7 @@ addEventListener('keydown', e => {
   if (toolsOn() && !e.shiftKey && k !== ' ') return bar.focus();
   if (e.shiftKey && 'ozrfpatx'.includes(k) && !(k === 'x' && buf)) {
     e.preventDefault();
-    if (k === 'x') return flipAxis();
-    if (k === 'a') return airGo();
-    if (k === 't') return toRow();
-    if (k === 'o') {
-      ortho = !ortho;
-      return say(ortho ? 'Ortho on.' : 'Ortho off.');
-    }
-    if (k === 'p') {
-      noSnap = !noSnap;
-      return say(noSnap ? 'Snapping off.' : 'Snapping on.');
-    }
-    if (k === 'z') {
-      const l = picked();
-      // the page first. Once it fills the window, what is selected
-      if (!l.length || !isFit()) return jump('all');
-      const b = bbox(l.flatMap(o => corners(bounds(o)).map(isF(o) ? xy : AS.out))),
-        m = 0.5 * D.scale;
-      return fitTo([b[0] - m, b[1] - m, b[2] + m, b[3] + m]);
-    }
-    if (k === 'r') return CM.find(c => c.n === 'Rotate').run('90');
-    const l = need();
-    if (!l.length) return;
-    const b = bbox(l.flatMap(o => corners(bounds(o)).map(AX.R))),
-      x = (b[0] + b[2]) / 2;
-    return commit(() =>
-      carry(l).forEach(o =>
-        mapItem(
-          o,
-          p => {
-            const q = AX.R(p);
-            return AX.I([2 * x - q[0], q[1]]);
-          },
-          true
-        )
-      )
-    );
+    return withShift(k);
   }
   if (!buf && slow_(k)) {
     e.preventDefault();
@@ -34496,9 +34454,7 @@ const dimNow = c => {
 };
 // a tool does its job once and hands back what it made, or keeps going. Each kind of tool remembers which
 const LOOPS = { shape: false, plant: true, dim: true, label: true, note: false, copy: true };
-try {
-  Object.assign(LOOPS, JSON.parse(localStorage.getItem('repeat') || '{}'));
-} catch (e) {}
+Object.assign(LOOPS, recallAll('repeat'));
 const loopOf = () =>
     T.par
       ? ''
@@ -34509,9 +34465,7 @@ const loopOf = () =>
         : { space: 'shape', dim: 'dim', radius: 'dim', label: 'label', text: 'note', copy: 'copy' }[T.k] || '',
   setLoop = on => {
     LOOPS[loopOf()] = on;
-    try {
-      localStorage.setItem('repeat', JSON.stringify(LOOPS));
-    } catch (e) {}
+    remember('repeat', JSON.stringify(LOOPS));
     opts();
   },
   loopBtn = () => {
@@ -36308,14 +36262,16 @@ const whatFor = () => {
     return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
   };
 const spinP = (c, a) => p => V.add(c, V.rot(V.sub(xy(p), c), rad(a))),
-  spinA = (c, a, b) => {
+  // the angle at c from a to b, in degrees
+  turnFrom = (c, a, b) => {
     const g = q => Math.atan2(q[1] - c[1], q[0] - c[0]);
-    let d = ((g(b) - g(a)) * 180) / Math.PI;
-    d = ((d + 540) % 360) - 180;
+    return ((((g(b) - g(a)) * 180) / Math.PI + 540) % 360) - 180;
+  },
+  spinA = (c, a, b) => {
+    const d = turnFrom(c, a, b);
     const n = Math.round(d / 15) * 15;
     return Math.abs(d - n) < 3 ? n : Math.round(d * 10) / 10;
   };
-// degrees, clockwise on the sheet
 
 function startMove() {
   if (REFV) return matchPic();
@@ -36330,7 +36286,7 @@ function startSpin() {
   if (gsOn()) return toField(barFields()[0]);
   const w = spinFor();
   if (w === 'sheet' && onDetail()) return say('Nothing selected.');
-  setTool('rotate', { w: spinFor() });
+  setTool('rotate', { w });
   say('Pick rotation point, or type degrees.');
 }
 function levelTo(p) {
@@ -36350,9 +36306,7 @@ function levelTo(p) {
 const spinFor = () => whatFor(),
   spinEx = () => snapAt && !['grid'].includes(snapAt),
   turnBy = (c, a, b) => {
-    const g = q => Math.atan2(q[1] - c[1], q[0] - c[0]);
-    let d = ((g(b) - g(a)) * 180) / Math.PI;
-    d = ((d + 540) % 360) - 180;
+    const d = turnFrom(c, a, b);
     return spinEx() ? Math.round(d * 1000) / 1000 : spinA(c, a, b);
   };
 function spinAll(a, c) {
@@ -40993,16 +40947,11 @@ const LENR = 68, // its radius, and how much larger it shows things
   ),
   lenE = E('div', { id: 'lens', hidden: true });
 stE.append(lenE);
-let LENON = true,
+let LENON = recall('desk-lens') !== 'off',
   LENP = null; // where the pointer is
-try {
-  LENON = localStorage.getItem('desk-lens') !== 'off';
-} catch (e) {}
 const lensGo = () => {
   LENON = !LENON;
-  try {
-    localStorage.setItem('desk-lens', LENON ? 'on' : 'off');
-  } catch (e) {}
+  remember('desk-lens', LENON ? 'on' : 'off');
   over();
   say(LENON ? 'Magnifier on. It shows where lines meet, while you draw.' : 'Magnifier off.');
 };
@@ -42038,18 +41987,10 @@ const SIBS = new Set(),
       return null;
     }
   })();
-const markOf = pid => {
-    try {
-      const v = +localStorage.getItem('trace-at:' + pid);
-      if (v) return v;
-    } catch (e) {}
-    return MARKS.get(pid) || 0;
-  },
+const markOf = pid => +recall('trace-at:' + pid) || MARKS.get(pid) || 0,
   mark = (pid, at) => {
     MARKS.set(pid, at);
-    try {
-      localStorage.setItem('trace-at:' + pid, at);
-    } catch (e) {}
+    remember('trace-at:' + pid, at);
   },
   tell = (pid, at) => {
     if (at) mark(pid, at);
@@ -42095,9 +42036,7 @@ function split() {
   wasD = '';
   dirtyP = true;
   IX.set(n, { ...o, dir: undefined, mt: undefined, dk: undefined, disk: undefined, pid: n, name, up: 0 });
-  try {
-    localStorage.setItem('trace-last', n);
-  } catch (e) {}
+  remember('trace-last', n);
   setTimeout(async () => {
     const nm = l => l.map(x => JSON.stringify({ ...JSON.parse(x), name }));
     undo = nm(undo);
@@ -42318,9 +42257,7 @@ async function loadProject(pid, d, img, o = {}) {
   if (o.same && byId(was)) goPage(byId(was));
   wasD = gist(lean(D));
   if (o.fresh) save();
-  try {
-    localStorage.setItem('trace-last', pid);
-  } catch (e) {}
+  remember('trace-last', pid);
   home(false);
 }
 function regrid() {
@@ -42402,16 +42339,12 @@ async function dropP(pid) {
     clearTimeout(saveT);
     dirtyP = false;
     PID = '';
-    try {
-      localStorage.removeItem('trace-last');
-    } catch (e) {}
+    remember('trace-last', null);
   }
   await saveP;
   await drop_('pr:' + pid);
   await drop_('im:' + pid);
-  try {
-    localStorage.removeItem('trace-at:' + pid);
-  } catch (e) {}
+  remember('trace-at:' + pid, null);
   MARKS.delete(pid);
   IX.delete(pid);
   await drop_('ix:' + pid);
@@ -42669,11 +42602,7 @@ async function boot() {
   const v = !IX.size && !ks.includes('lib') && ks.includes('v7') ? await db_('v7').catch(() => null) : null;
   if (v?.D?.sites || v?.D?.site) await openUp(newId(), v.D, v.IMG || {}, { fresh: 1 });
   else {
-    let last = '';
-    try {
-      last = localStorage.getItem('trace-last') || '';
-    } catch (e) {}
-    const l = IX.get(last) || [...IX.values()].sort((a, b) => b.at - a.at)[0],
+    const l = IX.get(recall('trace-last')) || [...IX.values()].sort((a, b) => b.at - a.at)[0],
       r = l && (await db_('pr:' + l.pid).catch(() => null));
     if (r) await openUp(l.pid, r.D, (await db_('im:' + l.pid).catch(() => null)) || {}, { at: r.at });
     else if (IX.size) home(true);

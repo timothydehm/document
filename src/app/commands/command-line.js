@@ -20,6 +20,7 @@ const OTHERS = [
   ['demolish, demo', 'Remove'],
   ['ungroup, explode', 'Break apart'],
   ['duplicate', 'Copy'],
+  ['make a block', 'Block'],
   ['erase', 'Delete']
 ].map(([w, t, go]) => ({ w: w.split(', '), t, go: go || (() => runCmd(t)) }));
 /* with something selected, words can be about it. What has no name yet is named by them. For the rest, drawing comes first unless it can only be a fact, and "/" makes every word about it */
@@ -377,7 +378,7 @@ bar.onblur = () =>
     if (document.activeElement !== bar && !buf) {
       if (SAYING) closeFacts();
       listSug(false);
-      findE.classList.remove('open', 'top');
+      findE.classList.remove('top');
       seatBar();
       seatHint();
     }

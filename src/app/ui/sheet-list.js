@@ -110,14 +110,13 @@ const nameSheet = (b, s) =>
     b.querySelector('.nm span'),
     s.title,
     v => (v.trim() ? commit(() => (s.title = v.trim())) : seat()),
-    false,
     'Sheet name'
   );
 // what every title block says, once, at the head of the list
 function projectFacts() {
-  const line = (l, v, say_, f, type) => {
-    const b = E('button', { type: 'button', textContent: say_, className: v || type ? '' : 'mute' });
-    b.onclick = () => scrib(b, String(v), f, type, l);
+  const line = (l, v, say_, f, kind) => {
+    const b = E('button', { type: 'button', textContent: say_, className: v || kind ? '' : 'mute' });
+    b.onclick = () => scrib(b, String(v), f, l, kind);
     return lineS(l, b);
   };
   return E(
@@ -143,7 +142,7 @@ function projectFacts() {
 /* a sheet's own facts, under its name: scale, paper and what it shows. Pick one to change it */
 function sheetFactsE(s) {
   const here_ = (l, v, f, n) => {
-      const e = pickList(
+      return pickList(
         l,
         v,
         x => {
@@ -152,7 +151,6 @@ function sheetFactsE(s) {
         },
         n + ' of ' + s.title
       );
-      return e;
     },
     say_ = t => E('span', { textContent: t, title: t }),
     out = [];

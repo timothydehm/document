@@ -1,9 +1,6 @@
-// The two drawers over the desk: the sheets on the left, the table on the right. A tab or a key opens one, and it stays until it is closed
-let DRW = { L: 1, R: 0 },
+// The two drawers at the sides: the sheets on the left, the table on the right. The one at the top is in tools-drawer.js. A tab or a key opens one, and it stays until it is closed
+let DRW = { L: 1, R: 0, ...recallAll('desk-drawers') },
   PUSH = null; // where the page was before a drawer moved it
-try {
-  DRW = { ...DRW, ...JSON.parse(localStorage.getItem('desk-drawers') || '{}') };
-} catch (e) {}
 const TABW = 26,
   DRE = { L: lpE, R: tabE },
   tabOf = (k, name, key) => {
@@ -71,9 +68,7 @@ function drawer(k, on = !DRW[k]) {
   const fits = isFit() && !covers();
   DRW[k] = +!!on;
   if (on && phone()) DRW[k === 'L' ? 'R' : 'L'] = 0;
-  try {
-    localStorage.setItem('desk-drawers', JSON.stringify(DRW));
-  } catch (e) {}
+  remember('desk-drawers', JSON.stringify(DRW));
   if (!on && k === 'R') ROWAT = HR = null;
   if (phone()) return over();
   // a page that filled the room it had fills the room it gets

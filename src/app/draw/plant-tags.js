@@ -276,27 +276,13 @@ function tagsFor(set, A, t_, wb, busy) {
     if (w && dist(w, k.c) < 0.02 * A) s -= 1.5;
     return s - 0.5 * Math.min(2, m) - 0.4 * Math.min(2, r) + 0.25 * Math.min(2, near_);
   };
-  for (let n = 0; n < 6; n++) {
-    let ch = false;
-    T_.forEach((q, i) => {
-      if (!cand[i].length) return;
-      let b = null,
-        bc = 1e9;
-      cand[i].forEach(k => {
-        if (k.s - 3.4 >= bc) return;
-        const c = cost(k, i);
-        if (c < bc - 1e-6) {
-          bc = c;
-          b = k;
-        }
-      });
-      if (b !== pick[i]) {
-        pick[i] = b;
-        ch = true;
-      }
-    });
-    if (!ch) break;
-  }
+  settleOn(
+    T_.map((_, i) => i).filter(i => cand[i].length),
+    cand,
+    pick,
+    k => k.s - 3.4,
+    cost
+  );
   return T_.map((q, i) => {
     const k = pick[i],
       e = q.ends[0],

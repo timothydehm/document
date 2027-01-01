@@ -71,9 +71,7 @@ const dimNow = c => {
 };
 // a tool does its job once and hands back what it made, or keeps going. Each kind of tool remembers which
 const LOOPS = { shape: false, plant: true, dim: true, label: true, note: false, copy: true };
-try {
-  Object.assign(LOOPS, JSON.parse(localStorage.getItem('repeat') || '{}'));
-} catch (e) {}
+Object.assign(LOOPS, recallAll('repeat'));
 const loopOf = () =>
     T.par
       ? ''
@@ -84,9 +82,7 @@ const loopOf = () =>
         : { space: 'shape', dim: 'dim', radius: 'dim', label: 'label', text: 'note', copy: 'copy' }[T.k] || '',
   setLoop = on => {
     LOOPS[loopOf()] = on;
-    try {
-      localStorage.setItem('repeat', JSON.stringify(LOOPS));
-    } catch (e) {}
+    remember('repeat', JSON.stringify(LOOPS));
     opts();
   },
   loopBtn = () => {

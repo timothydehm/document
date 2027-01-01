@@ -1,11 +1,8 @@
 // The keyboard. As in Rayon, a command starts the moment its letters are complete. Words still work, through the search bar
-let keyMode = 'now',
+let keyMode = recall('trace-keys') || 'now',
   buf = '',
   bufT = 0,
   firedAt = 0;
-try {
-  keyMode = localStorage.getItem('trace-keys') || 'now';
-} catch (e) {}
 const NOT_HERE = {
   bb: 'Bucket',
   ac: 'Arc. While drawing a polyline, A turns arcs on',
@@ -125,9 +122,7 @@ function keyIn(ch) {
 }
 function setKeys(m) {
   keyMode = m;
-  try {
-    localStorage.setItem('trace-keys', m);
-  } catch (e) {}
+  remember('trace-keys', m);
 }
 // while a tool is going: A switches its mode, S the side of a wall, L once or keep going
 const canMode = k => {
@@ -236,6 +231,132 @@ function esc_() {
   bend = false;
   setTool('select');
 }
+// held with Ctrl or Cmd
+function withCtrl(e, k) {
+  if (k === 'z') {
+    e.preventDefault();
+    const go = () => (e.shiftKey ? hist(redo, undo) : hist(undo, redo));
+    adjDone();
+    T.k === 'adjust' ? stay(go) : go();
+  }
+  if (k === 'y') {
+    e.preventDefault();
+    hist(redo, undo);
+  }
+  if (k === 'b') {
+    e.preventDefault();
+    return e.shiftKey ? breakApart() : makeBlock();
+  }
+  if (k === 'u') {
+    e.preventDefault();
+    return makeUnique();
+  }
+  if (k === 'e' && D.edit) {
+    e.preventDefault();
+    return doneEdit();
+  }
+  if (k === 'e' && isBlock(one())) {
+    e.preventDefault();
+    return editBlock(one());
+  }
+  if (k === 'e' && one() && one().type !== undefined) {
+    e.preventDefault();
+    return runCmd('Edit', ty(one().type).name);
+  }
+  if (k === 'k') {
+    e.preventDefault();
+    bar.focus();
+  }
+  if (k === 'p') {
+    e.preventDefault();
+    openPrint(true);
+  }
+  if (k === 'a') {
+    e.preventDefault();
+    if (e.shiftKey) {
+      const h = new Set(here().map(o => o.id));
+      sel = new Set([...h].filter(i => !sel.has(i)));
+      over();
+      panel();
+      return;
+    }
+    runCmd('Select all');
+  }
+  const l = picked().filter(o => !isF(o) && o.k !== 'site');
+  if (k === 'c' && l.length) {
+    clipb = JSON.stringify(l);
+    say(l.length + ' copied.');
+  }
+  if (k === 'v') PASTE_ = setTimeout(paste, 30);
+  if (k === 'd') {
+    e.preventDefault();
+    if (l.length) commit(() => (sel = new Set(l.map(o => shiftItem(dupe(o), AS.I(ds ? [2, 2] : [24, 24])).id))));
+  }
+}
+// held with Shift
+function withShift(k) {
+  if (k === 'x') return flipAxis();
+  if (k === 'a') return airGo();
+  if (k === 't') return toRow();
+  if (k === 'o') return runCmd('Ortho');
+  if (k === 'p') return runCmd('Snapping');
+  if (k === 'z') {
+    const l = picked();
+    // the page first. Once it fills the window, what is selected
+    if (!l.length || !isFit()) return jump('all');
+    const b = bbox(l.flatMap(o => corners(bounds(o)).map(isF(o) ? xy : AS.out))),
+      m = 0.5 * D.scale;
+    return fitTo([b[0] - m, b[1] - m, b[2] + m, b[3] + m]);
+  }
+  if (k === 'r') return runCmd('Rotate', '90');
+  const l = need();
+  if (!l.length) return;
+  const b = bbox(l.flatMap(o => corners(bounds(o)).map(AX.R))),
+    x = (b[0] + b[2]) / 2;
+  return commit(() =>
+    carry(l).forEach(o =>
+      mapItem(
+        o,
+        p => {
+          const q = AX.R(p);
+          return AX.I([2 * x - q[0], q[1]]);
+        },
+        true
+      )
+    )
+  );
+}
+// Enter or Space: run what is typed, open what is selected, or finish
+function enterKey(k) {
+  if (buf) {
+    const v = buf,
+      g = /^\d+$/.test(v) && sheets()[+v - 1],
+      // Enter takes the first of the list, once the arrows have been used
+      s = si && sug[si];
+    dropBuf();
+    if (s) return runSug(s);
+    if (codes_().includes(v) || canMode(v) || byKey(v)) return fire(v);
+    if (g) return goPage(g);
+    return toBar(v + (k === ' ' ? ' ' : ''));
+  }
+  if (k === ' ' && performance.now() - firedAt < 450) return;
+  if (k === 'enter' && T.k === 'select' && ROWAT && !tabE.hidden && ROWAT.id === (heldO() || {}).id) {
+    const { id } = ROWAT;
+    ROWAT = null;
+    return openCell('', id, 'name');
+  }
+  if (
+    k === 'enter' &&
+    T.k === 'select' &&
+    !phone() &&
+    (sel.size || lk || lvOn() || gsOn()) &&
+    !(!ds && one() && isD(one()) && (one().on === ap || one().t === 'view'))
+  ) {
+    const l = barFields();
+    if (l.length) return toField(l[0]);
+  }
+  return done_();
+}
 addEventListener('keydown', e => {
   if (!$('#home').hidden) {
     if (e.key === 'Escape') home(false);
@@ -262,68 +383,7 @@ addEventListener('keydown', e => {
   }
   if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
   const k = e.key.toLowerCase();
-  if (e.ctrlKey || e.metaKey) {
-    if (k === 'z') {
-      e.preventDefault();
-      const go = () => (e.shiftKey ? hist(redo, undo) : hist(undo, redo));
-      adjDone();
-      T.k === 'adjust' ? stay(go) : go();
-    }
-    if (k === 'y') {
-      e.preventDefault();
-      hist(redo, undo);
-    }
-    if (k === 'b') {
-      e.preventDefault();
-      return e.shiftKey ? breakApart() : makeBlock();
-    }
-    if (k === 'u') {
-      e.preventDefault();
-      return makeUnique();
-    }
-    if (k === 'e' && D.edit) {
-      e.preventDefault();
-      return doneEdit();
-    }
-    if (k === 'e' && isBlock(one())) {
-      e.preventDefault();
-      return editBlock(one());
-    }
-    if (k === 'e' && one() && one().type !== undefined) {
-      e.preventDefault();
-      return CM.find(c => c.n === 'Edit').run(ty(one().type).name);
-    }
-    if (k === 'k') {
-      e.preventDefault();
-      bar.focus();
-    }
-    if (k === 'p') {
-      e.preventDefault();
-      openPrint(true);
-    }
-    if (k === 'a') {
-      e.preventDefault();
-      if (e.shiftKey) {
-        const h = new Set(here().map(o => o.id));
-        sel = new Set([...h].filter(i => !sel.has(i)));
-        over();
-        panel();
-        return;
-      }
-      CM.find(c => c.n === 'Select all').run('');
-    }
-    const l = picked().filter(o => !isF(o) && o.k !== 'site');
-    if (k === 'c' && l.length) {
-      clipb = JSON.stringify(l);
-      say(l.length + ' copied.');
-    }
-    if (k === 'v') PASTE_ = setTimeout(paste, 30);
-    if (k === 'd') {
-      e.preventDefault();
-      if (l.length) commit(() => (sel = new Set(l.map(o => shiftItem(dupe(o), AS.I(ds ? [2, 2] : [24, 24])).id))));
-    }
-    return;
-  }
+  if (e.ctrlKey || e.metaKey) return withCtrl(e, k);
   if (T.k === 'adjust' && !buf && adjKey(k, e.shiftKey)) return e.preventDefault();
   const ar_ = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
   if (ar_ && dr.length && T.k !== 'select') {
@@ -359,34 +419,7 @@ addEventListener('keydown', e => {
   }
   if ((k === 'enter' || k === ' ') && e.target.tagName !== 'BUTTON') {
     e.preventDefault();
-    if (buf) {
-      const v = buf,
-        g = /^\d+$/.test(v) && sheets()[+v - 1],
-        // Enter takes the first of the list, once the arrows have been used
-        s = si && sug[si];
-      dropBuf();
-      if (s) return runSug(s);
-      if (codes_().includes(v) || canMode(v) || byKey(v)) return fire(v);
-      if (g) return goPage(g);
-      return toBar(v + (k === ' ' ? ' ' : ''));
-    }
-    if (k === ' ' && performance.now() - firedAt < 450) return;
-    if (k === 'enter' && T.k === 'select' && ROWAT && !tabE.hidden && ROWAT.id === (heldO() || {}).id) {
-      const { id } = ROWAT;
-      ROWAT = null;
-      return openCell('', id, 'name');
-    }
-    if (
-      k === 'enter' &&
-      T.k === 'select' &&
-      !phone() &&
-      (sel.size || lk || lvOn() || gsOn()) &&
-      !(!ds && one() && isD(one()) && (one().on === ap || one().t === 'view'))
-    ) {
-      const l = barFields();
-      if (l.length) return toField(l[0]);
-    }
-    return done_();
+    return enterKey(k);
   }
   if (k === 'delete' || k === 'backspace') {
     e.preventDefault();
@@ -419,42 +452,7 @@ addEventListener('keydown', e => {
   if (toolsOn() && !e.shiftKey && k !== ' ') return bar.focus();
   if (e.shiftKey && 'ozrfpatx'.includes(k) && !(k === 'x' && buf)) {
     e.preventDefault();
-    if (k === 'x') return flipAxis();
-    if (k === 'a') return airGo();
-    if (k === 't') return toRow();
-    if (k === 'o') {
-      ortho = !ortho;
-      return say(ortho ? 'Ortho on.' : 'Ortho off.');
-    }
-    if (k === 'p') {
-      noSnap = !noSnap;
-      return say(noSnap ? 'Snapping off.' : 'Snapping on.');
-    }
-    if (k === 'z') {
-      const l = picked();
-      // the page first. Once it fills the window, what is selected
-      if (!l.length || !isFit()) return jump('all');
-      const b = bbox(l.flatMap(o => corners(bounds(o)).map(isF(o) ? xy : AS.out))),
-        m = 0.5 * D.scale;
-      return fitTo([b[0] - m, b[1] - m, b[2] + m, b[3] + m]);
-    }
-    if (k === 'r') return CM.find(c => c.n === 'Rotate').run('90');
-    const l = need();
-    if (!l.length) return;
-    const b = bbox(l.flatMap(o => corners(bounds(o)).map(AX.R))),
-      x = (b[0] + b[2]) / 2;
-    return commit(() =>
-      carry(l).forEach(o =>
-        mapItem(
-          o,
-          p => {
-            const q = AX.R(p);
-            return AX.I([2 * x - q[0], q[1]]);
-          },
-          true
-        )
-      )
-    );
+    return withShift(k);
   }
   if (!buf && slow_(k)) {
     e.preventDefault();
