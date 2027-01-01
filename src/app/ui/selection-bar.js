@@ -185,6 +185,11 @@ function textBar(k, x) {
     v => commit(() => (x.size = v))
   );
 }
+const widthField = (k, x, all) =>
+  k.text('Width', fmt(wide(x) * 12), v => {
+    const n = parseLen(v);
+    if (n > 0) all('w', r2(n / 12));
+  });
 /* the shape of what is selected, and nothing else */
 function shapeBar(k, l, typed) {
   const [x] = typed,
@@ -197,11 +202,7 @@ function shapeBar(k, l, typed) {
     k.feet('Diameter', wide(x), v => all('w', Math.max(1, v)));
     if (!oldTree(x)) k.feet('Mulch ring', ringOf(x), v => all('ring', v));
   }
-  if (typed.every(o => o.k === 'line' && ty(o.type).width_ft))
-    k.text('Width', fmt(wide(x) * 12), v => {
-      const n = parseLen(v);
-      if (n > 0) all('w', r2(n / 12));
-    });
+  if (typed.every(o => o.k === 'line' && ty(o.type).width_ft)) widthField(k, x, all);
   if (!one_ || !x.pts) return;
   // a box or a circle, filled or only a line
   if ((x.k === 'area' || (x.closed && !wide(x))) && !boxFields(k, x) && isDisc(x))
@@ -282,11 +283,7 @@ function typedBar(k, l, typed) {
     if (!oldTree(x)) k.feet('Mulch ring', ringOf(x), v => all('ring', v));
     k.feet('Diameter', wide(x), v => all('w', Math.max(1, v)));
   }
-  if (!ds && typed.every(o => o.k === 'line' && ty(o.type).width_ft))
-    k.text('Width', fmt(wide(x) * 12), v => {
-      const n = parseLen(v);
-      if (n > 0) all('w', r2(n / 12));
-    });
+  if (!ds && typed.every(o => o.k === 'line' && ty(o.type).width_ft)) widthField(k, x, all);
   if (one_ && x.k === 'area' && !grade) areaBar(k, x, t);
   groupActs(k, l);
   if (same && !ds && !grade && !typed.some(isET) && t.plan !== 'detail' && t.plan !== 'base') materialFields(k, t);

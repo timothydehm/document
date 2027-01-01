@@ -71,7 +71,7 @@ const CM = [
       setTool('text');
     }
   ],
-  ['Block', '', 'from selection', () => makeBlock()],
+  ['Block', '', 'from selection. Ctrl+B', () => makeBlock()],
   [
     'Edit block',
     '',
@@ -280,7 +280,6 @@ const CM = [
   ['Edge finish', '', 'a band along a path', () => barAct('Edge finish', 'Select one path first.')],
   ['Convert to shapes', '', 'a section', () => barAct('Convert to shapes', 'Select a section first.')],
   ['Go to plan', '', 'from a section', () => barAct('Go to plan', 'Select a section first.')],
-  ['Make a block', '', 'Ctrl+B', () => makeBlock()],
   ['Group tag', '', 'plants', () => barAct('Group tag', 'Select plants that have separate tags.')],
   ['Separate tag', '', 'one plant', () => barAct('Separate tag', 'Select one plant of a group.')],
   ['Auto tag', '', 'plants', () => barAct('Auto tag', 'These tags are automatic already.')],

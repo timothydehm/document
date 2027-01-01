@@ -149,7 +149,6 @@ function turnAll(d) {
 }
 
 /* matching: a spot on the picture, then the same spot on the drawing, puts it in place. A second pair turns and sizes it, and shows it as you go */
-let MATCH = null; // the picture and what it is matched to, together
 const canMatch = () => unders().length > 1 || !dflt() || D.items.some(o => !o.only);
 function matchPic() {
   const o_ = unders()[1],
@@ -162,7 +161,6 @@ function matchPic() {
     ].flatMap(b => corners(b).map(AS.out)),
     b = refBox(),
     q = bbox([[b[0], b[1]], [b[2], b[3]], ...pts]);
-  MATCH = q;
   setTool('align');
   fitTo(q);
   say('Click a spot on the picture, then the same spot on ' + (o_ ? 'the other picture' : 'your drawing') + '.');
@@ -257,10 +255,15 @@ function under_() {
   refE.replaceChildren(
     E('span', { className: 'hd_', textContent: 'Settings' }),
     row('Name', refName(f), b =>
-      scrib(b, refName(f), v => {
-        if (v.trim()) commit(() => (f.name = v.trim()));
-        strip();
-      })
+      scrib(
+        b,
+        refName(f),
+        v => {
+          if (v.trim()) commit(() => (f.name = v.trim()));
+          strip();
+        },
+        'Name'
+      )
     ),
     row(
       'Scale',

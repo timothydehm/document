@@ -126,20 +126,21 @@ function goto(s, f) {
   render();
   panel();
 }
-// find open paper for a new drawing
-function openSpot(w, h, s, self) {
-  const g = GR(),
-    o = onPg(s)
-      .filter(f => f !== self && f.px !== undefined)
-      .map(seeBox);
+// find open paper for a new drawing: the first place on the grid clear of the boxes o
+const openSpotIn = (w, h, o, right) => {
+  const g = GR();
   for (let y = g.y0; y + h <= g.B + 0.17; y += g.r)
     for (let i = 0; i < 2 * g.n; i++) {
       const x = g.x0 + i * g.h;
-      if (x + w > g.R - sideW(s) + 0.02) break;
+      if (x + w > right + 0.02) break;
       if (!o.some(q => x < q[0] + q[2] + 0.28 && x + w > q[0] - 0.28 && y < q[1] + q[3] + 0.2 && y + h > q[1] - 0.2))
         return [x, y];
     }
   return null;
+};
+function openSpot(w, h, s, self) {
+  const o = onPg(s).filter(f => f !== self && f.px !== undefined);
+  return openSpotIn(w, h, o.map(seeBox), GR().R - sideW(s));
 }
 function place(f) {
   const g = GR(),

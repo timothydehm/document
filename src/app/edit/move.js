@@ -25,14 +25,16 @@ const whatFor = () => {
     return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
   };
 const spinP = (c, a) => p => V.add(c, V.rot(V.sub(xy(p), c), rad(a))),
-  spinA = (c, a, b) => {
+  // the angle at c from a to b, in degrees
+  turnFrom = (c, a, b) => {
     const g = q => Math.atan2(q[1] - c[1], q[0] - c[0]);
-    let d = ((g(b) - g(a)) * 180) / Math.PI;
-    d = ((d + 540) % 360) - 180;
+    return ((((g(b) - g(a)) * 180) / Math.PI + 540) % 360) - 180;
+  },
+  spinA = (c, a, b) => {
+    const d = turnFrom(c, a, b);
     const n = Math.round(d / 15) * 15;
     return Math.abs(d - n) < 3 ? n : Math.round(d * 10) / 10;
   };
-// degrees, clockwise on the sheet
 
 function startMove() {
   if (REFV) return matchPic();
@@ -47,7 +49,7 @@ function startSpin() {
   if (gsOn()) return toField(barFields()[0]);
   const w = spinFor();
   if (w === 'sheet' && onDetail()) return say('Nothing selected.');
-  setTool('rotate', { w: spinFor() });
+  setTool('rotate', { w });
   say('Pick rotation point, or type degrees.');
 }
 function levelTo(p) {
@@ -67,9 +69,7 @@ function levelTo(p) {
 const spinFor = () => whatFor(),
   spinEx = () => snapAt && !['grid'].includes(snapAt),
   turnBy = (c, a, b) => {
-    const g = q => Math.atan2(q[1] - c[1], q[0] - c[0]);
-    let d = ((g(b) - g(a)) * 180) / Math.PI;
-    d = ((d + 540) % 360) - 180;
+    const d = turnFrom(c, a, b);
     return spinEx() ? Math.round(d * 1000) / 1000 : spinA(c, a, b);
   };
 function spinAll(a, c) {

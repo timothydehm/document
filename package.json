@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node dev/build.js",
     "check": "node dev/check.js",
-    "format": "prettier --write \"src/app/**/*.js\" \"dev/*.js\" && node dev/build.js"
+    "format": "prettier --write \"src/app/**/*.js\" src/styles.css \"dev/*.js\" && node dev/build.js"
   },
   "devDependencies": {
     "playwright": "1.63.0",

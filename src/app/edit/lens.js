@@ -6,16 +6,11 @@ const LENR = 68, // its radius, and how much larger it shows things
   ),
   lenE = E('div', { id: 'lens', hidden: true });
 stE.append(lenE);
-let LENON = true,
+let LENON = recall('desk-lens') !== 'off',
   LENP = null; // where the pointer is
-try {
-  LENON = localStorage.getItem('desk-lens') !== 'off';
-} catch (e) {}
 const lensGo = () => {
   LENON = !LENON;
-  try {
-    localStorage.setItem('desk-lens', LENON ? 'on' : 'off');
-  } catch (e) {}
+  remember('desk-lens', LENON ? 'on' : 'off');
   over();
   say(LENON ? 'Magnifier on. It shows where lines meet, while you draw.' : 'Magnifier off.');
 };

@@ -122,7 +122,6 @@ function viewNames(f) {
   const p = pg(f.set),
     ph_ = phOf(f.set),
     R = q => V.rot(q, rad(f.turn)),
-    I = q => V.rot(q, -rad(f.turn)),
     wp = [toC(srcPts(f))],
     m = f.scale * 0.05;
   return inPar(null, () => {
@@ -218,6 +217,18 @@ function moveDrawing(x, v) {
   panel();
   say('No room on ' + s.title + '. Make it smaller first, or choose New sheet.');
 }
+// beside the drawing, or at its side when there is no room: the first that fits and leaves the drawing its scale
+const fitsBeside = (x, s, at0, W, keeps) =>
+  [at0, at0 ? undefined : 'side'].some(at => {
+    if (at) s.insAt = at;
+    else delete s.insAt;
+    memo = new Map();
+    const b = seeBox(x);
+    if (b[2] > W + 0.02 || b[3] > (at ? 6 : 3.6) || insRow(s).over) return false;
+    arrange_();
+    memo = new Map();
+    return keeps();
+  });
 function besidePlan(x, s) {
   const l = layOf(s),
     at0 = s.insAt;
@@ -228,16 +239,7 @@ function besidePlan(x, s) {
     whole = layFits(l),
     W = on_(s, () => GR().R - GR().x0) - sideW(s);
   Object.assign(x, { on: s.id, labels: false, sp: 1 });
-  const ok = [at0, at0 ? undefined : 'side'].some(at => {
-    if (at) s.insAt = at;
-    else delete s.insAt;
-    memo = new Map();
-    const b = seeBox(x);
-    if (b[2] > W + 0.02 || b[3] > (at ? 6 : 3.6) || insRow(s).over) return false;
-    arrange_();
-    memo = new Map();
-    return l.auto ? l.scale <= z0 : !whole || layFits(l);
-  });
+  const ok = fitsBeside(x, s, at0, W, () => (l.auto ? l.scale <= z0 : !whole || layFits(l)));
   if (ok || !at0) return ok || (delete s.insAt, false);
   s.insAt = at0;
   return false;
@@ -256,18 +258,10 @@ function addInset(q, s = page(), name) {
     f = putF({ ...t, on: s.id, scale: z0 / 2, title: inPar(scope(s), () => name || nameIn(q, R)), labels: false });
     const W = on_(s, () => GR().R - GR().x0) - sideW(s),
       at0 = s.insAt,
-      try_ = z =>
-        [at0, at0 ? undefined : 'side'].some(at => {
-          if (at) s.insAt = at;
-          else delete s.insAt;
-          f.scale = z;
-          memo = new Map();
-          const b = seeBox(f);
-          if (b[2] > W + 0.02 || b[3] > (at ? 6 : 3.6) || insRow(s).over) return false;
-          arrange_();
-          memo = new Map();
-          return l.auto ? l.scale <= was[0] : !whole || layFits(l);
-        });
+      try_ = z => {
+        f.scale = z;
+        return fitsBeside(f, s, at0, W, () => (l.auto ? l.scale <= was[0] : !whole || layFits(l)));
+      };
     const c = upTo()
       .filter(x => x[1] <= z0 * 0.55 && x[1] >= 12)
       .map(x => x[1]);

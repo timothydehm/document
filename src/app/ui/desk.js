@@ -21,7 +21,6 @@ const barE = mk_('div', 'desk');
 }
 stE.append(selE, printE, findE, $('#hint'));
 mainE.classList.toggle('touch', COARSE);
-bar.placeholder = 'Type a command';
 let PTR = null,
   dragging_ = false;
 const usd = n => '$' + Math.round(n).toLocaleString(),
@@ -194,18 +193,11 @@ const pickRow_ = id => {
   over();
   panel();
 };
-/* write on the desk */
-function scrib(e, val, done, area, name) {
+// type over a word where it is. kind is 'date' for a day
+function scrib(e, val, done, name, kind) {
   if (dragging_) return;
   dragging_ = true;
-  const date = area === 'date',
-    i = E(area && !date ? 'textarea' : 'input', {
-      className: 'sc',
-      value: val,
-      ariaLabel: name || (area ? 'Note to yourself' : 'Price')
-    });
-  if (date) i.type = 'date';
-  else if (area) i.rows = Math.max(2, val.split('\n').length);
+  const i = E('input', { className: 'sc', type: kind || 'text', value: val, ariaLabel: name });
   let over_ = false;
   const end = ok => {
     if (over_) return;
@@ -295,13 +287,13 @@ function deskBar() {
     ...(COARSE
       ? [
           Object.assign(
-            top_('Undo', () => hist(undo, redo), 'un'),
+            top_('Undo', () => hist(undo, redo)),
             { disabled: !undo.length }
           )
         ]
       : []),
     ...(RWAIT ? [top_('Reconnect folder', relink, 'q')] : []),
-    ...(phone() ? [top_('Table', () => drawer('R'), 'tot')] : []),
+    ...(phone() ? [top_('Table', () => drawer('R'))] : []),
     ...(n && !ONTOP() ? [top_(n + (n > 1 ? ' issues' : ' issue'), nextCheck, 'ck q')] : []),
     top_('Print', () => openPrint(!printing), 'pr')
   );

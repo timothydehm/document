@@ -464,9 +464,6 @@ button.bx.on:hover {
   overflow: hidden auto;
   scrollbar-width: thin;
 }
-.ln_ {
-  height: 22px;
-}
 #hid:empty {
   display: none;
 }
@@ -479,6 +476,9 @@ button.bx.on:hover {
   width: 100%;
   color: var(--mute);
   text-align: left;
+}
+#sets {
+  flex-shrink: 0;
 }
 #sets > .hd_:first-of-type {
   color: var(--ink);
@@ -494,6 +494,7 @@ button.bx.on:hover {
   display: flex;
   align-items: center;
   gap: 9px;
+  height: 22px;
   white-space: nowrap;
 }
 .ln_ > span {
@@ -909,23 +910,23 @@ button.bx.on:hover {
   margin: 0 0 4px;
   padding: 0 6px;
 }
-.tr_ + h4 {
+.tool_ + h4 {
   margin-top: 14px;
 }
-.tr_ {
+.tool_ {
   display: block;
   width: 100%;
   padding: 4px 6px;
   text-align: left;
 }
-.tr_.no {
+.tool_.no {
   opacity: 0.22;
 }
-.tr_:is(:hover, .on) {
+.tool_:is(:hover, .on) {
   background: var(--ink);
   color: var(--bg);
 }
-.tr_:is(:hover, .on) :is(kbd, .tw) {
+.tool_:is(:hover, .on) :is(kbd, .tw) {
   color: inherit;
 }
 .tn {
@@ -933,13 +934,13 @@ button.bx.on:hover {
   justify-content: space-between;
   gap: 8px;
 }
-.tr_ kbd,
+.tool_ kbd,
 .tk kbd {
   padding: 0;
   border: 0;
   background: none;
 }
-.tr_ kbd {
+.tool_ kbd {
   color: var(--mute);
 }
 .tw {
@@ -1226,6 +1227,7 @@ button.bx.on:hover {
   color: var(--red);
 }
 .spg {
+  columns: 190px auto;
   margin-top: 0.7em;
   column-gap: 1.6em;
 }
@@ -1245,6 +1247,7 @@ button.bx.on:hover {
   width: 100%;
   margin-top: 0.25em;
   text-align: left;
+  line-height: 24px;
   white-space: nowrap;
   color: #8f8f8f;
 }
@@ -1256,12 +1259,6 @@ button.bx.on:hover {
 }
 .spi:is(:hover, :focus-visible) {
   color: var(--ink);
-}
-.spg {
-  columns: 190px auto;
-}
-.spi {
-  line-height: 24px;
 }
 @media (pointer: coarse) {
   .ek {
@@ -1971,7 +1968,4 @@ button.ho:hover,
 }
 .addp.to_::before {
   content: '+ Add to this sheet';
-}
-#sets {
-  flex-shrink: 0;
 }

@@ -202,7 +202,7 @@ function sample() {
         [40, 0],
         [40, 80]
       ]),
-      e = T2([31, 33]).map(v => v * F);
+      e = at(segs(seat.pts, true)[1], 0.8);
     items.push(
       o({
         k: 'dim',

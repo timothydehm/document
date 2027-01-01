@@ -385,7 +385,7 @@ function overMain() {
       dn_ = dimNow(xy(cur));
     if (dn_) h += svg(itemPrims({ ...dn_, tr: AS.t }, siteA(), RED), S, Z, false, RED, 0.5);
     else if (dr.length && !['rotate', 'label', 'guide', 'axis', 'align', 'straight', 'overlaps'].includes(T.k)) {
-      let pts = [...dr];
+      let pts;
       const box = T.k === 'view' || (T.k === 'draw' && opt.shape === 'box' && shp());
       if (box) pts = pbox(dr[0], cur);
       else if (T.k === 'draw' && opt.shape === 'circle' && shp())

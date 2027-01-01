@@ -109,7 +109,7 @@ function reflow(s, W0) {
       const b = seeBox(f),
         done = l.slice(0, l.indexOf(f)).filter(x => x.on === p.id);
       f.on = p.id;
-      const at_ = openIn(b[2], b[3], p, done);
+      const at_ = openSpotIn(b[2], b[3], done.map(seeBox), g.R);
       if (at_) return putBox(f, ...at_);
       const c = { ...clone(s), id: D.next++, title: s.title.replace(/ \d+$/, '') + ' ' + n++ };
       delete c.cover;
@@ -121,18 +121,6 @@ function reflow(s, W0) {
     memo = new Map();
   });
 }
-const openIn = (w, h, s, done) => {
-  const g = GR(),
-    o = done.map(seeBox);
-  for (let y = g.y0; y + h <= g.B + 0.17; y += g.r)
-    for (let i = 0; i < 2 * g.n; i++) {
-      const x = g.x0 + i * g.h;
-      if (x + w > g.R + 0.02) break;
-      if (!o.some(q => x < q[0] + q[2] + 0.28 && x + w > q[0] - 0.28 && y < q[1] + q[3] + 0.2 && y + h > q[1] - 0.2))
-        return [x, y];
-    }
-  return null;
-};
 // a sheet that changes size gets its own layout, so its scale is free to follow
 function setPaper(s, v) {
   commit(() => {

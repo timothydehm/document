@@ -4,10 +4,7 @@ const lpE = E('div', { id: 'lp' }),
   setE = E('div', { id: 'sets' });
 stE.append(lpE);
 lpE.append(pagesE, hidE, setE);
-let MSET = false;
-try {
-  MSET = !!localStorage.getItem('desk-more');
-} catch (e) {}
+let MSET = !!recall('desk-more');
 let LT = new Set();
 const LTH = f => LT.has(refKey(f));
 
@@ -17,22 +14,6 @@ const FOC = [
   ['plant', 'Planting'],
   ['grade', 'Grading']
 ];
-const lineB = (t, on, f) =>
-    E(
-      'div',
-      { className: 'ln_' },
-      boxE(on, t, f),
-      Object.assign(E('button', { type: 'button', textContent: t }), { onclick: () => f(!on) })
-    ),
-  lineS = (l, e) => {
-    e.ariaLabel = l;
-    return E('label', { className: 'ln_' }, E('span', { textContent: l }), e);
-  },
-  headL = (t, on, f) =>
-    Object.assign(
-      E('button', { type: 'button', className: 'hd_', textContent: t }),
-      f ? { onclick: f, ariaExpanded: !!on } : {}
-    );
 let ADDS = null;
 function under() {
   const p = page();
@@ -52,9 +33,7 @@ function under() {
     ...(ONTOP() ? [E('label', { className: 'addp to_' }, ADDS)] : []),
     headL((MSET ? '\u2212' : '+') + ' Settings', MSET, () => {
       MSET = !MSET;
-      try {
-        localStorage.setItem('desk-more', MSET ? 1 : '');
-      } catch (e) {}
+      remember('desk-more', MSET ? 1 : '');
       under();
     }),
     ...(MSET ? f.rows : [])
